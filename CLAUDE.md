@@ -62,6 +62,7 @@ Additional requirements arrive in conversation. Add the main ones to this file, 
 
 - Commit and push directly to `main`; branches and pull requests are not used.
 - Tools: Terraform (version in `.terraform-version`) and Python for checks. `make check` runs the same checks as CI and needs no AWS account.
+- Scripts in `scripts/`: shell for starting other programs, Python for working with data (structured files, calculations, rules that need tests).
 - `modules/` holds reusable parts, `stacks/` holds root modules (one state each per account), and `config/` holds all values. A difference between environments is a value, never a copy of code.
 - Each value is entered once in `config/`, on the highest level where it is the same: `config/*.tfvars` for the whole system (one file per subject), `config/environments/production.tfvars` and `nonproduction.tfvars` for the kind of environment, `config/environments/<account>/` for one environment. The files are listed in `claude/architecture.md`.
 - Code never contains names of a particular domain, account or GitHub repository, and no e-mail addresses. They are values, each entered once, and the committed ones are neutral examples.
