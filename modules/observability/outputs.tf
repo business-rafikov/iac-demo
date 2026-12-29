@@ -1,0 +1,24 @@
+output "topic_arns" {
+  description = "Alarm topics by level."
+  value       = { for level, topic in aws_sns_topic.this : level => topic.arn }
+}
+output "prometheus_write_url" {
+  description = "Address for writing metrics."
+  value       = "${aws_prometheus_workspace.this.prometheus_endpoint}api/v1/remote_write"
+}
+output "prometheus_query_url" {
+  description = "Address for reading metrics."
+  value       = aws_prometheus_workspace.this.prometheus_endpoint
+}
+output "prometheus_arn" {
+  description = "Metrics store."
+  value       = aws_prometheus_workspace.this.arn
+}
+output "grafana_url" {
+  description = "Address of Grafana, reachable through the VPN."
+  value       = var.grafana_enabled ? "https://${aws_grafana_workspace.this[0].endpoint}" : null
+}
+output "grafana_security_group_id" {
+  description = "Source group of queries from Grafana."
+  value       = aws_security_group.grafana.id
+}

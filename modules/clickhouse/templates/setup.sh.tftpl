@@ -1,0 +1,315 @@
+#!/usr/bin/env bash
+# Sets up one ClickHouse node as a rootless Podman container. Runs once at the first start.
+set -euo pipefail
+umask 027
+export DEBIAN_FRONTEND=noninteractive HOME=/root PATH="$PATH:/snap/bin"
+
+NODE="${host}"
+FQDN="${host}.${domain}"
+IMAGE="${image}"
+RUN_USER=clickhouse
+RUN_UID=1101
+BASE=/srv/clickhouse
+hostnamectl set-hostname "$FQDN"
+
+apt-get update
+apt-get install -y --no-install-recommends ca-certificates openssl jq xfsprogs unattended-upgrades chrony \
+  podman passt uidmap dbus-user-session systemd-container
+snap install aws-cli --classic
+
+# --- Data volume ---------------------------------------------------------------
+install -d -m 0755 "$BASE" "$BASE/data"
+%{ if role == "server" ~}
+# The volume is attached after the start of the server. Use the disk that carries our
+# label or an empty one, never the root disk.
+ROOT_DISK="$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")"
+DISK=""
+for _ in $(seq 1 120); do
+  DISK="$(blkid -L clickhouse || true)"
+  [ -n "$DISK" ] && break
+  CANDIDATE="$(lsblk -dnpo NAME,TYPE | awk '$2=="disk"{print $1}' | grep -v "/$ROOT_DISK\$" | head -n1 || true)"
+  if [ -n "$CANDIDATE" ] && [ -z "$(blkid "$CANDIDATE" || true)" ]; then
+    mkfs.xfs -L clickhouse "$CANDIDATE"
+    udevadm settle
+    DISK="$CANDIDATE"
+    break
+  fi
+  sleep 5
+done
+[ -n "$DISK" ] || { echo "data volume not found" >&2; exit 1; }
+echo "LABEL=clickhouse $BASE/data xfs defaults,noatime,nofail 0 2" >> /etc/fstab
+mount "$BASE/data"
+%{ endif ~}
+
+# --- Account without login that runs the container --------------------------------
+useradd --uid "$RUN_UID" --create-home --shell /usr/sbin/nologin "$RUN_USER"
+install -d "/etc/systemd/system/user@$RUN_UID.service.d"
+printf '[Service]\nLimitNOFILE=262144\n' > "/etc/systemd/system/user@$RUN_UID.service.d/limits.conf"
+systemctl daemon-reload
+loginctl enable-linger "$RUN_USER"
+as_user() { systemd-run --quiet --wait --pipe --collect --user --machine="$RUN_USER@.host" "$@"; }
+
+install -d -o "$RUN_USER" -g "$RUN_USER" -m 0750 "$BASE/conf" "$BASE/conf/config.d" "$BASE/conf/users.d" "$BASE/tls" "$BASE/data"
+
+# --- Certificate for 7 days, renewed daily ---------------------------------------
+cat > /usr/local/sbin/renew-certificate <<SCRIPT
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="\$PATH:/snap/bin" HOME=/root
+DIR="\$(mktemp -d)"
+trap 'rm -rf "\$DIR"' EXIT
+CA="${private_ca_arn}"
+openssl req -new -newkey rsa:2048 -nodes -keyout "\$DIR/key" -out "\$DIR/csr" \
+  -subj "/CN=$FQDN" -addext "subjectAltName=DNS:$FQDN" 2>/dev/null
+ARN="\$(aws acm-pca issue-certificate --region ${region} --certificate-authority-arn "\$CA" \
+  --csr "fileb://\$DIR/csr" --signing-algorithm SHA256WITHRSA --validity Value=7,Type=DAYS \
+  --query CertificateArn --output text)"
+aws acm-pca wait certificate-issued --region ${region} --certificate-authority-arn "\$CA" --certificate-arn "\$ARN"
+aws acm-pca get-certificate --region ${region} --certificate-authority-arn "\$CA" --certificate-arn "\$ARN" > "\$DIR/out"
+jq -r .Certificate "\$DIR/out" > "\$DIR/crt"
+jq -r .CertificateChain "\$DIR/out" > "\$DIR/ca"
+for f in key crt ca; do
+  install -o $RUN_USER -g $RUN_USER -m 0440 "\$DIR/\$f" "$BASE/tls/.\$f.new"
+  mv -f "$BASE/tls/.\$f.new" "$BASE/tls/server.\$f"
+done
+SCRIPT
+chmod 0750 /usr/local/sbin/renew-certificate
+/usr/local/sbin/renew-certificate
+
+%{ if role == "server" ~}
+# --- Server ----------------------------------------------------------------------
+secret() { aws secretsmanager get-secret-value --region ${region} --secret-id "${secret_prefix}/$1" --query SecretString --output text; }
+hash_of() { printf '%s' "$(secret "$1")" | sha256sum | cut -d' ' -f1; }
+
+cat > "$BASE/conf/config.d/cluster.xml" <<XML
+<clickhouse>
+  <logger><level>information</level><console>1</console><log remove="1"/><errorlog remove="1"/></logger>
+  <listen_host>0.0.0.0</listen_host>
+  <http_port remove="1"/>
+  <mysql_port remove="1"/>
+  <postgresql_port remove="1"/>
+  <interserver_http_port remove="1"/>
+  <tcp_port>9000</tcp_port>
+  <https_port>8443</https_port>
+  <tcp_port_secure>9440</tcp_port_secure>
+  <interserver_https_port>9010</interserver_https_port>
+  <interserver_http_host>$FQDN</interserver_http_host>
+  <interserver_http_credentials>
+    <user>interserver</user>
+    <password>$(secret interserver)</password>
+  </interserver_http_credentials>
+  <openSSL>
+    <server>
+      <certificateFile>/tls/server.crt</certificateFile>
+      <privateKeyFile>/tls/server.key</privateKeyFile>
+      <caConfig>/tls/server.ca</caConfig>
+      <verificationMode>none</verificationMode>
+      <disableProtocols>sslv2,sslv3,tlsv1,tlsv1_1</disableProtocols>
+      <dhParamsFile remove="1"/>
+    </server>
+    <client>
+      <caConfig>/tls/server.ca</caConfig>
+      <verificationMode>strict</verificationMode>
+      <invalidCertificateHandler><name>RejectCertificateHandler</name></invalidCertificateHandler>
+    </client>
+  </openSSL>
+  <macros><shard>01</shard><replica>$NODE</replica></macros>
+  <default_replica_path>/clickhouse/tables/{uuid}/{shard}</default_replica_path>
+  <remote_servers>
+    <main>
+      <secret>$(secret interserver)</secret>
+      <shard>
+        <internal_replication>true</internal_replication>
+%{ for peer in data_hosts ~}
+        <replica><host>${peer}.${domain}</host><port>9440</port><secure>1</secure></replica>
+%{ endfor ~}
+      </shard>
+    </main>
+  </remote_servers>
+  <zookeeper>
+%{ for keeper in keeper_hosts ~}
+    <node><host>${keeper}.${domain}</host><port>9281</port><secure>1</secure></node>
+%{ endfor ~}
+  </zookeeper>
+</clickhouse>
+XML
+
+cat > "$BASE/conf/users.d/users.xml" <<XML
+<clickhouse>
+  <profiles>
+    <readonly_limited>
+      <readonly>2</readonly>
+      <max_execution_time>60</max_execution_time>
+      <max_memory_usage>4000000000</max_memory_usage>
+    </readonly_limited>
+  </profiles>
+  <users>
+    <default remove="remove"/>
+    <admin>
+      <password_sha256_hex>$(hash_of admin)</password_sha256_hex>
+      <networks><ip>127.0.0.1</ip><ip>::1</ip></networks>
+      <profile>default</profile><quota>default</quota>
+      <access_management>1</access_management>
+    </admin>
+    <ingest>
+      <password_sha256_hex>$(hash_of ingest)</password_sha256_hex>
+      <networks><ip>::/0</ip></networks>
+      <profile>default</profile><quota>default</quota>
+      <grants><query>GRANT INSERT, SELECT ON logs.*</query></grants>
+    </ingest>
+%{ for user in ["grafana", "datascience"] ~}
+    <${user}>
+      <password_sha256_hex>$(hash_of ${user})</password_sha256_hex>
+      <networks><ip>::/0</ip></networks>
+      <profile>readonly_limited</profile><quota>default</quota>
+      <grants><query>GRANT SELECT ON logs.*</query></grants>
+    </${user}>
+%{ endfor ~}
+  </users>
+</clickhouse>
+XML
+PORTS="PublishPort=8443:8443
+PublishPort=9440:9440
+PublishPort=9010:9010"
+VOLUMES="Volume=$BASE/conf/config.d:/etc/clickhouse-server/config.d:ro
+Volume=$BASE/conf/users.d:/etc/clickhouse-server/users.d:ro
+Volume=$BASE/data:/var/lib/clickhouse"
+EXEC="server --config-file=/etc/clickhouse-server/config.xml"
+%{ else ~}
+# --- Keeper ----------------------------------------------------------------------
+cat > "$BASE/conf/keeper_config.xml" <<XML
+<clickhouse>
+  <logger><level>information</level><console>1</console></logger>
+  <listen_host>0.0.0.0</listen_host>
+  <openSSL>
+    <server>
+      <certificateFile>/tls/server.crt</certificateFile>
+      <privateKeyFile>/tls/server.key</privateKeyFile>
+      <caConfig>/tls/server.ca</caConfig>
+      <verificationMode>none</verificationMode>
+    </server>
+    <client>
+      <certificateFile>/tls/server.crt</certificateFile>
+      <privateKeyFile>/tls/server.key</privateKeyFile>
+      <caConfig>/tls/server.ca</caConfig>
+      <verificationMode>strict</verificationMode>
+    </client>
+  </openSSL>
+  <keeper_server>
+    <tcp_port_secure>9281</tcp_port_secure>
+    <server_id>${index + 1}</server_id>
+    <log_storage_path>/var/lib/clickhouse/keeper/log</log_storage_path>
+    <snapshot_storage_path>/var/lib/clickhouse/keeper/snapshots</snapshot_storage_path>
+    <raft_configuration>
+      <secure>true</secure>
+%{ for position, keeper in keeper_hosts ~}
+      <server><id>${position + 1}</id><hostname>${keeper}.${domain}</hostname><port>9234</port></server>
+%{ endfor ~}
+    </raft_configuration>
+  </keeper_server>
+</clickhouse>
+XML
+PORTS="PublishPort=9281:9281
+PublishPort=9234:9234"
+VOLUMES="Volume=$BASE/conf/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+Volume=$BASE/data:/var/lib/clickhouse"
+EXEC="keeper --config-file=/etc/clickhouse-keeper/keeper_config.xml"
+%{ endif ~}
+chown -R "$RUN_USER:$RUN_USER" "$BASE/conf"
+find "$BASE/conf" -type f -exec chmod 0440 {} +
+
+# --- Container ---------------------------------------------------------------------
+# Image by digest from our own registry. The user inside (101) is the unprivileged
+# account of the host, all capabilities are dropped and the file system is read-only.
+aws ecr get-login-password --region ${region} |
+  as_user podman login --username AWS --password-stdin "$${IMAGE%%/*}"
+as_user podman pull --quiet "$IMAGE"
+as_user podman logout "$${IMAGE%%/*}"
+
+UNITS="/home/$RUN_USER/.config/containers/systemd"
+install -d -o "$RUN_USER" -g "$RUN_USER" "/home/$RUN_USER/.config" "/home/$RUN_USER/.config/containers" "$UNITS"
+cat > "$UNITS/clickhouse.container" <<UNIT
+[Unit]
+Description=ClickHouse $NODE
+[Container]
+ContainerName=clickhouse
+Image=$IMAGE
+Pull=never
+Network=pasta
+UserNS=keep-id:uid=101,gid=101
+User=101
+Group=101
+$PORTS
+$VOLUMES
+Volume=$BASE/tls:/tls:ro
+ReadOnly=true
+Tmpfs=/tmp
+Tmpfs=/var/log/clickhouse-server
+DropCapability=all
+NoNewPrivileges=true
+PodmanArgs=--entrypoint=/usr/bin/clickhouse --ulimit=nofile=262144:262144 --pids-limit=8192
+Exec=$EXEC
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStopSec=120
+[Install]
+WantedBy=default.target
+UNIT
+chown "$RUN_USER:$RUN_USER" "$UNITS/clickhouse.container"
+systemctl --user --machine="$RUN_USER@.host" daemon-reload
+systemctl --user --machine="$RUN_USER@.host" start clickhouse.service
+
+# --- Regular work ------------------------------------------------------------------
+timer() { # name, command, schedule
+  printf '[Unit]\nDescription=%s\n[Service]\nType=oneshot\nExecStart=%s\n' "$1" "$2" > "/etc/systemd/system/$1.service"
+  printf '[Unit]\nDescription=%s\n[Timer]\nOnCalendar=%s\nRandomizedDelaySec=60\nPersistent=true\n[Install]\nWantedBy=timers.target\n' "$1" "$3" > "/etc/systemd/system/$1.timer"
+}
+timer renew-certificate /usr/local/sbin/renew-certificate daily
+%{ if role == "server" ~}
+cat > /usr/local/sbin/report-disk <<SCRIPT
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="\$PATH:/snap/bin" HOME=/root
+USED="\$(df --output=pcent $BASE/data | tail -1 | tr -dc 0-9)"
+aws cloudwatch put-metric-data --region ${region} --namespace "${metrics_namespace}" \
+  --metric-name disk_used_percent --unit Percent --value "\$USED" --dimensions "host=$NODE"
+SCRIPT
+chmod 0750 /usr/local/sbin/report-disk
+timer report-disk /usr/local/sbin/report-disk '*:0/5'
+%{ endif ~}
+systemctl daemon-reload
+systemctl enable --now renew-certificate.timer
+%{ if role == "server" ~}
+systemctl enable --now report-disk.timer
+
+# --- Table of the logging service ----------------------------------------------------
+# Every copy creates the table itself; the common UUID makes them replicas of each other.
+cat > /root/schema.sql <<'SQL'
+CREATE DATABASE IF NOT EXISTS logs;
+CREATE TABLE IF NOT EXISTS logs.events UUID '6f1c1c1e-6d0a-4b3e-9c57-0f6a1d6f0a01'
+(
+    time        DateTime64(3, 'UTC') CODEC(Delta, ZSTD),
+    service     LowCardinality(String),
+    level       LowCardinality(String),
+    event       LowCardinality(String),
+    message     String CODEC(ZSTD),
+    trace_id    String CODEC(ZSTD),
+    attributes  Map(LowCardinality(String), String) CODEC(ZSTD),
+    INDEX idx_trace trace_id TYPE bloom_filter GRANULARITY 4
+)
+ENGINE = ReplicatedMergeTree
+PARTITION BY toDate(time)
+ORDER BY (service, level, time)
+TTL toDateTime(time) + INTERVAL ${data_retention} DAY;
+SQL
+CLICKHOUSE_PASSWORD="$(secret admin)"
+export CLICKHOUSE_PASSWORD
+for _ in $(seq 1 60); do
+  if as_user --setenv=CLICKHOUSE_PASSWORD podman exec --interactive --env CLICKHOUSE_PASSWORD clickhouse \
+    clickhouse client --user admin --multiquery < /root/schema.sql; then exit 0; fi
+  sleep 10
+done
+echo "table could not be created" >&2
+exit 1
+%{ endif ~}

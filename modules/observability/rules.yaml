@@ -1,0 +1,147 @@
+# Rules on metrics that applications report through OpenTelemetry.
+# The names are part of the contract in claude/monitoring.md. Starting values come from the
+# table of thresholds in "TechEnvOps for Large Complex Web-Based Projects".
+groups:
+  - name: requests
+    interval: 30s
+    rules:
+      - record: service:requests:rate5m
+        expr: sum by (service_name) (rate(http_server_request_duration_seconds_count[5m]))
+      - record: service:errors:ratio5m
+        expr: |
+          sum by (service_name) (rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
+            / sum by (service_name) (rate(http_server_request_duration_seconds_count[5m]))
+      - record: service:errors:ratio1h
+        expr: |
+          sum by (service_name) (rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[1h]))
+            / sum by (service_name) (rate(http_server_request_duration_seconds_count[1h]))
+      # Goal 99.99 %: at this speed 2 % of the errors permitted per month are used in one hour.
+      - alert: ErrorBudgetBurnsFast
+        expr: service:errors:ratio1h > (14.4 * 0.0001) and service:errors:ratio5m > (14.4 * 0.0001)
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service_name }} uses up its permitted errors quickly"
+          runbook_url: claude/runbooks.md#service
+      - alert: SlowResponsesWarning
+        expr: histogram_quantile(0.95, sum by (service_name, le) (rate(http_server_request_duration_seconds_bucket[5m]))) > 0.5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service_name }}: 5 % of the requests take longer than 0.5 s"
+          runbook_url: claude/runbooks.md#service
+      - alert: SlowResponsesCritical
+        expr: histogram_quantile(0.95, sum by (service_name, le) (rate(http_server_request_duration_seconds_bucket[5m]))) > 2
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service_name }}: 5 % of the requests take longer than 2 s"
+          runbook_url: claude/runbooks.md#service
+
+  - name: business
+    interval: 30s
+    rules:
+      - alert: BusinessOperationsFailWarning
+        expr: |
+          sum by (operation) (rate(business_operations_total{result="failed"}[10m]))
+            / sum by (operation) (rate(business_operations_total[10m])) > 0.005
+        for: 5m
+        labels: { severity: business }
+        annotations:
+          summary: "More than 0.5 % of {{ $labels.operation }} fail"
+          runbook_url: claude/runbooks.md#business
+      - alert: BusinessOperationsFailCritical
+        expr: |
+          sum by (operation) (rate(business_operations_total{result="failed"}[10m]))
+            / sum by (operation) (rate(business_operations_total[10m])) > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "More than 2 % of {{ $labels.operation }} fail"
+          runbook_url: claude/runbooks.md#business
+      - alert: OrdersDropped
+        expr: |
+          sum(rate(business_operations_total{operation="order"}[30m]))
+            < 0.3 * sum(rate(business_operations_total{operation="order"}[30m] offset 1w))
+        for: 15m
+        labels: { severity: critical }
+        annotations:
+          summary: "Orders fell below 30 % of the same time last week"
+          runbook_url: claude/runbooks.md#business
+      - alert: FinancialMismatch
+        expr: increase(financial_mismatch_total[10m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Payment records differ between shop, CRM and gateway"
+          runbook_url: claude/runbooks.md#business
+      - alert: WebhookFailures
+        expr: sum by (provider) (increase(webhook_received_total{result!="accepted"}[15m])) > 10
+        for: 5m
+        labels: { severity: business }
+        annotations:
+          summary: "Webhooks of {{ $labels.provider }} are refused"
+          runbook_url: claude/runbooks.md#webhooks
+
+  - name: jobs
+    interval: 60s
+    rules:
+      - alert: SchedulerSilent
+        expr: time() - max(scheduler_last_run_timestamp_seconds) > 180
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "The CRM scheduler has not run for 3 minutes"
+          runbook_url: claude/runbooks.md#scheduler
+      - alert: SchedulerNotMeasured
+        expr: absent(scheduler_last_run_timestamp_seconds)
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "The CRM scheduler reports nothing"
+          runbook_url: claude/runbooks.md#scheduler
+      - alert: JobsFail
+        expr: |
+          sum by (queue) (rate(jobs_processed_total{result="failed"}[30m]))
+            / sum by (queue) (rate(jobs_processed_total[30m])) > 0.02
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 2 % of the jobs in {{ $labels.queue }} fail"
+          runbook_url: claude/runbooks.md#scheduler
+      - alert: JobsWaitTooLong
+        expr: max by (queue) (jobs_oldest_waiting_seconds) > 600
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "The oldest job in {{ $labels.queue }} waits for more than 10 minutes"
+          runbook_url: claude/runbooks.md#scheduler
+
+  - name: ai
+    interval: 60s
+    rules:
+      - alert: AiModelFails
+        expr: |
+          sum by (model) (rate(ai_requests_total{result="failed"}[10m]))
+            / sum by (model) (rate(ai_requests_total[10m])) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 5 % of the calls to {{ $labels.model }} fail"
+          runbook_url: claude/runbooks.md#ai
+      - alert: AiCustomerUsesTooMuch
+        expr: max(ai_tokens_per_customer_hour) > 50 * avg(ai_tokens_per_customer_hour)
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "A single customer uses more than 50 times the average of AI tokens"
+          runbook_url: claude/runbooks.md#ai
+
+  - name: telemetry
+    rules:
+      - alert: TelemetryMissing
+        expr: absent(service:requests:rate5m)
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "No service reports metrics; the monitoring itself is broken"
+          runbook_url: claude/runbooks.md#monitoring
