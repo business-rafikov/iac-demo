@@ -38,3 +38,7 @@ output "grafana" {
     kafka_cluster_name = module.kafka.cluster_name
   }
 }
+output "alarm_senders" {
+  description = "Sender names of alarm e-mails, for filters in the mail program."
+  value       = module.observability.alarm_senders
+}

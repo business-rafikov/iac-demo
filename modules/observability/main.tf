@@ -7,6 +7,8 @@ locals {
   # critical: wakes the on-call person. warning: read during working hours.
   # business: also goes to L2 support.
   levels = toset(["critical", "warning", "business"])
+  # AWS shows the display name of a topic as the sender of its e-mails.
+  senders = { for level in local.levels : level => "${var.label} ${level} alarm" }
 }
 
 # --- Ways of alarms ----------------------------------------------------------
@@ -14,6 +16,7 @@ locals {
 resource "aws_sns_topic" "this" {
   for_each          = local.levels
   name              = "${var.name}-${each.key}"
+  display_name      = local.senders[each.key]
   kms_master_key_id = var.alarms_kms_key_arn
 }
 
@@ -59,6 +62,7 @@ resource "aws_sns_topic_subscription" "this" {
 resource "aws_sns_topic" "global" {
   region            = "us-east-1"
   name              = "${var.name}-critical-global"
+  display_name      = local.senders["critical"]
   kms_master_key_id = "alias/${var.name}-alarms-global"
   depends_on        = [aws_kms_alias.global]
 }
@@ -127,6 +131,7 @@ resource "aws_prometheus_rule_group_namespace" "this" {
 resource "aws_prometheus_alert_manager_definition" "this" {
   workspace_id = aws_prometheus_workspace.this.id
   definition = templatefile("${path.module}/alertmanager.yaml.tftpl", {
+    label  = var.label
     region = data.aws_region.current.region
     topics = { for level, topic in aws_sns_topic.this : level => topic.arn }
   })

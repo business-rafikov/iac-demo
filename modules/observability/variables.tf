@@ -2,6 +2,10 @@ variable "name" {
   description = "Prefix of all names."
   type        = string
 }
+variable "label" {
+  description = "Environment as the first word of every alarm, for example DEVELOPMENT or PRODUCTION-EU."
+  type        = string
+}
 variable "always_on" {
   description = "False where databases and services stop outside working hours."
   type        = bool

@@ -67,6 +67,21 @@ Records go to the logging service, which writes them to the table `logs.events` 
 
 Every alarm names its section in [runbooks.md](runbooks.md). The limits are starting values; adjust them after the first weeks, otherwise alarms are ignored.
 
+### Telling environments apart
+
+Every alarm e-mail begins with its environment in the **sender name**:
+
+| Sender name | Reaction |
+|---|---|
+| `PRODUCTION-EU critical alarm`, also `-US`, `-AU` | Act now |
+| `DEVELOPMENT critical alarm`, `TESTING critical alarm` | On-call people may ignore it; the team looks at it on the next working day |
+| `<ACCOUNT> cost alarm` | Finance and operations |
+| `ALL ACCOUNTS security alarm` | **Never ignore,** also when it concerns development: an attacker may start there |
+
+- **Mail filter for on-call people:** move messages whose sender name begins with `DEVELOPMENT` or `TESTING` into a folder without notification. The sender address is the same for all environments, so filter by name and not by address.
+- **Alarms from application metrics** have the environment in the subject too, for example `DEVELOPMENT critical: SchedulerSilent`. Alarms of CloudWatch have it in their name: `ecom-development-…` or `ecom-testing-…`, in production `ecom-eu-…`, `ecom-us-…`, `ecom-au-…`.
+- **On-call services** connected by https do not see the sender name. Distinguish by the name of the topic in the message (`TopicArn`), which contains the same words.
+
 ### Receivers
 
 All addresses are in one file, `environments/contacts.tfvars`, and every stack reads it:

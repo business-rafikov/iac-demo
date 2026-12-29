@@ -71,6 +71,7 @@ module "key" {
 
 resource "aws_sns_topic" "this" {
   name              = "${var.common.project}-security"
+  display_name      = "ALL ACCOUNTS security alarm" # sender of the e-mails
   kms_master_key_id = module.key.arn
 }
 

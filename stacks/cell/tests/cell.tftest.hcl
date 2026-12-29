@@ -17,6 +17,10 @@ run "cell" {
     error_message = "No load balancer may have a public address."
   }
   assert {
+    condition     = alltrue([for sender in values(output.alarm_senders) : startswith(sender, "${upper(var.account)} ")])
+    error_message = "Alarms must begin with the environment."
+  }
+  assert {
     condition = alltrue([
       for name, service in local.services :
       try(service.exposure, null) != "edge" || contains(["wordpress-web", "wordpress-webhooks", "crm-webhooks", "mobile-api"], name)

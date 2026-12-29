@@ -10,6 +10,7 @@ module "alarm_key" {
 
 resource "aws_sns_topic" "cost" {
   name              = "${local.prefix}-cost"
+  display_name      = "${upper(var.account)} cost alarm" # sender of the e-mails
   kms_master_key_id = module.alarm_key.arn
 }
 

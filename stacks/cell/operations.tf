@@ -3,6 +3,7 @@ module "observability" {
   source = "../../modules/observability"
 
   name                     = local.prefix
+  label                    = upper(var.account)
   always_on                = var.office_hours == null
   subscriptions            = { for level in ["critical", "warning", "business"] : level => local.receivers[level] }
   vpc_id                   = module.network.vpc_id

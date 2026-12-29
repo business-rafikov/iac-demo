@@ -22,3 +22,8 @@ output "grafana_security_group_id" {
   description = "Source group of queries from Grafana."
   value       = aws_security_group.grafana.id
 }
+
+output "alarm_senders" {
+  description = "Sender names of alarm e-mails by level."
+  value       = local.senders
+}
