@@ -51,26 +51,61 @@ resource "aws_budgets_budget" "month" {
   time_unit    = "MONTHLY"
 
   dynamic "notification" {
-    for_each = { "50" = "ACTUAL", "80" = "ACTUAL", "100" = "ACTUAL", "100.0" = "FORECASTED" }
+    for_each = concat(
+      [for percent in var.cost_alerts.month_percent : { percent = percent, type = "ACTUAL" }],
+      [for percent in var.cost_alerts.forecast_percent : { percent = percent, type = "FORECASTED" }],
+    )
     content {
       comparison_operator       = "GREATER_THAN"
-      threshold                 = tonumber(notification.key)
+      threshold                 = notification.value.percent
       threshold_type            = "PERCENTAGE"
-      notification_type         = notification.value
+      notification_type         = notification.value.type
       subscriber_sns_topic_arns = [aws_sns_topic.cost.arn]
     }
   }
 }
 
+# Follows real costs: AWS sets the amount to the average of the last months. It is an
+# addition to the fixed limit, because an average also gets used to slowly growing waste.
+resource "aws_budgets_budget" "usual_month" {
+  count       = var.cost_alerts.adaptive == null ? 0 : 1
+  name        = "${local.prefix}-usual-month"
+  budget_type = "COST"
+  time_unit   = "MONTHLY"
+  auto_adjust_data {
+    auto_adjust_type = "HISTORICAL"
+    historical_options {
+      budget_adjustment_period = var.cost_alerts.adaptive.months
+    }
+  }
+  notification {
+    comparison_operator       = "GREATER_THAN"
+    threshold                 = var.cost_alerts.adaptive.month_percent
+    threshold_type            = "PERCENTAGE"
+    notification_type         = "ACTUAL"
+    subscriber_sns_topic_arns = [aws_sns_topic.cost.arn]
+  }
+}
+
+# One expensive day, compared with the monthly limit or, when adaptive, with recent days.
 resource "aws_budgets_budget" "day" {
   name         = "${local.prefix}-day"
   budget_type  = "COST"
-  limit_amount = format("%.2f", var.monthly_budget_usd / 30 * 1.5)
-  limit_unit   = "USD"
+  limit_amount = var.cost_alerts.adaptive == null ? format("%.2f", var.monthly_budget_usd / 30) : null
+  limit_unit   = var.cost_alerts.adaptive == null ? "USD" : null
   time_unit    = "DAILY"
+  dynamic "auto_adjust_data" {
+    for_each = var.cost_alerts.adaptive == null ? [] : [var.cost_alerts.adaptive]
+    content {
+      auto_adjust_type = "HISTORICAL"
+      historical_options {
+        budget_adjustment_period = auto_adjust_data.value.days
+      }
+    }
+  }
   notification {
     comparison_operator       = "GREATER_THAN"
-    threshold                 = 100
+    threshold                 = var.cost_alerts.day_percent
     threshold_type            = "PERCENTAGE"
     notification_type         = "ACTUAL"
     subscriber_sns_topic_arns = [aws_sns_topic.cost.arn]

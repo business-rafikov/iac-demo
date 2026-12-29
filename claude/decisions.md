@@ -21,7 +21,7 @@
 | 17 | 99.99 % is a goal | No AWS service in the path of an order promises it together | See [architecture.md](architecture.md#availability) |
 | 18 | No second region ready to take over | Would nearly double costs or move personal data | A lost region means hours, up to 24 hours of data |
 | 19 | Personal data masked by default for L2 support | People outside the area of the customer see it | Has to be implemented in the CRM |
-| 20 | Limits: $5,000 per production cell, $1,000 for development and testing each | Decision of the owner | A busy month exceeds the production limit, see [costs.md](costs.md) |
+| 20 | Limits: $5,000 per production cell, $1,000 for development and testing each | Decision of the owner | A busy month exceeds the production limit; alarms have steps up to 150 % and can follow past costs, see [costs.md](costs.md#flexible-alarms) |
 | 21 | Australia starts without a read replica and with half the log storage | Smaller market; stays within the limit | RAG reads from the primary database |
 | 22 | Development and testing: stopped at night, one data center for most parts, fewer private endpoints | Stay within the limit | Do not measure performance there |
 

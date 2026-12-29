@@ -16,7 +16,7 @@ Calculated tables: [costs-calculated.md](costs-calculated.md). They are written 
 
 Rounded, per month, without tax and without discounts.
 
-**A busy month exceeds the approved limit of $5,000 per production cell.** The limit only raises alarms; production is never stopped. The cause is AI and delivery, both of which grow with sales. Either raise the limit when sales grow, or use the savings below.
+**A busy month exceeds the approved limit of $5,000 per production cell.** The limit only raises alarms; production is never stopped. The cause is AI and delivery, both of which grow with sales. Its alarms are therefore flexible, see [Flexible alarms](#flexible-alarms).
 
 "Quiet start" means 100,000 visits and 10,000 AI requests per cell and month, "busy" ten times as much. All assumptions are at the end of the calculated page. They are guesses until real numbers exist: change them in `scripts/costs.py`.
 
@@ -64,8 +64,24 @@ flowchart LR
 | 1 | Upper limits of scaling; only small servers in development and testing; only permitted regions; limits per address; model limits | at once |
 | 2 | Alarms for tokens, requests, outgoing traffic, logs, share of quotas | minutes |
 | 3 | AWS recognizes unusual costs | about a day |
-| 4 | Alarms at 50, 80, 100 % of the month, on the forecast, and on a day of 1.5 times the average; own limits for AI and CloudFront | hours |
+| 4 | Alarms on the monthly limit, the forecast and a single day; own limits for AI and CloudFront | hours |
 
 At 100 % in **development and testing**, new servers, databases, tasks and AI calls are forbidden automatically. **Production** only raises alarms: a stopped shop costs more than a bill.
+
+### Flexible alarms
+
+Everything is a value in `environments/<account>/account-stack.tfvars`:
+
+| Value | Production | Other accounts | Meaning |
+|---|---|---|---|
+| `monthly_budget_usd` | 5,000 | 100–1,000 | Fixed reference |
+| `cost_alerts.month_percent` | 50, 80, 100, 125, 150 | 50, 80, 100 | Steps of real costs; 150 % is $7,500 |
+| `cost_alerts.forecast_percent` | 100, 150 | 100 | Steps of the forecast for the month |
+| `cost_alerts.day_percent` | 150 | 150 | One day compared with the average day |
+| `cost_alerts.adaptive` | off | off | Also compare with real past costs |
+
+**Adaptive alarms** follow the business: AWS sets the amount to the average of the last 3 months and raises an alarm at 130 % of it. The daily alarm then compares with the last 14 days. Numbers can be changed, for example `adaptive = { months = 6, month_percent = 120 }`. Switch them on with `adaptive = {}` **after the first full month of costs**; before that there is no average.
+
+The fixed limit stays active in addition: an average gets used to slowly growing waste, a fixed limit does not. In development and testing the automatic stop always uses the fixed limit.
 
 AWS reports costs with a delay of up to a day. Only levels 1 and 2 stop a fast mistake.

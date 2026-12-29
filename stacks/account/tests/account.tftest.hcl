@@ -23,3 +23,24 @@ run "refuses_wildcard_repository" {
   }
   expect_failures = [var.github_repository_subject]
 }
+run "adaptive_alarms_keep_the_fixed_limit" {
+  command = plan
+  variables {
+    cost_alerts = { adaptive = { months = 6 } }
+  }
+  assert {
+    condition     = one(aws_budgets_budget.usual_month[0].auto_adjust_data[*].historical_options[0].budget_adjustment_period) == 6
+    error_message = "The adaptive alarm does not use the given number of months."
+  }
+  assert {
+    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.monthly_budget_usd
+    error_message = "The fixed limit must stay."
+  }
+}
+run "refuses_alarms_without_the_limit" {
+  command = plan
+  variables {
+    cost_alerts = { month_percent = [150] }
+  }
+  expect_failures = [var.cost_alerts]
+}

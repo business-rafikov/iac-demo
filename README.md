@@ -155,6 +155,8 @@ Repeat step 6 for `testing`, then `production-au` as the smallest market, `produ
 - [ ] Retention of backups checked **within 3 days**, then the lock is final
 - [ ] Every alarm reaches a person
 
+After the first full month of costs, switch on the cost alarms that follow real spending: [claude/costs.md](claude/costs.md#flexible-alarms).
+
 ## Removing
 
 `development` and `testing` can be destroyed after `prevent_destroy` in `modules/s3-bucket` is taken out for this purpose and the buckets are emptied. Production is protected against deletion on purpose, and locked backups and records stay until their time is over, with their costs.
