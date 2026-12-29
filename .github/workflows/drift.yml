@@ -1,5 +1,5 @@
 # Every night: does the reality still match the code? Changes nothing. Switched on with the
-# repository variable DRIFT_TARGETS, for example [{"account":"development","stack":"cell"}]
+# repository variable DRIFT_TARGETS: claude/ci-cd.md, section "Nightly comparison (Drift)".
 name: Drift
 on:
   schedule:
@@ -39,5 +39,5 @@ jobs:
           aws-region: ${{ steps.settings.outputs.region }}
           allowed-account-ids: ${{ steps.settings.outputs.account_id }}
       - run: scripts/tf.sh "$ACCOUNT" "$STACK" init
-      # Code 2 means differences: the run fails and GitHub informs the team.
+      # Code 2 means differences: the run fails and the log lists them.
       - run: scripts/tf.sh "$ACCOUNT" "$STACK" plan -lock=false -detailed-exitcode

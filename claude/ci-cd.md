@@ -11,7 +11,7 @@ All repositories are hosted on GitHub; every check and delivery runs in GitHub A
 | **Apply** | By hand | Applies exactly this plan |
 | **Release** | By hand | Enters a version of an application for one environment and commits it. Changes nothing in AWS |
 | **Migrate** | By hand | Changes a database schema |
-| **Drift** | Every night | Reports differences between code and reality |
+| **Drift** | Every night, off until it is [set up](#nightly-comparison-drift) | Reports differences between code and reality. Changes nothing |
 | **Platform images** | By hand | Builds the toolbox, copies ClickHouse and the collector |
 | **Image** | Called by application repositories | Builds, tests and stores an image with Podman |
 
@@ -119,7 +119,45 @@ AWS stores no key for GitHub. It compares who is asking with two settings:
 ## Settings in GitHub
 
 1. Environments: one for each account, with the same name (`development`, `testing`, `production-eu`, …). Permit only the branch `main`. Add required reviewers where the plan of GitHub offers it.
-2. Variables: `REGISTRY` and `PUSH_ROLE` for platform images; `DRIFT_TARGETS`, for example `[{"account":"production-eu","stack":"cell"}]`.
+2. Variables: `REGISTRY` and `PUSH_ROLE` for platform images; `DRIFT_TARGETS` for the [nightly comparison](#nightly-comparison-drift).
 3. No secrets are needed.
 4. **Release** commits to `main` with the permission of the workflow. If you protect the branch, allow GitHub Actions to push there.
 5. Everybody with write access uses a second factor.
+
+## Nightly comparison (Drift)
+
+**Drift** compares the code on `main` with AWS and finds changes that somebody made by hand. It uses the role `plan`, which only reads, and `terraform plan -detailed-exitcode`. Without the variable `DRIFT_TARGETS` its job is skipped.
+
+| Setting | Place | Value |
+|---|---|---|
+| What is compared | *Settings → Secrets and variables → Actions → Variables*, repository variable `DRIFT_TARGETS` | List of accounts and stacks, see below |
+| Time | `cron` in `.github/workflows/drift.yml` | 03:17 UTC every night; GitHub may start later |
+| Longest duration | `timeout-minutes` in the same file | 30 minutes for each stack |
+
+**Switch it on** after the first deployment. Add an account and stack only after its first **Apply**, because everything that does not exist yet counts as a difference:
+
+```json
+[
+  {"account": "production-eu", "stack": "cell"},
+  {"account": "production-eu", "stack": "account"},
+  {"account": "shared", "stack": "shared"}
+]
+```
+
+The names are those of the folders in `config/environments/` and `stacks/`. The stack `grafana` cannot be compared this way, because it is reachable only through the VPN. To try it at once: *Actions → Drift → Run workflow* on `main`. **Switch it off** by deleting the variable.
+
+**Result.** Each stack is a job of its own:
+
+| Job | Meaning | What to do |
+|---|---|---|
+| Green | No differences | Nothing |
+| Red, code 2 | Differences; the log lists them | Bring the change into the code, or restore the setting with **Plan** and **Apply** |
+| Red, code 1 | The comparison itself failed | Read the error in the log |
+
+**Limits:**
+
+- A red run is no alarm: it does not go to the receivers in `config/contacts.tfvars`. GitHub normally informs only the person who last changed the schedule. Look at the runs regularly.
+- A commit that is not applied yet is a difference too.
+- Resources created outside Terraform are not found; CloudTrail and Config record them. Values that the code ignores on purpose, such as the number of running containers, are not compared.
+- In development and testing, services stop outside office hours by setting their limits to 0. A run at such a time, for example at the weekend, shows this as a difference.
+- In a public repository GitHub stops schedules after 60 days without activity. Switch the workflow on again under *Actions*.
