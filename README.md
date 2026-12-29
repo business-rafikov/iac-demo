@@ -1,4 +1,4 @@
-# Demo IaC configuration for a global ecommerce system hosted in a cloud
+# Demo IaC configuration for a global ecommerce system hosted in the cloud
 
 Terraform code for AWS: WordPress website, Laravel CRM with scheduler, mobile API, AI helpdesk with evaluation of two models, logging, Kafka and Grafana. It runs in three independent regions close to customers in Europe, North America and Australia.
 
