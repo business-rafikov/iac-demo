@@ -16,7 +16,7 @@ run "account" {
     error_message = "Production is never stopped automatically."
   }
   assert {
-    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.monthly_budget_usd
+    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.monthly_budget * var.money.unit.amount * var.money.aws.rate
     error_message = "The monthly limit is missing."
   }
 }
@@ -44,7 +44,7 @@ run "adaptive_alarms_keep_the_fixed_limit" {
     error_message = "The adaptive alarm does not use the given number of months."
   }
   assert {
-    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.monthly_budget_usd
+    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.monthly_budget * var.money.unit.amount * var.money.aws.rate
     error_message = "The fixed limit must stay."
   }
 }
@@ -65,4 +65,31 @@ run "refuses_unknown_receiver" {
     }
   }
   expect_failures = [var.contacts]
+}
+run "converts_units_to_the_currency_of_aws" {
+  command = plan
+  variables {
+    monthly_budget  = 40
+    service_budgets = { "Amazon Bedrock" = 6 }
+    money           = { unit = { amount = 100, currency = "AED" }, aws = { currency = "USD", rate = 0.25 } }
+  }
+  assert {
+    condition     = tonumber(aws_budgets_budget.month.limit_amount) == 1000 && aws_budgets_budget.month.limit_unit == "USD"
+    error_message = "40 units of 100 AED are 1000 USD at a rate of 0.25."
+  }
+  assert {
+    condition     = tonumber(aws_budgets_budget.service["Amazon Bedrock"].limit_amount) == 150
+    error_message = "Limits of services are not converted."
+  }
+  assert {
+    condition     = local.unusual_amount == 500
+    error_message = "The amount of unusual costs is not converted."
+  }
+}
+run "refuses_forgotten_rate" {
+  command = plan
+  variables {
+    money = { unit = { amount = 1, currency = "EUR" }, aws = { currency = "USD", rate = 1 } }
+  }
+  expect_failures = [var.money]
 }

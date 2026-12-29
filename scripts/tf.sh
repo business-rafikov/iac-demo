@@ -24,7 +24,7 @@ account_id="$(value "$account" "$environments/common.tfvars")"
 
 files=("$environments/common.tfvars" "$environments/contacts.tfvars" "$environments/$account/account.tfvars")
 case "$stack" in
-  account) files+=("$environments/$account/account-stack.tfvars") ;;
+  account) files+=("$environments/money.tfvars" "$environments/$account/account-stack.tfvars") ;;
   cell)
     if [[ "$environment" == production ]]; then
       files+=("$environments/production.tfvars")

@@ -2,16 +2,36 @@ variable "regions" {
   description = "All regions that the account uses."
   type        = list(string)
 }
-variable "monthly_budget_usd" {
-  description = "Monthly limit of the account."
+variable "money" {
+  description = "Value of the unit in which all budgets are written: environments/money.tfvars."
+  type = object({
+    unit = object({ amount = number, currency = string })
+    aws  = object({ currency = string, rate = number })
+  })
+  validation {
+    condition     = var.money.unit.amount > 0 && var.money.aws.rate > 0
+    error_message = "The value of a unit and the rate must be greater than 0."
+  }
+  validation {
+    condition     = alltrue([for code in [var.money.unit.currency, var.money.aws.currency] : can(regex("^[A-Z]{3}$", code))])
+    error_message = "A currency is a code of three capital letters, for example EUR."
+  }
+  validation {
+    condition     = (var.money.unit.currency == var.money.aws.currency) == (var.money.aws.rate == 1)
+    error_message = "The rate is 1 for the same currency and must be entered for different ones."
+  }
+}
+variable "monthly_budget" {
+  description = "Monthly limit of the account in units."
   type        = number
 }
 variable "cost_alerts" {
-  description = "When cost alarms are raised. Percent of monthly_budget_usd; adaptive compares with the average of past costs and needs at least one full month of them."
+  description = "When cost alarms are raised. Percent of monthly_budget; unusual_minimum in units; adaptive compares with the average of past costs and needs at least one full month of them."
   type = object({
     month_percent    = optional(list(number), [50, 80, 100])
     forecast_percent = optional(list(number), [100])
     day_percent      = optional(number, 150)
+    unusual_minimum  = optional(number, 20)
     adaptive = optional(object({
       months        = optional(number, 3)
       days          = optional(number, 14)
@@ -36,8 +56,8 @@ variable "cost_alerts" {
     error_message = "Permitted: 1-12 months, 1-60 days, more than 100 percent."
   }
 }
-variable "service_budgets_usd" {
-  description = "Monthly limits of single services, by their billing name."
+variable "service_budgets" {
+  description = "Monthly limits of single services in units, by their billing name."
   type        = map(number)
   default     = {}
 }

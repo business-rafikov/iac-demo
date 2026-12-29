@@ -70,16 +70,36 @@ flowchart LR
 
 At 100 % in **development and testing**, new servers, databases, tasks and AI calls are forbidden automatically. **Production** only raises alarms: a stopped sales system costs more than a bill.
 
+### Units and currency
+
+All budgets in the configuration are written in **units**. What a unit is worth is entered once, in `environments/money.tfvars`; no other file with settings names a currency.
+
+`amount for AWS = units × unit.amount × aws.rate`
+
+| Wish | `unit` | `aws` | 5,000 units are |
+|---|---|---|---|
+| Dollars (now) | `amount = 1, currency = "USD"` | `rate = 1` | $5,000 |
+| Euros | `amount = 1, currency = "EUR"` | `rate = 1.10` | €5,000, for AWS $5,500 |
+| Hundreds of dirhams | `amount = 100, currency = "AED"` | `rate = 0.2723` | 500,000 AED, for AWS $136,150 |
+
+The rates are examples: enter the current one, meaning how many dollars 1 of your own currency buys.
+
+- **AWS itself counts in US dollars**, also when the bill is paid in another currency. Therefore the rate is necessary, and alarms and the AWS console show dollars.
+- **The rate is fixed on purpose.** With a daily rate the limits would change without anybody deciding it. Check it every quarter or after a large change.
+- **A new rate or unit changes the limits of all accounts** after **Plan** and **Apply** of the stack `account` in each of them. If only the unit changes, adapt the budgets too.
+- `make costs` writes the [calculated tables](costs-calculated.md) in your currency. Texts written by hand, such as this page and `README.md`, stay in dollars.
+
 ### Flexible alarms
 
-Everything is a value in `environments/<account>/account-stack.tfvars`:
+Everything is a value in `environments/<account>/account-stack.tfvars`, with budgets in [units](#units-and-currency):
 
 | Value | Production | Other accounts | Meaning |
 |---|---|---|---|
-| `monthly_budget_usd` | 5,000 | 100–1,000 | Fixed reference |
-| `cost_alerts.month_percent` | 50, 80, 100, 125, 150 | 50, 80, 100 | Steps of real costs; 150 % is $7,500 |
+| `monthly_budget` | 5,000 units | 100–1,000 units | Fixed reference |
+| `cost_alerts.month_percent` | 50, 80, 100, 125, 150 | 50, 80, 100 | Steps of real costs; 150 % is 7,500 units |
 | `cost_alerts.forecast_percent` | 100, 150 | 100 | Steps of the forecast for the month |
 | `cost_alerts.day_percent` | 150 | 150 | One day compared with the average day |
+| `cost_alerts.unusual_minimum` | 20 units | 20 units | Smaller unusual costs raise no alarm; at least 1 % of the monthly limit |
 | `cost_alerts.adaptive` | off | off | Also compare with real past costs |
 
 **Adaptive alarms** follow the business: AWS sets the amount to the average of the last 3 months and raises an alarm at 130 % of it. The daily alarm then compares with the last 14 days. Numbers can be changed, for example `adaptive = { months = 6, month_percent = 120 }`. Switch them on with `adaptive = {}` **after the first full month of costs**; before that there is no average.

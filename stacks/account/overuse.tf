@@ -1,6 +1,14 @@
 # Protection against overuse. Level 1 (hard limits) is in the organization rules and in the
 # highest numbers of scaling; level 2 (usage alarms) here and in the cells; level 3 (unusual
 # costs) and level 4 (monthly limit) here.
+locals {
+  # AWS knows only its own currency: from here on all amounts are converted.
+  unit_value     = var.money.unit.amount * var.money.aws.rate
+  monthly_limit  = var.monthly_budget * local.unit_value
+  service_limits = { for service, units in var.service_budgets : service => units * local.unit_value }
+  unusual_amount = max(1, floor(max(var.cost_alerts.unusual_minimum, var.monthly_budget / 100) * local.unit_value))
+}
+
 module "alarm_key" {
   source             = "../../modules/kms"
   name               = "${local.prefix}-cost-alarms"
@@ -47,8 +55,8 @@ resource "aws_sns_topic_subscription" "cost" {
 resource "aws_budgets_budget" "month" {
   name         = "${local.prefix}-month"
   budget_type  = "COST"
-  limit_amount = var.monthly_budget_usd
-  limit_unit   = "USD"
+  limit_amount = format("%.2f", local.monthly_limit)
+  limit_unit   = var.money.aws.currency
   time_unit    = "MONTHLY"
 
   dynamic "notification" {
@@ -92,8 +100,8 @@ resource "aws_budgets_budget" "usual_month" {
 resource "aws_budgets_budget" "day" {
   name         = "${local.prefix}-day"
   budget_type  = "COST"
-  limit_amount = var.cost_alerts.adaptive == null ? format("%.2f", var.monthly_budget_usd / 30) : null
-  limit_unit   = var.cost_alerts.adaptive == null ? "USD" : null
+  limit_amount = var.cost_alerts.adaptive == null ? format("%.2f", local.monthly_limit / 30) : null
+  limit_unit   = var.cost_alerts.adaptive == null ? var.money.aws.currency : null
   time_unit    = "DAILY"
   dynamic "auto_adjust_data" {
     for_each = var.cost_alerts.adaptive == null ? [] : [var.cost_alerts.adaptive]
@@ -115,11 +123,11 @@ resource "aws_budgets_budget" "day" {
 
 # Expensive services have limits of their own.
 resource "aws_budgets_budget" "service" {
-  for_each     = var.service_budgets_usd
+  for_each     = local.service_limits
   name         = "${local.prefix}-${replace(lower(each.key), " ", "-")}"
   budget_type  = "COST"
-  limit_amount = each.value
-  limit_unit   = "USD"
+  limit_amount = format("%.2f", each.value)
+  limit_unit   = var.money.aws.currency
   time_unit    = "MONTHLY"
   cost_filter {
     name   = "Service"
@@ -238,7 +246,7 @@ resource "aws_ce_anomaly_subscription" "this" {
     dimension {
       key           = "ANOMALY_TOTAL_IMPACT_ABSOLUTE"
       match_options = ["GREATER_THAN_OR_EQUAL"]
-      values        = [tostring(max(20, floor(var.monthly_budget_usd / 100)))]
+      values        = [tostring(local.unusual_amount)]
     }
   }
 }

@@ -1,6 +1,7 @@
 """Monthly costs of every environment from the public price list of AWS (on demand, without tax).
 
 Sizes come from environments/, assumptions about traffic from the table ASSUMPTIONS below.
+Amounts are written in the currency of environments/money.tfvars.
 Nothing is sent to AWS except the download of public files; no account is needed.
 
     python3 scripts/costs.py            writes claude/costs-calculated.md
@@ -174,16 +175,21 @@ def main():
     others = [cell for cell in CELLS if cell not in production]
     columns = {f"{cell} {kind}": (cell, kind) for kind in ("start", "busy") for cell in production}
     columns |= {cell: (cell, "other") for cell in others}
-    results = {name: estimate(cell, kind, prices) for name, (cell, kind) in columns.items()}
+    money = load("money.tfvars")["money"]
+    currency = money["unit"]["currency"]
+    if money["aws"]["currency"] != "USD":
+        raise SystemExit("The price list used here is in USD")
+    results = {name: {part: value / money["aws"]["rate"] for part, value in estimate(cell, kind, prices).items()}
+               for name, (cell, kind) in columns.items()}
     totals = {name: sum(result.values()) for name, result in results.items()}
-    limits = {name: load(f"{cell}/account-stack.tfvars")["monthly_budget_usd"] for name, (cell, _) in columns.items()}
+    limits = {name: load(f"{cell}/account-stack.tfvars")["monthly_budget"] * money["unit"]["amount"] for name, (cell, _) in columns.items()}
     total = {kind: sum(totals[name] for name, (_, column) in columns.items() if column in (kind, "other")) for kind in ("start", "busy")}
 
     lines = [
         "# Calculated costs", "",
         f"Written by `make costs` on {datetime.date.today()} from the public price list of AWS. Do not edit by hand.",
         "Explanation, assumptions and ways to save: [costs.md](costs.md).", "",
-        "US dollars per month, on demand, without tax, discounts and support plan.", ""]
+        f"{currency} per month, on demand, without tax, discounts and support plan.", ""]
 
     def table(names):
         lines.extend(["| Part | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)])
@@ -197,7 +203,7 @@ def main():
         lines += [f"## {title}", ""]
         table([name for name, (_, column) in columns.items() if column == kind])
     lines += ["## Total", "",
-              f"All five environments: **about ${total['start']:,.0f} per month at the start**, about ${total['busy']:,.0f} in a busy month.", "",
+              f"All five environments: **about {total['start']:,.0f} {currency} per month at the start**, about {total['busy']:,.0f} {currency} in a busy month.", "",
               "## Assumptions about use", "",
               "| Per month | Production cell, start | Production cell, busy | Development, testing |", "|---|---:|---:|---:|"]
     names = {"visits": "Visits", "requests_per_visit": "Requests per visit", "delivery_gb": "Data delivered to customers, GB",

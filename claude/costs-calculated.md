@@ -3,7 +3,7 @@
 Written by `make costs` on 2026-12-29 from the public price list of AWS. Do not edit by hand.
 Explanation, assumptions and ways to save: [costs.md](costs.md).
 
-US dollars per month, on demand, without tax, discounts and support plan.
+USD per month, on demand, without tax, discounts and support plan.
 
 ## Production, quiet start
 
@@ -67,7 +67,7 @@ US dollars per month, on demand, without tax, discounts and support plan.
 
 ## Total
 
-All five environments: **about $15,565 per month at the start**, about $22,199 in a busy month.
+All five environments: **about 15,565 USD per month at the start**, about 22,199 USD in a busy month.
 
 ## Assumptions about use
 
