@@ -1,44 +1,65 @@
-# Task: Implement AWS-style terraforming configuration in according to IaC principles.
+# Task
+
+Describe the AWS infrastructure of a global ecommerce system as code (Terraform), following Infrastructure-as-Code principles.
+
+Documentation index: `README.md`. Detailed documents: `claude/`. Decisions already made: `claude/decisions.md`.
 
 # Business description
 
 - Global ecommerce website.
 - Suppliers are based in East Asia and Sub-Saharan Africa.
-- Development team is based across Dubai, UAE and Bengaluru, India.
-- Sales target primarily AU, NZ, UK, EU, US, Canada.
-- L2 support team is based in the Philippines and Brazil.
+- The development team is based in Dubai (UAE) and Bengaluru (India).
+- Sales primarily target Australia, New Zealand, the UK, the EU, the US and Canada.
+- The L2 support team is based in the Philippines and Brazil.
 
 # General technical description
 
-Multicomponent cloud-based ecommerce system:
+A cloud-based ecommerce system with several components:
 
-- Legacy website powered with Wordpress. Wordpress customizations fetch products catalog and reports from CRM in backend and submit authentication flow, customer behavior, orders, reviews to that CRM. Also, payment gateways integrations inside Wordpress accept payment data from customers and submit them to payment gateways. The catalog includes a lot of graphics and video.
-- CRM system in backend is implemented with Laravel, Vue, and MariaDB. It contains bidirectional integration with a few banking APIs.
-- Mobile app for end-users distributed via Google Play and App Store. It interacts with backend REST APIs.
-- Backend API service for mobile app, implemented with Go. It accepts requests from mobile app and sends requests to CRM REST APIs.
-- RAG and AI agent service implemented in Python. It accepts requests coming from mobile app and Wordpress via CRM and interacts with two AI models to provide for frontend L1 helpdesk service and customer interaction workflows basing on received information about customer behavior. RAG may access CRM databases as directly as via CRM APIs.
-- Evaluation service for AI systems. It performs detection of what of two used AI systems is more performant in terms of quality of generated helpdesk and customer workflow logic. The service operates with its own database. UI for reviewing results of evaluation is implemented inside CRM as a separate module, it interacts with the database of evaluation service directly. The database is hosted on separate MariaDB server.
-- Separate logging service written in Go that accepts requests from all components of infrastructure and writes data into Clickhouse database. 
-- Kafka instance receives information about events from all components of infrastructure.
-- Data from Clickhouse and Kafka are rendered in Graphana for development team and fetched by data science team through some connectors.
+- **Website:** legacy WordPress site. Its customizations fetch the product catalog and reports from the CRM and send it authentication flows, customer behavior, orders and reviews. Payment gateway integrations inside WordPress accept payment data from customers and submit it to the gateways. The catalog contains many images and videos.
+- **CRM:** the backend system, implemented with Laravel, Vue and MariaDB. It has bidirectional integrations with several banking APIs. Its scheduler runs from several thousand to tens of thousands of jobs per day, separately from the servers that answer requests.
+- **Mobile app** for end users, distributed through Google Play and the App Store. It uses the backend REST APIs.
+- **Backend API service** for the mobile app, implemented in Go. It accepts requests from the app and calls the CRM REST APIs.
+- **RAG and AI agent service**, implemented in Python. It accepts requests from the mobile app and WordPress through the CRM and works with two AI models. It provides the L1 helpdesk and customer interaction workflows based on customer behavior. RAG may access CRM databases directly as well as through CRM APIs.
+- **Evaluation service** for AI systems. It determines which of the two AI models gives better helpdesk answers and customer workflows. It has its own database on a separate MariaDB server. The UI for reviewing results is a separate module inside the CRM, which accesses this database directly.
+- **Logging service**, written in Go. It accepts requests from all infrastructure components and writes the data to a ClickHouse database.
+- **Kafka** receives events from all infrastructure components.
+- **Grafana** shows data from ClickHouse and Kafka to the development team. The data science team fetches the same data through connectors.
 
 # General technical requirements
 
-- 99.99% uptime.
-- Gradual release of new features to particular regions/countries.
-- Alerts on all overuse of resources.
-- Monitoring of all processes and workflows across the infrastructure.
-- CI/CD.
+- **Availability:** 99.99% uptime.
+- **Releases:** new features are released gradually to particular regions and countries.
+- **Alerts** on every overuse of resources.
+- **Monitoring** of all processes and workflows across the infrastructure.
+- **CI/CD:** all repositories (infrastructure and applications) are hosted on GitHub, so CI/CD is based on GitHub Actions.
+- **VPN** protects access to all UIs and servers. The only exceptions are customer-facing entries (website, mobile API, media) and webhooks for external services (payment gateways, banks).
+- **Emergency access:** direct access to deployed elements of the infrastructure is possible in extreme cases; it is limited in time, personal, recorded and raises an alarm.
+- **Response times:** content is cached, and servers are placed close to customers.
+- **Network:** DNS, IP addresses and firewalls are part of the configuration.
+- **Autoscaling** covers services and storage, always with an upper limit.
+- **Containers:** Podman first. Images are built, tested and run locally with rootless Podman; own servers run containers with rootless Podman. Docker is used only where Podman cannot do the task, with the reason documented.
 
-# Not required now
+# Out of scope
 
-- Only infrastructure configuration in according to IaC principles should be implemented in configuration files.
-- Implementation of all functionality of all components is not needed.
+- Only the infrastructure configuration is implemented here.
+- The functionality of the components themselves is not implemented.
 
 # Format of results
 
-- Configuration.
-- Detailed documentation in "/claude" folder (including interaction diagrams).
-- README.md with general description of the project, setup instruction, and  index of documentation. Diagrams should be rendered inside README.md
+- Configuration files.
+- Detailed documentation in the `claude/` folder, including interaction diagrams and separate documents on:
+  - potential expenses (`claude/costs.md`);
+  - access control for all infrastructure components (`claude/access-control.md`).
+- `README.md` with a general description of the project, setup instructions and an index of the documentation. Diagrams are rendered inside `README.md`.
 
-Additional requirements will come in communication. That additional information may be partially saved in documentation. The current file must be improved and clarified if necessary. 
+Additional requirements arrive in conversation. Add the main ones to this file, record details in the documentation, and keep this file clear and correct.
+
+# Rules for working in this repository
+
+- Commit and push directly to `main`; branches and pull requests are not used.
+- Tools: Terraform (version in `.terraform-version`) and Python for checks. `make check` runs the same checks as CI and needs no AWS account.
+- `modules/` holds reusable parts, `stacks/` holds root modules (one state each per account), and `environments/` holds only values. A difference between environments is a value, never a copy of code.
+- Never commit secrets, state files or plan files. Secret values are set in AWS Secrets Manager.
+- Nothing becomes reachable from the internet without an entry in `claude/network-and-vpn.md`.
+- A change of architecture, cost or access is reflected in `claude/` in the same commit.

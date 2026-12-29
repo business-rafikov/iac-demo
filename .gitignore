@@ -1,1 +1,21 @@
 /.idea/
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+*_override.tf
+.terraformrc
+terraform.rc
+# Local tools and secrets
+.venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+__pycache__/
