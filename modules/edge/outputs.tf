@@ -20,3 +20,13 @@ output "web_acl_name" {
   description = "Name of the firewall for alarms."
   value       = aws_wafv2_web_acl.this.name
 }
+
+output "shared_policies" {
+  description = "What the application receives for answers shared between visitors, for tests."
+  value = {
+    shared = {
+      cookies = one(aws_cloudfront_origin_request_policy.shared.cookies_config).cookie_behavior
+      headers = one(one(aws_cloudfront_origin_request_policy.shared.headers_config).headers).items
+    }
+  }
+}

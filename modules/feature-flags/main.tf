@@ -78,6 +78,12 @@ resource "aws_appconfig_hosted_configuration_version" "this" {
       }
     }
   })
+
+  lifecycle {
+    # Old sets of flags are kept: a change that is taken back returns to one of them.
+    destroy               = false
+    create_before_destroy = true
+  }
 }
 
 resource "aws_appconfig_deployment_strategy" "this" {

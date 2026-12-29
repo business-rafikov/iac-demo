@@ -51,12 +51,26 @@ data "aws_iam_policy_document" "everywhere" {
     actions = [
       "cloudtrail:DeleteTrail", "cloudtrail:StopLogging", "cloudtrail:UpdateTrail",
       "config:DeleteConfigurationRecorder", "config:DeleteDeliveryChannel", "config:StopConfigurationRecorder",
-      "guardduty:DeleteDetector", "guardduty:DisassociateFromAdministratorAccount", "guardduty:UpdateDetector",
+      "guardduty:DeleteDetector", "guardduty:DisassociateFromAdministratorAccount",
       "securityhub:DisableSecurityHub", "securityhub:DisassociateFromAdministratorAccount",
       "organizations:LeaveOrganization", "account:CloseAccount",
     ]
     resources = ["*"]
   }
+  # Terraform sets how often GuardDuty reports, only in the account security.
+  statement {
+    sid       = "KeepAttackDetection"
+    effect    = "Deny"
+    actions   = ["guardduty:UpdateDetector"]
+    resources = ["*"]
+
+    condition {
+      test     = "ArnNotLike"
+      variable = "aws:PrincipalArn"
+      values   = ["arn:aws:iam::*:role/${var.common.project}-security-pipeline-apply"]
+    }
+  }
+
   statement {
     sid       = "NoRoot"
     effect    = "Deny"
@@ -82,13 +96,18 @@ data "aws_iam_policy_document" "everywhere" {
     condition {
       test     = "ArnNotLike"
       variable = "aws:PrincipalArn"
-      values   = ["arn:aws:iam::*:role/${var.common.project}-*-pipeline-apply"]
+      # break-glass runs the stack account for the first time, before a pipeline exists.
+      values = [
+        "arn:aws:iam::*:role/${var.common.project}-*-pipeline-apply",
+        "arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_${local.break_glass}_*",
+      ]
     }
   }
 }
 
 # Place of storage: each account works only in its regions. Services without a region and the
-# AI models (their area is limited by the roles of the services) are excepted.
+# AI models (their area is limited by the roles of the services) are excepted, and so is the
+# identity service: Grafana asks it for its groups in the only region where it exists.
 data "aws_iam_policy_document" "regions" {
   for_each = { for name, account in var.accounts : name => account if account.unit != "foundation" }
   statement {
@@ -97,7 +116,7 @@ data "aws_iam_policy_document" "regions" {
     not_actions = [
       "access-analyzer:*", "account:*", "acm:*", "bedrock:Invoke*", "budgets:*", "ce:*", "cloudfront:*", "cloudwatch:*",
       "globalaccelerator:*", "health:*", "iam:*", "kms:*", "logs:*", "organizations:*", "route53:*", "route53domains:*",
-      "s3:ListAllMyBuckets", "serverlessrepo:*", "shield:*", "sns:*", "sts:*", "support:*", "tag:*", "trustedadvisor:*", "wafv2:*",
+      "s3:ListAllMyBuckets", "serverlessrepo:*", "shield:*", "sns:*", "sso:*", "sso-directory:*", "sts:*", "support:*", "tag:*", "trustedadvisor:*", "wafv2:*",
     ]
     resources = ["*"]
     condition {

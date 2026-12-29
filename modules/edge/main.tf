@@ -135,6 +135,24 @@ resource "aws_cloudfront_origin_request_policy" "application" {
   }
 }
 
+# For answers that are shared between visitors the application gets nothing else than what
+# separates them in the cache. Without cookies and login it cannot answer personally by mistake.
+resource "aws_cloudfront_origin_request_policy" "shared" {
+  name = "${var.name}-shared"
+  cookies_config {
+    cookie_behavior = "none"
+  }
+  headers_config {
+    header_behavior = "whitelist"
+    headers {
+      items = ["Host"] # the load balancer needs it
+    }
+  }
+  query_strings_config {
+    query_string_behavior = "none"
+  }
+}
+
 resource "aws_cloudfront_response_headers_policy" "security" {
   name = "${var.name}-security"
   security_headers_config {
@@ -170,13 +188,13 @@ resource "aws_cloudfront_response_headers_policy" "security" {
 
 locals {
   website_behaviors = {
-    "/media/*"       = { origin = "media", cache = aws_cloudfront_cache_policy.static.id, methods = ["GET", "HEAD", "OPTIONS"] }
-    "/wp-content/*"  = { origin = "application", cache = aws_cloudfront_cache_policy.static.id, methods = ["GET", "HEAD", "OPTIONS"] }
-    "/wp-includes/*" = { origin = "application", cache = aws_cloudfront_cache_policy.static.id, methods = ["GET", "HEAD", "OPTIONS"] }
-    "/checkout*"     = { origin = "application", cache = data.aws_cloudfront_cache_policy.disabled.id, methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"] }
-    "/cart*"         = { origin = "application", cache = data.aws_cloudfront_cache_policy.disabled.id, methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"] }
-    "/my-account*"   = { origin = "application", cache = data.aws_cloudfront_cache_policy.disabled.id, methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"] }
-    "/wp-json/*"     = { origin = "application", cache = data.aws_cloudfront_cache_policy.disabled.id, methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"] }
+    "/media/*"       = { origin = "media", shared = true, cache = aws_cloudfront_cache_policy.static.id, methods = ["GET", "HEAD", "OPTIONS"] }
+    "/wp-content/*"  = { origin = "application", shared = true, cache = aws_cloudfront_cache_policy.static.id, methods = ["GET", "HEAD", "OPTIONS"] }
+    "/wp-includes/*" = { origin = "application", shared = true, cache = aws_cloudfront_cache_policy.static.id, methods = ["GET", "HEAD", "OPTIONS"] }
+    "/checkout*"     = { origin = "application", shared = false, cache = data.aws_cloudfront_cache_policy.disabled.id, methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"] }
+    "/cart*"         = { origin = "application", shared = false, cache = data.aws_cloudfront_cache_policy.disabled.id, methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"] }
+    "/my-account*"   = { origin = "application", shared = false, cache = data.aws_cloudfront_cache_policy.disabled.id, methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"] }
+    "/wp-json/*"     = { origin = "application", shared = false, cache = data.aws_cloudfront_cache_policy.disabled.id, methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"] }
   }
   all_methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
 }
@@ -229,14 +247,18 @@ resource "aws_cloudfront_distribution" "website" {
     for_each = local.website_behaviors
     iterator = behavior
     content {
-      path_pattern               = behavior.key
-      target_origin_id           = behavior.value.origin
-      viewer_protocol_policy     = "redirect-to-https"
-      allowed_methods            = behavior.value.methods
-      cached_methods             = ["GET", "HEAD"]
-      compress                   = true
-      cache_policy_id            = behavior.value.cache
-      origin_request_policy_id   = behavior.value.origin == "media" ? data.aws_cloudfront_origin_request_policy.s3.id : aws_cloudfront_origin_request_policy.application.id
+      path_pattern           = behavior.key
+      target_origin_id       = behavior.value.origin
+      viewer_protocol_policy = "redirect-to-https"
+      allowed_methods        = behavior.value.methods
+      cached_methods         = ["GET", "HEAD"]
+      compress               = true
+      cache_policy_id        = behavior.value.cache
+      origin_request_policy_id = (
+        behavior.value.origin == "media" ? data.aws_cloudfront_origin_request_policy.s3.id :
+        behavior.value.shared ? aws_cloudfront_origin_request_policy.shared.id :
+        aws_cloudfront_origin_request_policy.application.id
+      )
       response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
     }
   }
@@ -298,7 +320,7 @@ resource "aws_cloudfront_distribution" "service" {
       cached_methods             = ["GET", "HEAD"]
       compress                   = true
       cache_policy_id            = aws_cloudfront_cache_policy.catalog.id
-      origin_request_policy_id   = aws_cloudfront_origin_request_policy.application.id
+      origin_request_policy_id   = aws_cloudfront_origin_request_policy.shared.id
       response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
     }
   }

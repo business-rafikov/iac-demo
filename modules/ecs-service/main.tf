@@ -99,9 +99,13 @@ data "aws_iam_policy_document" "execution" {
     resources = ["*"]
   }
   statement {
-    sid       = "PullImage"
-    actions   = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
-    resources = ["arn:aws:ecr:${data.aws_region.current.region}:${var.registry_account_id}:repository/*"]
+    sid     = "PullImage"
+    actions = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
+    resources = [
+      "arn:aws:ecr:${data.aws_region.current.region}:${var.registry_account_id}:repository/*",
+      # GuardDuty adds its agent to every task; AWS keeps the image in accounts of its own.
+      "arn:aws:ecr:${data.aws_region.current.region}:*:repository/aws-guardduty-agent-fargate",
+    ]
   }
   statement {
     sid       = "WriteLogs"
@@ -206,6 +210,8 @@ resource "aws_ecs_task_definition" "this" {
   memory                   = var.memory
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.task.arn
+  # The old version stays usable: a delivery that fails returns to it.
+  skip_destroy = true
 
   runtime_platform {
     operating_system_family = "LINUX"

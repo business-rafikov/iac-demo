@@ -39,3 +39,8 @@ output "alert_rules" {
   description = "Rules on metrics of applications, for tests."
   value       = aws_prometheus_rule_group_namespace.this.data
 }
+
+output "grafana_ways_to_aws" {
+  description = "Rules for queries that leave through NAT, for tests."
+  value       = aws_vpc_security_group_egress_rule.grafana_aws[*].cidr_ipv4
+}

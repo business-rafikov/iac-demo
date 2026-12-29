@@ -204,6 +204,12 @@ Create the environments and variables: [claude/ci-cd.md](claude/ci-cd.md#setting
 | 5 | `shared` | `shared` | Enter `name_servers` at the registrar at once, wait until they work, then `ds_record`. The first run waits for the certificate until the name servers are active. Confirm the e-mails for alarms and fill the secrets `<project>-shared/alarms/*`: [claude/monitoring.md](claude/monitoring.md#channels) |
 | 6 | `backup` | `backup` | – |
 
+Before the plan of step 4, logged in to `security` with `break-glass`, take over what AWS has already switched on there by itself. Otherwise the first **Apply** stops because Security Hub exists already:
+
+```bash
+scripts/adopt-detection.sh
+```
+
 Then run **Platform images** and enter the printed versions for `development` with **Release** ([claude/ci-cd.md](claude/ci-cd.md#release-of-an-application)).
 
 #### 6. First cell: development

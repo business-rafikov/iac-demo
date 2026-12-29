@@ -210,4 +210,11 @@ resource "aws_bedrock_guardrail" "this" {
 resource "aws_bedrock_guardrail_version" "this" {
   guardrail_arn = aws_bedrock_guardrail.this.guardrail_arn
   description   = "Released version"
+  skip_destroy  = true # running containers still use the old version
+
+  lifecycle {
+    # Without this a changed guardrail would stay a draft that nobody uses.
+    replace_triggered_by  = [aws_bedrock_guardrail.this]
+    create_before_destroy = true
+  }
 }

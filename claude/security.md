@@ -18,7 +18,7 @@ The step from load balancer to container is not encrypted by us; it stays in the
 
 ## Detection
 
-- **GuardDuty** searches for attacks in all accounts and used regions, **Security Hub** for weak settings, **Access Analyzer** for resources open to outsiders.
+- **GuardDuty** searches for attacks in all accounts and used regions, **Security Hub** for weak settings, **Access Analyzer** for resources open to outsiders. GuardDuty also watches the programs inside servers and containers; AWS adds its agent to every task, therefore the roles that start containers may read this one image of AWS.
 - **CloudTrail** records all actions in all regions, **Config** all changes of settings, both in an account of their own.
 - Important findings go to the receivers of security alarms in `config/contacts.tfvars`.
 
@@ -38,7 +38,7 @@ A CRM may show single fields of a customer of another location after a recorded 
 
 Development and testing never get copies of production data. Use invented data.
 
-**AI.** The guardrail refuses harmful contents, known attempts to manipulate the model and certain personal data. This reduces risks and does not remove them. RAG can only read the CRM. Actions such as refunds belong into the CRM API with its own check of rights and, above an amount set by you, the approval of a person.
+**AI.** The guardrail refuses harmful contents, known attempts to manipulate the model and certain personal data. A change of it becomes a new version, which the services use after the same **Apply**. This reduces risks and does not remove them. RAG can only read the CRM. Actions such as refunds belong into the CRM API with its own check of rights and, above an amount set by you, the approval of a person.
 
 ## Backups
 

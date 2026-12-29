@@ -1,4 +1,9 @@
 # Valkey for sessions, page fragments and job queues. Containers stay stateless.
+locals {
+  engine_version = "8.0"
+  family         = "valkey${split(".", local.engine_version)[0]}"
+}
+
 resource "aws_elasticache_subnet_group" "this" {
   name       = var.name
   subnet_ids = var.subnet_ids
@@ -22,12 +27,17 @@ resource "aws_vpc_security_group_ingress_rule" "this" {
 }
 
 resource "aws_elasticache_parameter_group" "this" {
-  name   = var.name
-  family = "valkey8"
+  # The version is part of the name: a newer one gets its own group before the old one goes.
+  name   = "${var.name}-${local.family}"
+  family = local.family
   parameter {
     # Only keys with an expiry are evicted, so that queued jobs are never dropped.
     name  = "maxmemory-policy"
     value = "volatile-lru"
+  }
+
+  lifecycle {
+    create_before_destroy = true
   }
 }
 
@@ -58,7 +68,7 @@ resource "aws_elasticache_replication_group" "this" {
   replication_group_id = var.name
   description          = "Sessions, cache and queues"
   engine               = "valkey"
-  engine_version       = "8.0"
+  engine_version       = local.engine_version
   node_type            = var.node_type
   num_cache_clusters   = var.nodes
   parameter_group_name = aws_elasticache_parameter_group.this.name

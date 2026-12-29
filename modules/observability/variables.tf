@@ -38,6 +38,11 @@ variable "grafana_enabled" {
   description = "Managed Grafana is not offered in every region."
   type        = bool
 }
+variable "grafana_uses_nat" {
+  description = "True where metrics and logs of AWS have no private endpoint."
+  type        = bool
+}
+
 variable "grafana_groups" {
   description = "Groups of the identity service by Grafana role (ADMIN, EDITOR, VIEWER)."
   type        = map(list(string))

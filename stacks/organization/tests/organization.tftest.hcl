@@ -53,6 +53,38 @@ run "rights_of_people" {
   }
 }
 
+run "attack_detection_cannot_be_switched_off" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for statement in data.aws_iam_policy_document.everywhere.statement : length(statement.condition) == 0
+      if contains(statement.actions, "guardduty:DeleteDetector")
+    ])
+    error_message = "Nobody may delete the detection of attacks."
+  }
+  assert {
+    condition = one([
+      for statement in data.aws_iam_policy_document.everywhere.statement : one(one(statement.condition).values)
+      if contains(statement.actions, "guardduty:UpdateDetector")
+    ]) == "arn:aws:iam::*:role/${var.common.project}-security-pipeline-apply"
+    error_message = "Only the pipeline of the account security changes the detection of attacks."
+  }
+}
+
+run "first_setup_is_possible" {
+  command = plan
+
+  assert {
+    condition = anytrue(flatten([
+      for statement in data.aws_iam_policy_document.everywhere.statement : [
+        for condition in statement.condition : [for value in condition.values : strcontains(value, "_${var.common.project}-break-glass_")]
+      ] if contains(statement.actions, "s3:PutAccountPublicAccessBlock")
+    ]))
+    error_message = "scripts/bootstrap.sh runs with break-glass and closes public access of an account."
+  }
+}
+
 run "break_glass_raises_an_alarm" {
   command = plan
   variables {

@@ -17,8 +17,8 @@ resource "aws_vpc_security_group_ingress_rule" "this" {
 }
 
 resource "aws_msk_configuration" "this" {
-  name           = var.name
-  kafka_versions = [var.kafka_version]
+  # Without a version: with one, a newer Kafka would need a second configuration of the same name.
+  name = var.name
 
   # Two copies must confirm a write; one broker may fail without loss or standstill.
   server_properties = <<-EOT
@@ -28,10 +28,6 @@ resource "aws_msk_configuration" "this" {
     unclean.leader.election.enable=false
     log.retention.hours=${var.retention_hours}
   EOT
-
-  lifecycle {
-    create_before_destroy = true
-  }
 }
 
 resource "aws_cloudwatch_log_group" "this" {

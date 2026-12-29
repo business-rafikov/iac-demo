@@ -26,6 +26,8 @@ The connection of the visitor ends at CloudFront with HTTP/3. From there the req
 | Valkey | WordPress objects, CRM results, sessions, queues | Set by the application |
 | Replica of the CRM database | RAG reads here (EU, US) | – |
 
+For the shared layers (files and the public catalog) the application receives neither cookies nor a login. It cannot put personal data there by mistake.
+
 Never cached: cart, checkout, customer account, `/wp-json`, other mobile API calls, webhooks.
 
 ## What the applications have to do
@@ -35,7 +37,7 @@ Never cached: cart, checkout, customer account, `/wp-json`, other mobile API cal
 3. File names or the parameter `ver` change with the contents, then the cache never needs to be emptied.
 4. Images are stored under `/media/` in modern formats and several widths (`w`, `h` and `format` are part of the cache key).
 5. Videos are stored as HLS or DASH segments, so that a visitor loads only what is watched.
-6. The mobile API sends `Cache-Control` for the catalog and never personal data under `/v1/catalog/`.
+6. The mobile API sends `Cache-Control` for the catalog and never personal data under `/v1/catalog/`. Calls there arrive without login.
 
 ## How it is watched
 

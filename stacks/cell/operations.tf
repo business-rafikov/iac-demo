@@ -12,6 +12,7 @@ module "observability" {
   app_subnet_ids           = module.network.subnet_ids["app"]
   vpn_security_group_id    = module.vpn.security_group_id
   grafana_enabled          = var.grafana_enabled
+  grafana_uses_nat         = !var.network.all_private_endpoints
   database_identifiers     = { for name in keys(local.databases) : "${local.prefix}-${name}" => var.databases[name].storage_gb }
   replica_identifiers      = flatten([for name in sort(keys(local.databases)) : [for index in range(var.databases[name].replica_count) : "${local.prefix}-${name}-replica-${index}"]])
   database_max_connections = var.database_max_connections
@@ -289,8 +290,11 @@ data "aws_iam_policy_document" "tasks_execution" {
     resources = ["*"]
   }
   statement {
-    actions   = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
-    resources = ["arn:aws:ecr:${var.region}:${local.shared_id}:repository/*"]
+    actions = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
+    resources = [
+      "arn:aws:ecr:${var.region}:${local.shared_id}:repository/*",
+      "arn:aws:ecr:${var.region}:*:repository/aws-guardduty-agent-fargate", # agent of GuardDuty
+    ]
   }
   statement {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]

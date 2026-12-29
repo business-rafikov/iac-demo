@@ -231,6 +231,17 @@ resource "aws_vpc_security_group_egress_rule" "grafana" {
   to_port           = 9098
 }
 
+# All queries of Grafana leave through this network, also those to metrics and logs of AWS.
+resource "aws_vpc_security_group_egress_rule" "grafana_aws" {
+  count             = var.grafana_uses_nat ? 1 : 0
+  security_group_id = aws_security_group.grafana.id
+  description       = "AWS without a private endpoint; names are recorded by the DNS firewall"
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+}
+
 resource "aws_grafana_workspace" "this" {
   count                    = var.grafana_enabled ? 1 : 0
   name                     = var.name

@@ -135,7 +135,7 @@ RDS, Kafka, Valkey and Fargate are operated by AWS: their operating systems cann
 
 ## Limits for everybody
 
-Rules of the organization apply even to administrators of member accounts: no work with the root user, no switching off of recording and detection, no AWS users or keys, only the regions of the account, only small servers in development and testing. They do not apply to the management account; therefore it contains nothing else, and its root user is kept with a hardware key in a safe place.
+Rules of the organization apply even to administrators of member accounts: no work with the root user, no switching off of recording and detection, no AWS users or keys, only the regions of the account, only small servers in development and testing. Two settings have one exception each: the general lock of S3 against public access is set by the pipeline or, in the first setup, by `break-glass`; the settings of GuardDuty are changed only by the pipeline of the account `security`. The identity service is exempt from the rule about regions, because it exists in only one. The rules do not apply to the management account; therefore it contains nothing else, and its root user is kept with a hardware key in a safe place.
 
 ## When somebody leaves
 

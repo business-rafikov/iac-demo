@@ -242,4 +242,16 @@ run "no_data_into_foreign_buckets" {
     ])
     error_message = "Only reading may leave the organization."
   }
+  assert {
+    condition     = var.network.all_private_endpoints || var.grafana_enabled == false || length(module.observability.grafana_ways_to_aws) == 1
+    error_message = "Without private endpoints Grafana needs the way through NAT to metrics and logs."
+  }
+  assert {
+    condition     = !var.network.all_private_endpoints || length(module.observability.grafana_ways_to_aws) == 0
+    error_message = "With private endpoints Grafana needs no way to the internet."
+  }
+  assert {
+    condition     = alltrue([for policy in values(module.edge.shared_policies) : policy.cookies == "none" && policy.headers == toset(["Host"])])
+    error_message = "Answers shared between visitors must be requested without cookies and login."
+  }
 }
