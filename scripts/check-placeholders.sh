@@ -4,7 +4,7 @@ set -euo pipefail
 stack="$1"
 shift
 bad=0
-patterns='example\.com|o-exampleorgid|sha256:0{64}'
+patterns='example\.com|example-org|example-infrastructure|_id *= *"0"|o-exampleorgid|sha256:0{64}'
 # The organization creates accounts and groups; before that their numbers are unknown.
 [[ "$stack" == organization || "$stack" == account ]] ||
   patterns+='|"1111111111[0-9]{2}"|00000000-0000-0000-0000-0000000000'

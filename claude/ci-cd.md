@@ -49,7 +49,7 @@ sequenceDiagram
    jobs:
      image:
        permissions: { contents: read, id-token: write }
-       uses: business-rafikov/iac-demo/.github/workflows/image.yml@main
+       uses: <owner>/<this repository>/.github/workflows/image.yml@main
        with:
          image: crm
          test_command: php artisan --version
@@ -58,7 +58,7 @@ sequenceDiagram
    ```
 
    If this repository is private, permit its use under *Settings → Actions → General → Access*.
-2. Its number is entered in `pushers` in `environments/shared/shared.tfvars`. The numbers there are examples.
+2. Its name and number are entered under `pushers` in `environments/shared/shared.tfvars`, see [Which repositories may log in](#which-repositories-may-log-in).
 3. Enter the printed digest in `environments/<account>/releases.tfvars.json`. A digest is the exact image, a name such as `latest` is refused.
 4. If tables change: enter the new digest in `migration_images` first, apply, run **Migrate**, then release the service. A migration must fit the old and the new version, because both run at the same time.
 
@@ -84,6 +84,21 @@ new-checkout = {
 An empty list means all countries of the cell. Suggested order: New Zealand 10 % → 100 % → Australia → the other cells. New values spread over 20 minutes in production and return by themselves if customers see errors. The application reads flags through AWS AppConfig and evaluates country and percentage; the country arrives in the header `CloudFront-Viewer-Country`.
 
 Mobile apps can be released step by step in Google Play and the App Store as well; that happens in the repositories of the apps.
+
+## Which repositories may log in
+
+AWS stores no key for GitHub. It compares who is asking with two settings:
+
+| Setting | Repository | May |
+|---|---|---|
+| `common.github` in `environments/common.tfvars` | The one with this configuration | Plan, apply, migrate, push `infrastructure_images` |
+| `pushers` in `environments/shared/shared.tfvars` | Each application | Push only its own images |
+
+- **The repository is entered only once.** The code contains no name of a repository; all stacks and the tag `Repository` read this value.
+- **Names and numbers are both necessary.** A name can be given up and registered by somebody else, the number stays unique. Wildcards are refused.
+- **The values are not secret:** knowing them gives no access.
+- **The committed values are examples** with the number 0. No repository has it, and `scripts/tf.sh` refuses to plan until they are replaced.
+- **Moving or renaming the repository** ends its access. *Before* the move, enter the new values and apply the stack `account` in every account and `shared` in `shared`. The old repository loses its access with each apply, so these last applies are done by hand with `break-glass`: [access-control.md](access-control.md#people).
 
 ## Settings in GitHub
 

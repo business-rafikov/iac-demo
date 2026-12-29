@@ -2,15 +2,26 @@ variable "organization_id" {
   description = "Only this organization may pull images."
   type        = string
 }
+variable "infrastructure_images" {
+  description = "Images that this repository (common.github) may push."
+  type        = list(string)
+}
 variable "pushers" {
-  description = "GitHub repositories that may push images: subject repo:<owner>@<number>/<repository>@<number> and image names."
+  description = "Application repositories of the same GitHub owner: name, unchangeable number and the images that each may push."
   type = map(object({
-    subject = string
-    images  = list(string)
+    repository    = string
+    repository_id = string
+    images        = list(string)
   }))
   validation {
-    condition     = alltrue([for pusher in values(var.pushers) : can(regex("^repo:[^*@]+@[0-9]+/[^*@]+@[0-9]+$", pusher.subject))])
-    error_message = "Expected repo:<owner>@<owner number>/<repository>@<repository number> without wildcards."
+    condition = alltrue([for pusher in values(var.pushers) :
+      can(regex("^[A-Za-z0-9._-]+$", pusher.repository)) && can(regex("^[0-9]+$", pusher.repository_id))
+    ])
+    error_message = "Expected the exact name and number of a repository without wildcards."
+  }
+  validation {
+    condition     = !contains(keys(var.pushers), "infrastructure")
+    error_message = "The name infrastructure belongs to this repository."
   }
 }
 variable "cell_regions" {

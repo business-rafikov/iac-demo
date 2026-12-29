@@ -1,17 +1,17 @@
 organization_id = "o-exampleorgid"
 
-# Take the numbers from: gh api repos/<owner>/<repository> --jq '.owner.id, .id'
+# Images built by this repository itself.
+infrastructure_images = ["toolbox", "clickhouse", "otel-collector"]
+
+# Application repositories of the same GitHub owner and the images that each may push.
+# Number: gh api repos/<owner>/<repository> --jq .id
 pushers = {
-  infrastructure = {
-    subject = "repo:business-rafikov@372732489/iac-demo@1516597715"
-    images  = ["toolbox", "clickhouse", "otel-collector"]
-  }
-  wordpress  = { subject = "repo:business-rafikov@372732489/wordpress@1", images = ["wordpress"] }
-  crm        = { subject = "repo:business-rafikov@372732489/crm@2", images = ["crm"] }
-  mobile-api = { subject = "repo:business-rafikov@372732489/mobile-api@3", images = ["mobile-api"] }
-  rag-agent  = { subject = "repo:business-rafikov@372732489/rag-agent@4", images = ["rag-agent"] }
-  evaluation = { subject = "repo:business-rafikov@372732489/evaluation@5", images = ["evaluation"] }
-  logging    = { subject = "repo:business-rafikov@372732489/logging@6", images = ["logging"] }
+  wordpress  = { repository = "wordpress", repository_id = "0", images = ["wordpress"] }
+  crm        = { repository = "crm", repository_id = "0", images = ["crm"] }
+  mobile-api = { repository = "mobile-api", repository_id = "0", images = ["mobile-api"] }
+  rag-agent  = { repository = "rag-agent", repository_id = "0", images = ["rag-agent"] }
+  evaluation = { repository = "evaluation", repository_id = "0", images = ["evaluation"] }
+  logging    = { repository = "logging", repository_id = "0", images = ["logging"] }
 }
 
 cell_regions = ["eu-west-1", "us-east-1", "ap-southeast-2", "ap-south-1"]

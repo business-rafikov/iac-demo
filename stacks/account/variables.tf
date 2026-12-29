@@ -2,14 +2,6 @@ variable "regions" {
   description = "All regions that the account uses."
   type        = list(string)
 }
-variable "github_repository_subject" {
-  description = "Beginning of the subject in tokens of this repository, with the unchangeable numbers of owner and repository."
-  type        = string
-  validation {
-    condition     = can(regex("^repo:[^*@]+@[0-9]+/[^*@]+@[0-9]+$", var.github_repository_subject))
-    error_message = "Expected repo:<owner>@<owner number>/<repository>@<repository number> without wildcards."
-  }
-}
 variable "monthly_budget_usd" {
   description = "Monthly limit of the account."
   type        = number

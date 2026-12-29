@@ -1,10 +1,17 @@
 # Values for all accounts. The example values are replaced during the setup (README.md);
 # scripts/tf.sh refuses to deploy while they are still here.
 common = {
-  project      = "ecom"
-  domain       = "example.com"
-  owner        = "platform-team"
-  github_owner = "business-rafikov"
+  project = "ecom"
+  domain  = "example.com"
+  owner   = "platform-team"
+  # The GitHub repository with this configuration. Only its workflows may log in to AWS.
+  # Numbers: gh api repos/<owner>/<repository> --jq '.owner.id, .id'
+  github = {
+    owner         = "example-org"
+    owner_id      = "0"
+    repository    = "example-infrastructure"
+    repository_id = "0"
+  }
   account_ids = {
     management    = "111111111111"
     security      = "111111111112"

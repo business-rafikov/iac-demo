@@ -75,7 +75,7 @@ All decisions so far, with reasons: [claude/decisions.md](claude/decisions.md).
 
 ## For technical staff
 
-Domain, account numbers and image digests are examples; `scripts/tf.sh` refuses to plan until they are replaced.
+Domain, account numbers, GitHub repositories and image digests are examples; `scripts/tf.sh` refuses to plan until they are replaced.
 
 ### How it is built
 
@@ -131,7 +131,13 @@ Expect several days: AWS has to approve quotas, and people have to decide names 
 1. Create the management account. Secure its root user with a hardware key.
 2. In its region `eu-west-1` switch on IAM Identity Center, demand a second factor, and create your own user with administrator rights.
 3. Enter domain, project name and the number of the management account in `environments/common.tfvars`. Replace e-mail addresses in `environments/`.
-4. If this repository is copied elsewhere: enter its new numbers in `github_repository_subject` and `pushers`.
+4. Enter your GitHub repository under `github` in the same file. AWS accepts only workflows of exactly this repository, recognized by names and permanent numbers. Show the numbers of owner and repository:
+
+   ```bash
+   gh api repos/<owner>/<repository> --jq '.owner.id, .id'
+   ```
+
+5. Create the repositories of the applications and enter their names and numbers under `pushers` in `environments/shared/shared.tfvars`. They belong to the same GitHub owner.
 
 #### 2. Organization
 

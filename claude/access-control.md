@@ -76,7 +76,7 @@ Developers and operations do **not** read customer data in production by default
 | `apply` | Apply, in the GitHub environment of the account | Changes the infrastructure |
 | `task` | Migrate, in the same environment | Starts the prepared migration tasks |
 
-AWS checks the numbers of owner and repository, the branch or environment, and the exact workflow file on `main`. A copy of the repository, another branch or a changed workflow gets nothing. Consequence: **whoever can push to `main` and start workflows can change production.** Keep this circle small, demand a second factor in GitHub, and see [ci-cd.md](ci-cd.md) for the approval by a second person.
+AWS checks the numbers of owner and repository, the branch or environment, and the exact workflow file on `main`. The repository is set once in `common.github`: [ci-cd.md](ci-cd.md#which-repositories-may-log-in). A copy of the repository, another branch or a changed workflow gets nothing. Consequence: **whoever can push to `main` and start workflows can change production.** Keep this circle small, demand a second factor in GitHub, and see [ci-cd.md](ci-cd.md) for the approval by a second person.
 
 ## Secrets
 

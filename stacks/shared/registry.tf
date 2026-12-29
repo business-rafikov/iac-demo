@@ -1,7 +1,14 @@
 # Images: one registry for all environments, copied to the regions of the cells. The tested
 # image goes unchanged from development to production.
 locals {
-  repositories = toset(flatten([for pusher in values(var.pushers) : pusher.images]))
+  pushers = merge(var.pushers, {
+    infrastructure = {
+      repository    = var.common.github.repository
+      repository_id = var.common.github.repository_id
+      images        = var.infrastructure_images
+    }
+  })
+  repositories = toset(flatten([for pusher in values(local.pushers) : pusher.images]))
 }
 
 data "aws_iam_policy_document" "pull" {
@@ -99,7 +106,7 @@ data "aws_iam_openid_connect_provider" "github" {
 }
 
 data "aws_iam_policy_document" "push_assume" {
-  for_each = var.pushers
+  for_each = local.pushers
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
@@ -114,13 +121,13 @@ data "aws_iam_policy_document" "push_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["${each.value.subject}:ref:refs/heads/main"]
+      values   = ["repo:${var.common.github.owner}@${var.common.github.owner_id}/${each.value.repository}@${each.value.repository_id}:ref:refs/heads/main"]
     }
   }
 }
 
 data "aws_iam_policy_document" "push" {
-  for_each = var.pushers
+  for_each = local.pushers
   statement {
     sid       = "Login"
     actions   = ["ecr:GetAuthorizationToken"]
@@ -137,7 +144,7 @@ data "aws_iam_policy_document" "push" {
 }
 
 resource "aws_iam_role" "push" {
-  for_each             = var.pushers
+  for_each             = local.pushers
   name                 = "${var.common.project}-push-${each.key}"
   description          = "GitHub Actions of ${each.key}: push images"
   assume_role_policy   = data.aws_iam_policy_document.push_assume[each.key].json
@@ -145,7 +152,7 @@ resource "aws_iam_role" "push" {
 }
 
 resource "aws_iam_role_policy" "push" {
-  for_each = var.pushers
+  for_each = local.pushers
   name     = "push"
   role     = aws_iam_role.push[each.key].id
   policy   = data.aws_iam_policy_document.push[each.key].json

@@ -8,6 +8,10 @@ run "account" {
     error_message = "Only this exact repository may log in."
   }
   assert {
+    condition     = alltrue([for role in values(local.pipeline_roles) : startswith(role.subject, "repo:${var.common.github.owner}@${var.common.github.owner_id}/${var.common.github.repository}@${var.common.github.repository_id}:")])
+    error_message = "The login does not use the repository from common.github."
+  }
+  assert {
     condition     = length(aws_budgets_budget_action.stop) == (var.environment == "production" ? 0 : length(aws_budgets_budget_action.stop))
     error_message = "Production is never stopped automatically."
   }
@@ -19,9 +23,16 @@ run "account" {
 run "refuses_wildcard_repository" {
   command = plan
   variables {
-    github_repository_subject = "repo:business-rafikov/*"
+    common = {
+      project         = "ecom"
+      domain          = "example.com"
+      owner           = "platform-team"
+      github          = { owner = "example-org", owner_id = "0", repository = "*", repository_id = "0" }
+      account_ids     = {}
+      identity_groups = {}
+    }
   }
-  expect_failures = [var.github_repository_subject]
+  expect_failures = [var.common]
 }
 run "adaptive_alarms_keep_the_fixed_limit" {
   command = plan

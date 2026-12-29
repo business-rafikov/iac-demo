@@ -30,12 +30,15 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
+  # Names and unchangeable numbers: a foreign repository that later gets the same name is refused.
+  github_subject = "repo:${var.common.github.owner}@${var.common.github.owner_id}/${var.common.github.repository}@${var.common.github.repository_id}"
+
   # Two locks for each role: the subject (this repository, branch main or the GitHub
   # environment of this account) and the workflow file as it stands on main.
   pipeline_roles = {
-    plan  = { subject = "${var.github_repository_subject}:ref:refs/heads/main", workflows = ["plan.yml", "drift.yml"] }
-    apply = { subject = "${var.github_repository_subject}:environment:${var.account}", workflows = ["apply.yml"] }
-    task  = { subject = "${var.github_repository_subject}:environment:${var.account}", workflows = ["migrate.yml"] }
+    plan  = { subject = "${local.github_subject}:ref:refs/heads/main", workflows = ["plan.yml", "drift.yml"] }
+    apply = { subject = "${local.github_subject}:environment:${var.account}", workflows = ["apply.yml"] }
+    task  = { subject = "${local.github_subject}:environment:${var.account}", workflows = ["migrate.yml"] }
   }
 }
 
@@ -60,7 +63,7 @@ data "aws_iam_policy_document" "pipeline_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:job_workflow_ref"
-      values   = [for file in each.value.workflows : "${var.common.github_owner}/iac-demo/.github/workflows/${file}@refs/heads/main"]
+      values   = [for file in each.value.workflows : "${var.common.github.owner}/${var.common.github.repository}/.github/workflows/${file}@refs/heads/main"]
     }
   }
 }

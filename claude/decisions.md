@@ -27,7 +27,7 @@
 
 ## Open points for the owner
 
-- Domain name, AWS account numbers, receivers of alarms, second factor policy.
+- Domain name, AWS account numbers, GitHub repositories, receivers of alarms, second factor policy.
 - Names of payment gateways and banks, their addresses and rules for changing keys.
 - Legal check of transfers of personal data to support in the Philippines and Brazil and to developers.
 - Real duration of scheduled jobs, number of visits, number of helpdesk questions.
