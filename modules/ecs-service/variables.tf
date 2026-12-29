@@ -1,5 +1,5 @@
 variable "prefix" {
-  description = "Prefix of names, for example shop-production-eu."
+  description = "Prefix of names, for example ecom-production-eu."
   type        = string
 }
 variable "short_prefix" {

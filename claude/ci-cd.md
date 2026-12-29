@@ -54,7 +54,7 @@ sequenceDiagram
          image: crm
          test_command: php artisan --version
          role: <output push_role_arns of the stack shared>
-         registry: <account shared>.dkr.ecr.eu-west-1.amazonaws.com/shop
+         registry: <account shared>.dkr.ecr.eu-west-1.amazonaws.com/ecom
    ```
 
    If this repository is private, permit its use under *Settings → Actions → General → Access*.
@@ -73,7 +73,7 @@ A release brings code to the servers; a **feature flag** switches it on. Flags a
 ```hcl
 new-checkout = {
   description = "New checkout"
-  owner       = "shop-team"
+  owner       = "ecom-team"
   remove_by   = "2027-06-30"
   enabled     = true
   countries   = ["NZ"]

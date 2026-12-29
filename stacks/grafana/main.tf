@@ -58,7 +58,7 @@ resource "grafana_data_source" "clickhouse" {
 
 resource "grafana_folder" "this" {
   title = "Ecommerce system"
-  uid   = "shop"
+  uid   = "ecom"
 }
 
 locals {
@@ -112,7 +112,7 @@ resource "grafana_dashboard" "metrics" {
   folder    = grafana_folder.this.uid
   overwrite = true
   config_json = jsonencode({
-    uid      = "shop-${each.key}"
+    uid      = "ecom-${each.key}"
     title    = each.value.title
     timezone = "utc"
     refresh  = "1m"
@@ -135,7 +135,7 @@ resource "grafana_dashboard" "logs" {
   folder    = grafana_folder.this.uid
   overwrite = true
   config_json = jsonencode({
-    uid      = "shop-logs"
+    uid      = "ecom-logs"
     title    = "Logs and events"
     timezone = "utc"
     time     = { from = "now-1h", to = "now" }

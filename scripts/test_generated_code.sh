@@ -7,7 +7,7 @@ render() { (cd "$work" && terraform console <<< "base64encode($1)" | tr -d '"' |
 
 for role in server keeper; do
   [[ "$role" == server ]] && host=data-0 || host=keeper-0
-  render "templatefile(\"$root/modules/clickhouse/templates/setup.sh.tftpl\", {host = \"$host\", role = \"$role\", index = 0, region = \"eu-west-1\", domain = \"clickhouse.internal.eu.example.com\", data_hosts = [\"data-0\", \"data-1\"], keeper_hosts = [\"keeper-0\", \"keeper-1\", \"keeper-2\"], image = \"registry.example.com/shop/clickhouse@sha256:0\", private_ca_arn = \"arn:aws:acm-pca:example\", secret_prefix = \"shop-eu/clickhouse\", data_retention = 90, metrics_namespace = \"ClickHouse/shop-eu\"})" > "$work/$role.sh"
+  render "templatefile(\"$root/modules/clickhouse/templates/setup.sh.tftpl\", {host = \"$host\", role = \"$role\", index = 0, region = \"eu-west-1\", domain = \"clickhouse.internal.eu.example.com\", data_hosts = [\"data-0\", \"data-1\"], keeper_hosts = [\"keeper-0\", \"keeper-1\", \"keeper-2\"], image = \"registry.example.com/ecom/clickhouse@sha256:0\", private_ca_arn = \"arn:aws:acm-pca:example\", secret_prefix = \"ecom-eu/clickhouse\", data_retention = 90, metrics_namespace = \"ClickHouse/ecom-eu\"})" > "$work/$role.sh"
   bash -n "$work/$role.sh"
   shellcheck --severity=warning "$work/$role.sh"
 done

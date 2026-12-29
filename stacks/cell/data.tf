@@ -144,9 +144,9 @@ module "kafka" {
   max_storage_gb  = var.kafka.max_storage_gb
   retention_hours = var.kafka.retention_hours
   topics = {
-    "shop.orders"          = 6
-    "shop.payments"        = 6
-    "shop.customer-events" = 12
+    "ecom.orders"          = 6
+    "ecom.payments"        = 6
+    "ecom.customer-events" = 12
     "crm.changes"          = 6
     "crm.jobs"             = 6
     "ai.conversations"     = 6

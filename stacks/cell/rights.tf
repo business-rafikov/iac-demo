@@ -2,22 +2,22 @@
 locals {
   # Topics by service. A service that is not named here only records audit events.
   topics_written = {
-    wordpress-web      = ["shop.*"]
-    wordpress-admin    = ["shop.*"]
-    wordpress-webhooks = ["shop.payments"]
+    wordpress-web      = ["ecom.*"]
+    wordpress-admin    = ["ecom.*"]
+    wordpress-webhooks = ["ecom.payments"]
     crm-web            = ["crm.*"]
-    crm-api            = ["crm.*", "shop.*"]
-    crm-webhooks       = ["shop.payments", "crm.changes"]
-    crm-worker         = ["crm.*", "shop.*"]
+    crm-api            = ["crm.*", "ecom.*"]
+    crm-webhooks       = ["ecom.payments", "crm.changes"]
+    crm-worker         = ["crm.*", "ecom.*"]
     crm-scheduler      = ["crm.jobs"]
-    crm-jobs           = ["crm.*", "shop.*"]
-    mobile-api         = ["shop.*"]
+    crm-jobs           = ["crm.*", "ecom.*"]
+    mobile-api         = ["ecom.*"]
     rag-agent          = ["ai.conversations"]
     evaluation         = ["ai.evaluations"]
   }
   topics_read = {
-    crm-worker = ["shop.*", "crm.*", "ai.*"]
-    rag-agent  = ["shop.customer-events", "crm.changes"]
+    crm-worker = ["ecom.*", "crm.*", "ai.*"]
+    rag-agent  = ["ecom.customer-events", "crm.changes"]
     evaluation = ["ai.conversations"]
     logging    = ["*"]
   }

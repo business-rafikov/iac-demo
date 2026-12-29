@@ -1,7 +1,7 @@
 # Values for all accounts. The example values are replaced during the setup (README.md);
 # scripts/tf.sh refuses to deploy while they are still here.
 common = {
-  project      = "shop"
+  project      = "ecom"
   domain       = "example.com"
   owner        = "platform-team"
   github_owner = "business-rafikov"
