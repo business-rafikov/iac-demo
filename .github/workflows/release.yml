@@ -1,0 +1,135 @@
+# Enters a version of an image for one environment. Changes nothing in AWS: after it, Plan
+# and Apply bring the version to the servers.
+name: Release
+run-name: Release ${{ inputs.image }} in ${{ inputs.environment }} (${{ inputs.purpose }})
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Application
+        type: choice
+        required: true
+        options: [wordpress, crm, mobile-api, rag-agent, evaluation, logging, otel-collector, clickhouse, toolbox]
+      environment:
+        description: To environment
+        type: choice
+        required: true
+        options: [development, testing, production-eu, production-us, production-au]
+      purpose:
+        description: Service, or migration to change its database first
+        type: choice
+        required: true
+        options: [service, migration]
+      version:
+        description: "sha256:... Needed for development. Elsewhere empty: the version of the environment before"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.environment }}
+env:
+  IMAGE: ${{ inputs.image }}
+  ENVIRONMENT: ${{ inputs.environment }}
+  PURPOSE: ${{ inputs.purpose }}
+jobs:
+  check:
+    name: Check the version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      version: ${{ steps.choose.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the order of environments
+        id: choose
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          chosen="$(python3 scripts/release.py choose "$IMAGE" "$ENVIRONMENT" "$PURPOSE" "$VERSION")"
+          echo "$chosen" | tee -a "$GITHUB_OUTPUT"
+      - id: settings
+        run: scripts/ci-settings.sh shared release >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ steps.settings.outputs.role }}
+          aws-region: ${{ steps.settings.outputs.region }}
+          allowed-account-ids: ${{ steps.settings.outputs.account_id }}
+      - name: Check that the image exists and has no critical weaknesses
+        env:
+          VERSION: ${{ steps.choose.outputs.version }}
+          KIND: ${{ steps.choose.outputs.kind }}
+          PROJECT: ${{ steps.settings.outputs.project }}
+        run: |
+          image=(--repository-name "$PROJECT/$IMAGE")
+          aws ecr describe-images "${image[@]}" --image-ids "imageDigest=$VERSION" --query 'imageDetails[0].imagePushedAt' --output text
+          # shellcheck disable=SC2016 # backquotes belong to the query
+          critical="$(aws ecr describe-image-scan-findings "${image[@]}" --image-id "imageDigest=$VERSION" --query 'imageScanFindings.findingSeverityCounts.CRITICAL || `0`' --output text)" || critical=unknown
+          echo "Critical weaknesses: $critical"
+          [[ "$critical" == 0 ]] && exit 0
+          # A return must stay possible, and foreign images cannot be repaired here.
+          if [[ "$KIND" == return || "$IMAGE" == clickhouse || "$IMAGE" == otel-collector ]]; then
+            echo "::warning::Critical weaknesses in $IMAGE: $critical"
+          else
+            exit 1
+          fi
+  write:
+    name: Enter the version
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit to main
+      actions: write # start the workflow Check
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Commit under the name of the person who started this
+        env:
+          PERSON: ${{ github.actor }}
+          PERSON_ID: ${{ github.actor_id }}
+        run: |
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Somebody else may push at the same moment: then start again from the new state.
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin main
+            git reset --quiet --hard origin/main
+            python3 scripts/release.py write "$IMAGE" "$ENVIRONMENT" "$PURPOSE" "$VERSION"
+            git diff --quiet && { echo "Already entered"; exit 0; }
+            git commit --quiet --all --author "$PERSON <$PERSON_ID+$PERSON@users.noreply.github.com>" \
+              --message "Release $IMAGE in $ENVIRONMENT ($PURPOSE)" --message "$VERSION"
+            git push origin HEAD:main && exit 0
+            sleep "$((attempt * 2))"
+          done
+          exit 1
+      - name: Check the new state and show the next step
+        run: |
+          # GitHub does not start workflows by itself after a commit of a workflow.
+          gh workflow run check.yml --ref main
+          {
+            echo "### $IMAGE is entered for $ENVIRONMENT"
+            echo "\`$VERSION\`"
+            echo
+            echo "Nothing has changed on the servers yet. Next:"
+            echo "1. **Plan** with account \`$ENVIRONMENT\` and stack \`cell\`, read it, then **Apply**."
+            if [[ "$PURPOSE" == migration ]]; then
+              echo "2. **Migrate**, then **Release** again with the purpose *service*."
+            else
+              echo "2. Check the application, then release it in the next environment."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

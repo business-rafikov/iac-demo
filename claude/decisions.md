@@ -28,6 +28,7 @@
 | 24 | No SMS from AWS | Senders must be registered in the UAE, India and the Philippines; the on-call service sends SMS itself | Without the on-call service there is no SMS |
 | 25 | Budgets in units, currency and rate only in `config/money.tfvars` | Own currency can be used; one place to change | The rate has to be checked by hand, see [costs.md](costs.md#units-and-currency) |
 | 26 | One folder `config/` for all values: whole system, kind of environment, single environment | Every value is entered once and is easy to find | A change of a common file concerns several environments; each still needs its own **Apply** |
+| 27 | Versions are entered by the workflow **Release**, but **Plan** and **Apply** stay separate | No copying by hand between environments, none is skipped, a person still decides about production | Three starts per environment; the order is checked in the files, not on the servers |
 
 ## Open points for the owner
 

@@ -30,7 +30,7 @@ on:
         default: eu-west-1
     outputs:
       digest:
-        description: Digest for config/environments/<account>/releases.tfvars.json
+        description: Version for the workflow Release
         value: ${{ jobs.image.outputs.digest }}
 permissions:
   contents: read
@@ -76,6 +76,7 @@ jobs:
           podman push --digestfile digest "$IMAGE"
           echo "digest=$(cat digest)" >> "$GITHUB_OUTPUT"
           echo "\`$NAME\`: \`$(cat digest)\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Enter it with the workflow **Release** of the infrastructure repository." >> "$GITHUB_STEP_SUMMARY"
       - name: Wait for the scan and refuse critical weaknesses
         env:
           DIGEST: ${{ steps.push.outputs.digest }}

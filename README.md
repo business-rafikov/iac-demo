@@ -180,11 +180,11 @@ Create the environments and variables: [claude/ci-cd.md](claude/ci-cd.md#setting
 | 5 | `shared` | `shared` | Enter `name_servers` at the registrar at once, wait until they work, then `ds_record`. The first run waits for the certificate until the name servers are active |
 | 6 | `backup` | `backup` | – |
 
-Then run **Platform images** and enter the printed digests in `releases.tfvars.json`.
+Then run **Platform images** and enter the printed versions for `development` with **Release** ([claude/ci-cd.md](claude/ci-cd.md#release-of-an-application)).
 
 #### 6. First cell: development
 
-1. Build the images of the applications ([claude/containers.md](claude/containers.md)) and enter their digests.
+1. Build the images of the applications ([claude/containers.md](claude/containers.md)) and enter their versions with **Release**.
 2. Create the VPN application and its metadata: [claude/network-and-vpn.md](claude/network-and-vpn.md#setting-it-up).
 3. Check the AI models: `scripts/check-models.sh development`. Bedrock may ask once for the purpose of use.
 4. **Plan** and **Apply** the stack `cell`. Services do not become healthy yet; the first run can therefore end with an error of the services and is repeated after step 6.

@@ -12,6 +12,10 @@ run "account" {
     error_message = "The login does not use the repository from common.github."
   }
   assert {
+    condition     = length(aws_iam_role_policy.release) == (var.account == "shared" ? 1 : 0)
+    error_message = "Only the account with the images has the role for releases."
+  }
+  assert {
     condition     = length(aws_budgets_budget_action.stop) == (var.environment == "production" ? 0 : length(aws_budgets_budget_action.stop))
     error_message = "Production is never stopped automatically."
   }

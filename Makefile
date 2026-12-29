@@ -2,7 +2,7 @@
 ACCOUNT ?= production-eu
 STACK ?= cell
 TARGETS = management:organization security:security log-archive:log-archive backup:backup shared:shared \
-	production-eu:account development:account production-eu:cell production-us:cell production-au:cell \
+	production-eu:account development:account shared:account production-eu:cell production-us:cell production-au:cell \
 	testing:cell development:cell production-eu:grafana
 
 .PHONY: help check static test test-all costs setup
@@ -24,6 +24,7 @@ static: ## Format, rules, security, scripts, workflows, references in documents
 	shellcheck scripts/*.sh
 	scripts/test_generated_code.sh
 	python3 scripts/test_alarm_channel.py
+	python3 scripts/test_release.py
 	actionlint
 	zizmor --offline .
 	checkov --config-file .checkov.yaml

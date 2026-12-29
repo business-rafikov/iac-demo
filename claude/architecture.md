@@ -6,13 +6,13 @@ The global ecommerce system runs in three independent **cells**, each in its own
 
 | Cell | Serves | Region | Second copy of backups | Account |
 |---|---|---|---|---|
-| `eu` | EU, UK, Norway, Iceland, Liechtenstein, Switzerland, all other countries | Ireland, `eu-west-1` | Frankfurt, `eu-central-1` | `production-eu` |
+| `eu` | EU and neighbor affiliated countries; all countries that are not in a list | Ireland, `eu-west-1` | Frankfurt, `eu-central-1` | `production-eu` |
 | `us` | US, Canada | Virginia, `us-east-1` | Oregon, `us-west-2` | `production-us` |
 | `au` | Australia, New Zealand | Sydney, `ap-southeast-2` | Melbourne, `ap-southeast-4` | `production-au` |
 | `development` | Development team | Mumbai, `ap-south-1` | none | `development` |
 | `testing` | Acceptance before production | Ireland, `eu-west-1` | none | `testing` |
 
-Countries are assigned in `config/environments/shared/shared.tfvars`. Moving a country changes where its visitors are sent; it does not move their data.
+Countries are assigned in `config/environments/shared/shared.tfvars`. Moving a country changes where its visitors are sent; it does not move their data. The list says where a visitor is served, not where goods are sold: sales, payment and delivery by country, including sanctions, are rules of the application.
 
 ## One cell
 

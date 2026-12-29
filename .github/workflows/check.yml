@@ -44,6 +44,7 @@ jobs:
           - shared shared
           - production-eu account
           - development account
+          - shared account
           - production-eu cell
           - production-us cell
           - production-au cell

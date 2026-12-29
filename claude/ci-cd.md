@@ -9,6 +9,7 @@ All repositories are hosted on GitHub; every check and delivery runs in GitHub A
 | **Check** | Every push | Format, rules, security, scripts, tests of all stacks with simulated AWS |
 | **Plan** | By hand | Calculates changes, stores the plan, prints its number and checksum |
 | **Apply** | By hand | Applies exactly this plan |
+| **Release** | By hand | Enters a version of an application for one environment and commits it. Changes nothing in AWS |
 | **Migrate** | By hand | Changes a database schema |
 | **Drift** | Every night | Reports differences between code and reality |
 | **Platform images** | By hand | Builds the toolbox, copies ClickHouse and the collector |
@@ -36,7 +37,7 @@ sequenceDiagram
   participant C as Cell
   A->>A: Build and test with Podman
   A->>R: Push image, print digest
-  I->>I: Digest into releases.tfvars.json
+  I->>I: Release: check and enter the version
   I->>C: Migrate, if the schema changes
   I->>C: Plan, Apply
   C->>C: 10 % of visitors, wait 15 minutes
@@ -59,12 +60,23 @@ sequenceDiagram
 
    If this repository is private, permit its use under *Settings → Actions → General → Access*.
 2. Its name and number are entered in `config/repositories.tfvars`, see [Which repositories may log in](#which-repositories-may-log-in).
-3. Enter the printed digest in `config/environments/<account>/releases.tfvars.json`. A digest is the exact image, a name such as `latest` is refused.
-4. If tables change: enter the new digest in `migration_images` first, apply, run **Migrate**, then release the service. A migration must fit the old and the new version, because both run at the same time.
+3. Start the workflow **Release**: application, environment `development`, purpose *service*, and the printed version (`sha256:…`). It is the fingerprint of the exact image; a name such as `latest` is refused.
+4. **Plan** and **Apply** the stack `cell` of this environment, then check the application.
+5. Repeat **Release**, **Plan**, **Apply** for `testing`, then for one production account after the other. Leave the version empty: it is taken from the environment before.
+
+If tables change, start **Release** with the purpose *migration* first, then **Plan**, **Apply** and **Migrate**. After that, start it again with the purpose *service*. A migration must fit the old and the new version, because both run at the same time.
 
 `wordpress-web` and `mobile-api` get the canary step: 10 % of the visitors use the new version for 15 minutes in production (`edge.canary_percent` and `edge.bake_minutes`), and alarms bring the old version back. Other services are replaced one after another; a version that does not become healthy is returned.
 
-**Return to the previous version:** restore the old digest, Plan, Apply. In an emergency: [runbooks.md](runbooks.md#service).
+**What Release checks:**
+
+- The image exists in the registry and has no critical weaknesses. For ClickHouse and the collector, whose makers have to repair them, and for a return to an earlier version it only warns.
+- No environment is skipped: `testing` accepts what is entered for `development`, production what is entered for `testing`. It compares the files, not the servers. It cannot see whether **Apply** has run or whether anybody has tested the version.
+- The commit carries the name of the person who started the workflow. It starts **Check**, because GitHub does not do so after a commit of a workflow.
+
+The versions are in `config/environments/<account>/releases.tfvars.json`. They can still be edited by hand if GitHub Actions does not work; then nobody checks the order.
+
+**Return to the previous version:** start **Release** with the earlier version (`sha256:…`), which is in the history of this file, then **Plan** and **Apply**. Every version that the environment had before is accepted. In an emergency: [runbooks.md](runbooks.md#service).
 
 ## Features by region and country
 
@@ -107,4 +119,5 @@ AWS stores no key for GitHub. It compares who is asking with two settings:
 1. Environments: one for each account, with the same name (`development`, `testing`, `production-eu`, …). Permit only the branch `main`. Add required reviewers where the plan of GitHub offers it.
 2. Variables: `REGISTRY` and `PUSH_ROLE` for platform images; `DRIFT_TARGETS`, for example `[{"account":"production-eu","stack":"cell"}]`.
 3. No secrets are needed.
-4. Everybody with write access uses a second factor.
+4. **Release** commits to `main` with the permission of the workflow. If you protect the branch, allow GitHub Actions to push there.
+5. Everybody with write access uses a second factor.

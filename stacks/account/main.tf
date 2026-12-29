@@ -35,11 +35,13 @@ locals {
 
   # Two locks for each role: the subject (this repository, branch main or the GitHub
   # environment of this account) and the workflow file as it stands on main.
-  pipeline_roles = {
+  pipeline_roles = merge({
     plan  = { subject = "${local.github_subject}:ref:refs/heads/main", workflows = ["plan.yml", "drift.yml"] }
     apply = { subject = "${local.github_subject}:environment:${var.account}", workflows = ["apply.yml"] }
     task  = { subject = "${local.github_subject}:environment:${var.account}", workflows = ["migrate.yml"] }
-  }
+    }, var.account == "shared" ? {
+    release = { subject = "${local.github_subject}:ref:refs/heads/main", workflows = ["release.yml"] }
+  } : {})
 }
 
 data "aws_iam_policy_document" "pipeline_assume" {
@@ -176,6 +178,21 @@ resource "aws_iam_role_policy" "task" {
   name   = "migrations"
   role   = aws_iam_role.pipeline["task"].id
   policy = data.aws_iam_policy_document.task.json
+}
+
+# Releases: see whether an image exists and what its scan found, nothing else.
+data "aws_iam_policy_document" "release" {
+  statement {
+    actions   = ["ecr:DescribeImages", "ecr:DescribeImageScanFindings"]
+    resources = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/${var.common.project}/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "release" {
+  count  = contains(keys(local.pipeline_roles), "release") ? 1 : 0
+  name   = "images"
+  role   = aws_iam_role.pipeline["release"].id
+  policy = data.aws_iam_policy_document.release.json
 }
 
 # --- Safe defaults in every used region --------------------------------------

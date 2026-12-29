@@ -9,8 +9,8 @@ For every critical alarm: say in the team channel that you are working on it; lo
 *Errors, slow responses, failed release.*
 
 1. Dashboard "Services": one service or all? If all, continue with [Database](#database) and [Kafka](#kafka).
-2. Was something released in the last hour? Return it: put the old digest into `releases.tfvars.json`, Plan, Apply. A running release stops at once with *ECS → service → Deployments → Roll back*.
-3. Was a flag changed? Switch it off in `feature_flags`, Plan, Apply.
+2. Was something released in the last hour? Return it: **Release** with the earlier version from the history of `releases.tfvars.json`, Plan, Apply. A running release stops at once with *ECS → service → Deployments → Roll back*.
+3. Was a flag changed? Remove the environment in `config/feature-flags.tfvars`, Plan, Apply.
 4. No change: look at the logs of the service (`/<project>-<cell>/…`) and at traces in X-Ray.
 
 ## Business

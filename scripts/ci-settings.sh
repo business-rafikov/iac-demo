@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Values for GitHub Actions: scripts/ci-settings.sh <account> plan|apply|task
+# Values for GitHub Actions: scripts/ci-settings.sh <account> plan|apply|task|release
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 account="${1:?account is missing}"
@@ -12,6 +12,7 @@ if [[ "$id" == 1111111111* ]]; then
   exit 1
 fi
 echo "account_id=$id"
+echo "project=$project"
 echo "region=$(value region "$root/config/environments/$account/account.tfvars")"
 echo "role=arn:aws:iam::${id}:role/${project}-${account}-pipeline-${role}"
 echo "bucket=${project}-tfstate-${id}"
