@@ -1,0 +1,46 @@
+var COUNTRIES = ${countries};
+var DEFAULT_CELL = '${default_cell}';
+var DOMAIN = '${domain}';
+
+function queryOf(querystring) {
+  var parts = [];
+  for (var key in querystring) {
+    var entry = querystring[key];
+    var values = entry.multiValue || [entry];
+    for (var i = 0; i < values.length; i++) {
+      parts.push(values[i].value === '' ? key : key + '=' + values[i].value);
+    }
+  }
+  return parts.length ? '?' + parts.join('&') : '';
+}
+
+function handler(event) {
+  var request = event.request;
+  var country = request.headers['cloudfront-viewer-country'];
+  var cell = (country && COUNTRIES[country.value]) || DEFAULT_CELL;
+  var host = request.headers.host ? request.headers.host.value : DOMAIN;
+
+  // The mobile app asks once where its cell is and remembers the answer.
+  if (host === 'api.' + DOMAIN) {
+    return {
+      statusCode: 200,
+      statusDescription: 'OK',
+      headers: {
+        'content-type': { value: 'application/json' },
+        'cache-control': { value: 'private, max-age=3600' }
+      },
+      body: JSON.stringify({ cell: cell, api: 'https://api.' + cell + '.' + DOMAIN })
+    };
+  }
+
+  // A path always begins with one slash, so the address cannot lead to a foreign host.
+  var path = '/' + request.uri.replace(/^\/+/, '');
+  return {
+    statusCode: 302,
+    statusDescription: 'Found',
+    headers: {
+      location: { value: 'https://' + cell + '.' + DOMAIN + path + queryOf(request.querystring) },
+      'cache-control': { value: 'private, max-age=300' }
+    }
+  };
+}

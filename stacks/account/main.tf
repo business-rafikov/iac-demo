@@ -1,0 +1,196 @@
+# First stack in every account: state storage, login of the pipeline, safe defaults and all
+# levels of protection against overuse, before any other resource exists.
+data "aws_caller_identity" "current" {}
+
+locals {
+  account_id = data.aws_caller_identity.current.account_id
+  prefix     = "${var.common.project}-${var.account}"
+}
+
+# --- State -------------------------------------------------------------------
+
+module "state_key" {
+  source      = "../../modules/kms"
+  name        = "${local.prefix}-state"
+  description = "Terraform state of ${var.account}"
+}
+
+module "state" {
+  source          = "../../modules/s3-bucket"
+  name            = "${var.common.project}-tfstate-${local.account_id}"
+  kms_key_arn     = module.state_key.arn
+  noncurrent_days = 365
+}
+
+# --- Login of GitHub Actions without stored keys -----------------------------
+
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+locals {
+  # The plan runs on main only. Applying needs the GitHub environment of this account.
+  pipeline_roles = {
+    plan  = "${var.github_repository_subject}:ref:refs/heads/main"
+    apply = "${var.github_repository_subject}:environment:${var.account}"
+  }
+}
+
+data "aws_iam_policy_document" "pipeline_assume" {
+  for_each = local.pipeline_roles
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = [each.value]
+    }
+  }
+}
+
+resource "aws_iam_role" "pipeline" {
+  for_each             = local.pipeline_roles
+  name                 = "${local.prefix}-pipeline-${each.key}"
+  description          = "GitHub Actions: ${each.key}"
+  assume_role_policy   = data.aws_iam_policy_document.pipeline_assume[each.key].json
+  max_session_duration = 3600
+}
+
+resource "aws_iam_role_policy_attachment" "plan" {
+  role       = aws_iam_role.pipeline["plan"].name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
+
+# Reading for a plan does not include customer data or secret values.
+data "aws_iam_policy_document" "plan" {
+  statement {
+    sid    = "NoCustomerData"
+    effect = "Deny"
+    actions = [
+      "secretsmanager:GetSecretValue", "ssm:GetParameter*", "logs:GetLogEvents", "logs:FilterLogEvents",
+      "logs:StartQuery", "kafka-cluster:*", "rds-db:connect", "athena:*", "sqs:ReceiveMessage",
+    ]
+    not_resources = ["arn:aws:ssm:*::parameter/aws/service/*"]
+  }
+  statement {
+    sid           = "NoObjectsExceptState"
+    effect        = "Deny"
+    actions       = ["s3:GetObject*"]
+    not_resources = ["${module.state.arn}/*"]
+  }
+  statement {
+    sid       = "StateLock"
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
+    resources = ["${module.state.arn}/*.tflock"]
+  }
+  statement {
+    sid       = "StateKey"
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
+    resources = [module.state_key.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "plan" {
+  name   = "limits"
+  role   = aws_iam_role.pipeline["plan"].id
+  policy = data.aws_iam_policy_document.plan.json
+}
+
+# Applying creates roles and keys and therefore needs wide rights. They are limited by the
+# rules of the organization, by the GitHub environment, and by the statements below.
+resource "aws_iam_role_policy_attachment" "apply" {
+  role       = aws_iam_role.pipeline["apply"].name
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+data "aws_iam_policy_document" "apply" {
+  statement {
+    sid    = "NoDirectAccessAndNoLongLivedKeys"
+    effect = "Deny"
+    actions = [
+      "ssm:StartSession", "ecs:ExecuteCommand", "iam:CreateUser", "iam:CreateAccessKey",
+      "iam:CreateLoginProfile", "backup:DeleteRecoveryPoint", "backup:DeleteBackupVault",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "apply" {
+  name   = "limits"
+  role   = aws_iam_role.pipeline["apply"].id
+  policy = data.aws_iam_policy_document.apply.json
+}
+
+# --- Safe defaults in every used region --------------------------------------
+
+resource "aws_s3_account_public_access_block" "this" {
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_ebs_encryption_by_default" "this" {
+  for_each = toset(var.regions)
+  region   = each.key
+  enabled  = true
+}
+
+resource "aws_ec2_instance_metadata_defaults" "this" {
+  for_each                    = toset(var.regions)
+  region                      = each.key
+  http_tokens                 = "required"
+  http_put_response_hop_limit = 1
+}
+
+resource "aws_ebs_snapshot_block_public_access" "this" {
+  for_each = toset(var.regions)
+  region   = each.key
+  state    = "block-all-sharing"
+}
+
+# --- Record of every change of configuration ---------------------------------
+
+resource "aws_iam_service_linked_role" "config" {
+  aws_service_name = "config.amazonaws.com"
+}
+
+resource "aws_config_configuration_recorder" "this" {
+  for_each = toset(var.regions)
+  region   = each.key
+  name     = "default"
+  role_arn = aws_iam_service_linked_role.config.arn
+  recording_group {
+    all_supported                 = true
+    include_global_resource_types = each.key == var.region
+  }
+  recording_mode {
+    recording_frequency = var.environment == "production" ? "CONTINUOUS" : "DAILY"
+  }
+}
+
+resource "aws_config_delivery_channel" "this" {
+  for_each       = toset(var.regions)
+  region         = each.key
+  name           = "default"
+  s3_bucket_name = "${var.common.project}-config-${var.common.account_ids["log-archive"]}"
+  depends_on     = [aws_config_configuration_recorder.this]
+}
+
+resource "aws_config_configuration_recorder_status" "this" {
+  for_each   = toset(var.regions)
+  region     = each.key
+  name       = aws_config_configuration_recorder.this[each.key].name
+  is_enabled = true
+  depends_on = [aws_config_delivery_channel.this]
+}
