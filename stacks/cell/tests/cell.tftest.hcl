@@ -60,8 +60,8 @@ run "cell" {
     error_message = "Production is protected and never stops."
   }
   assert {
-    condition     = length(aws_ecs_task_definition.task) == 7
-    error_message = "Three migrations, three bootstraps and the toolbox are expected."
+    condition     = length(aws_ecs_task_definition.task) == 2 * length(local.databases) + 1
+    error_message = "A migration and a bootstrap for each database and the toolbox are expected."
   }
   assert {
     condition     = alltrue([for group, tiers in var.vpn.group_tiers : group != "support-l2" || tiers == tolist(["access"])])
@@ -95,6 +95,7 @@ run "adds_domains_only_where_they_belong" {
   command = plan
   variables {
     account = "testing"
+    cell    = "testing"
     region  = "eu-west-1"
     allowed_domains = {
       everywhere = { push = ["push.example.org"] }
@@ -119,6 +120,7 @@ run "tries_another_model_in_one_environment" {
   command = plan
   variables {
     account     = "testing"
+    cell        = "testing"
     region      = "eu-west-1"
     environment = "testing"
     ai = {
@@ -147,4 +149,71 @@ run "refuses_overlapping_networks" {
     }
   }
   expect_failures = [var.networks]
+}
+
+run "three_connected_locations" {
+  command = plan
+  variables {
+    account     = "production-us"
+    region      = "us-east-1"
+    environment = "production"
+    cell        = "us"
+    locations   = { open = ["eu", "us", "au"], still_served_by = {} }
+    customer_api_addresses = {
+      eu = "com.amazonaws.vpce.eu-west-1.vpce-svc-00000000000000001"
+      us = "com.amazonaws.vpce.us-east-1.vpce-svc-00000000000000002"
+    }
+  }
+  assert {
+    condition     = keys(aws_vpc_endpoint.other_locations) == ["eu"] && aws_vpc_endpoint.other_locations["eu"].service_region == "eu-west-1"
+    error_message = "A location connects to others whose address is known, never to itself."
+  }
+  assert {
+    condition = toset(aws_vpc_endpoint_service.customer_api[0].allowed_principals) == toset([
+      for account in ["production-eu", "production-au"] : "arn:aws:iam::${var.common.account_ids[account]}:root"
+    ])
+    error_message = "Only the other open locations may connect."
+  }
+  assert {
+    condition     = aws_lb.customer_api[0].internal && toset(keys(aws_vpc_security_group_ingress_rule.other_locations)) == toset(["crm-api", "crm-web", "crm-worker"])
+    error_message = "The connection is private and only for the CRM."
+  }
+  assert {
+    condition     = !contains(keys(local.databases), "reports") && local.reports_exchange.prefix == "us/"
+    error_message = "This location only sends its totals."
+  }
+  assert {
+    condition     = local.databases["crm"].users["crm_locations"].grants == ["SELECT ON `crm`.*"]
+    error_message = "Answers to other locations only read."
+  }
+}
+
+run "one_location_has_no_connections" {
+  command = plan
+  variables {
+    account     = "production-us"
+    region      = "us-east-1"
+    environment = "production"
+    cell        = "us"
+    locations   = { open = ["us"], still_served_by = {} }
+    customer_api_addresses = {
+      eu = "com.amazonaws.vpce.eu-west-1.vpce-svc-00000000000000001"
+    }
+  }
+  assert {
+    condition     = length(aws_vpc_endpoint.other_locations) == 0 && length(aws_vpc_endpoint_service.customer_api) == 0
+    error_message = "Nobody else is there."
+  }
+  assert {
+    condition     = contains(keys(local.databases), "reports")
+    error_message = "The only location has the reporting database."
+  }
+}
+
+run "refuses_an_address_of_another_region" {
+  command = plan
+  variables {
+    customer_api_addresses = { eu = "com.amazonaws.vpce.us-east-1.vpce-svc-00000000000000001" }
+  }
+  expect_failures = [var.customer_api_addresses]
 }

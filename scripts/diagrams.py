@@ -103,9 +103,10 @@ class Picture:
 
 
 def components():
-    p = Picture("components", 1280, 770, "How the components work together",
+    p = Picture("components", 1280, 930, "How the components work together",
                 "Customers, payment gateways and banks reach the website, the mobile API and the CRM through a firewall and cache. "
-                "Staff use a VPN. The CRM is the center and works with databases, the AI agent and the evaluation service.")
+                "Staff use a VPN. The CRM is the center and works with databases, the AI agent and the evaluation service. "
+                "It also asks the customer directory and the CRM of other locations, and sends totals to the reporting database.")
     row = [80, 210, 340, 470, 600]
     p.area(232, 62, 1028, 690, "AWS, the same in each of the three locations")
     p.box(20, row[0] + 20, 180, 84, "people", "browser", "Customers", "in the browser")
@@ -123,6 +124,14 @@ def components():
     p.box(1050, row[2] + 20, 195, 84, "ai", "robot", "AI agent, RAG", "Python, L1 helpdesk")
     p.box(1050, row[3] + 20, 195, 84, "ai", "brain", "Two AI models", "Amazon Bedrock")
     p.box(1050, row[4] + 20, 195, 84, "ai", "scale", "Evaluation", "own MariaDB")
+    p.area(232, 782, 1028, 130, "")
+    p.text(248, 807, "Other locations and common data", 14, "bold", SOFT, "start")
+    p.box(290, 816, 270, 78, "crm", "globe", "CRM of other locations", "customers at home there")
+    p.box(620, 816, 280, 78, "data", "pin", "Customer directory", "number and home location")
+    p.box(960, 816, 285, 78, "data", "chart", "Reporting database", "totals for the central office")
+    p.arrow([(830, 704), (830, 768), (425, 768), (425, 816)], "asks and answers, private", (610, 762), both=True)
+    p.arrow([(880, 704), (880, 816)], both=True)
+    p.arrow([(930, 704), (930, 768), (1102, 768), (1102, 816)], "totals", (1020, 762))
     middle = [y + 62 for y in row]
     for number in range(4):
         p.arrow([(200, middle[number]), (290, middle[number])])
@@ -179,39 +188,66 @@ def events():
 
 
 def places():
-    p = Picture("locations", 1280, 690, "Three locations close to customers",
+    p = Picture("locations", 1280, 850, "Three locations close to customers",
                 "A router sends every visitor to the location of the country: Ireland, Virginia or Sydney. "
-                "Each location has all components and its own data. Only the catalog is common.")
+                "Each location has all components and its own customer data. The CRMs can ask each other over private connections. "
+                "Common are the customer directory, the catalog and the reporting database, none with names or addresses of customers.")
     p.box(400, 70, 480, 88, "edge", "globe", "Country router", "answers close to the visitor, knows no personal data")
-    cells = ((30, "Ireland", "EU and neighbor affiliated countries,", "UK, others"),
-             (450, "Virginia", "US and Canada", ""), (870, "Sydney", "Australia and New Zealand", ""))
-    for x, name, first, second in cells:
-        p.area(x, 232, 380, 292, "", "#7A94B0", "#F5F9FD")
+    cells = ((30, "Ireland", "Europe, UK, all other countries"), (460, "Virginia", "US and Canada"), (890, "Sydney", "Australia and New Zealand"))
+    for x, name, countries in cells:
+        p.area(x, 232, 360, 292, "", "#7A94B0", "#F5F9FD")
         p.icon("pin", x + 16, 246, 32, "#7A63D2")
         p.text(x + 58, 260, name, 18, "bold", anchor="start")
-        p.text(x + 58, 280, " ".join((first, second)).strip(), 12.5, color=SOFT, anchor="start")
-        p.box(x + 16, 300, 168, 62, "service", "cart", "Website")
-        p.box(x + 196, 300, 168, 62, "service", "phone", "Mobile API")
-        p.box(x + 16, 374, 168, 62, "crm", "gear", "CRM")
-        p.box(x + 196, 374, 168, 62, "ai", "robot", "AI services")
-        p.box(x + 16, 448, 168, 62, "data", "database", "Databases")
-        p.box(x + 196, 448, 168, 62, "data", "stream", "Kafka, logs")
-    p.arrow([(520, 158), (520, 195), (220, 195), (220, 232)])
+        p.text(x + 58, 280, countries, 12.5, color=SOFT, anchor="start")
+        p.box(x + 14, 300, 160, 62, "service", "cart", "Website")
+        p.box(x + 186, 300, 160, 62, "service", "phone", "Mobile API")
+        p.box(x + 14, 374, 160, 62, "ai", "robot", "AI services")
+        p.box(x + 186, 374, 160, 62, "crm", "gear", "CRM")
+        p.box(x + 14, 448, 160, 62, "data", "stream", "Kafka, logs")
+        p.box(x + 186, 448, 160, 62, "data", "database", "Customers", "own database")
+    p.arrow([(520, 158), (520, 195), (210, 195), (210, 232)])
     p.arrow([(640, 158), (640, 232)])
-    p.arrow([(760, 158), (760, 195), (1060, 195), (1060, 232)])
-    p.box(30, 580, 380, 84, "outside", "list", "Common catalog", "products only, no personal data")
-    p.box(450, 580, 380, 84, "outside", "box", "Container images, public DNS", "the same tested versions everywhere")
-    p.box(870, 580, 380, 84, "outside", "lock", "Backups and security records", "in separate, locked accounts")
-    p.arrow([(120, 524), (120, 580)], "writes", (152, 558))
-    p.arrow([(300, 580), (300, 552), (640, 552), (640, 524)], "read by the other locations", (480, 546))
-    p.arrow([(640, 552), (1000, 552), (1000, 524)])
+    p.arrow([(760, 158), (760, 195), (1070, 195), (1070, 232)])
+    for x in (390, 820):
+        p.arrow([(x, 405), (x + 70, 405)], both=True)
+    p.arrow([(330, 524), (330, 552), (950, 552), (950, 524)], "private questions about single customers", (750, 546), both=True)
+    p.area(30, 596, 1220, 234, "Common for all locations, without names or addresses of customers")
+    for x in (120, 550, 1160):
+        p.arrow([(x, 524), (x, 596)], both=True)
+    p.box(50, 634, 380, 84, "data", "pin", "Customer directory", "number and home location, a copy everywhere")
+    p.box(450, 634, 380, 84, "outside", "list", "Catalog", "products only, maintained in Ireland")
+    p.box(850, 634, 380, 84, "data", "chart", "Reporting database", "in Ireland, only totals, for the central office")
+    p.box(50, 732, 580, 84, "outside", "box", "Container images, public DNS", "the same tested versions everywhere")
+    p.box(650, 732, 580, 84, "outside", "lock", "Backups and security records", "in separate, locked accounts")
+    return p
+
+
+def visitor():
+    p = Picture("customer-request", 1280, 560, "A customer from Ireland opens the shop in Virginia",
+                "The CRM in Virginia looks in its own database, then in the customer directory, then asks the CRM in Ireland "
+                "over a private connection. Ireland checks the request, records it and returns only the necessary fields.")
+    p.box(20, 200, 180, 90, "people", "person", "Customer", "at home in Ireland")
+    p.area(270, 70, 520, 380, "Virginia", "#7A94B0", "#F5F9FD")
+    p.area(960, 70, 300, 380, "Ireland", "#7A94B0", "#F5F9FD")
+    p.box(300, 170, 190, 150, "crm", "gear", "CRM", "asks, never copies")
+    p.box(580, 110, 190, 84, "data", "database", "Own database", "customers of the US")
+    p.box(580, 300, 190, 84, "data", "pin", "Directory", "copy in Virginia")
+    p.box(985, 200, 250, 90, "crm", "gear", "CRM", "for other locations, only reads")
+    p.box(985, 345, 250, 84, "data", "database", "Customer database")
+    p.arrow([(200, 245), (300, 245)], "1. login", (246, 237))
+    p.arrow([(490, 190), (535, 190), (535, 152), (580, 152)], "2. not here", (534, 143))
+    p.arrow([(490, 300), (535, 300), (535, 342), (580, 342)], "3. Ireland", (534, 362), both=True)
+    p.arrow([(490, 245), (985, 245)], "4. private connection, signed request", (690, 237), both=True)
+    p.arrow([(1110, 290), (1110, 345)], "5. reads, records", (1172, 322))
+    p.text(640, 490, "6. The customer continues at the address of Ireland. Orders and changes are written only there.", 15, "bold")
+    p.text(640, 518, "If Ireland does not answer, the shop says \"temporarily unavailable\", never \"unknown customer\".", 14, color=SOFT)
     return p
 
 
 def main():
     FOLDER.mkdir(parents=True, exist_ok=True)
     old = []
-    for picture in (components(), events(), places()):
+    for picture in (components(), events(), places(), visitor()):
         file, content = FOLDER / f"{picture.name}.svg", picture.svg()
         if "--check" in sys.argv:
             if not file.exists() or file.read_text() != content:

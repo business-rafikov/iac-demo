@@ -9,6 +9,7 @@ Access: [access-control.md](access-control.md). Network: [network-and-vpn.md](ne
 | Customer to CloudFront | TLS 1.2 or newer |
 | CloudFront to load balancer | TLS, private connection |
 | Load balancer to container | HTTP inside the private network; health checks too |
+| Between locations | TLS over a private connection, signed requests |
 | Between services | TLS with certificates that live for days (ECS Service Connect) |
 | To MariaDB, Valkey, Kafka, ClickHouse | TLS |
 | Stored data, backups, logs, secrets | Encrypted; own keys for data, secrets, logs and alarms, changed every year |
@@ -26,10 +27,14 @@ The step from load balancer to container is not encrypted by us; it stays in the
 | Data | Place |
 |---|---|
 | Customers, orders, conversations | Cell of the customer, with backups in the same legal area |
+| Home location of a customer | Customer directory, with a copy in every location: number or keyed hash of the e-mail address, no name or address |
+| Totals for the central office | Ireland. No personal data; groups that are too small are combined |
 | Questions to AI models | Processed in the area of the cell (`eu.`, `us.`, `au.`); development uses `global.` and must contain no real customer data |
 | Card data | Only at the payment gateway |
 | Technical logs in CloudWatch | Region of the cell |
 | Record of actions in AWS | One archive for all accounts; contains names of staff, not customers |
+
+A CRM may show single fields of a customer of another location after a recorded question. This is a transfer to another country and needs a legal check: [common-data.md](common-data.md#private-connection).
 
 Development and testing never get copies of production data. Use invented data.
 
@@ -54,4 +59,4 @@ Every push is examined by Checkov, zizmor, actionlint, shellcheck and tests. Acc
 
 ## What remains the task of the applications
 
-Checking signatures of webhooks and refusing repetitions, login of customers, rights inside the CRM, masking for L2 support, requests to delete personal data in all stores (including ClickHouse and the search index), and safety of WordPress plugins. Updates of WordPress and plugins are releases of a new image: the running containers cannot change their own program.
+Checking signatures of webhooks and refusing repetitions, login of customers, signature and reason of questions between locations, rights inside the CRM, masking for L2 support, requests to delete personal data in all stores (including ClickHouse, the search index and the customer directory), and safety of WordPress plugins. Updates of WordPress and plugins are releases of a new image: the running containers cannot change their own program.

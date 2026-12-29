@@ -52,7 +52,7 @@ module "network" {
   log_retention_days     = var.log_retention_days
   logs_kms_key_arn       = module.key["logs"].arn
 
-  allowed_egress_domains = local.allowed_domains
+  allowed_egress_domains = concat(local.allowed_domains, [for location in values(local.other_locations) : location.host])
   # The first list is needed everywhere: emergency access and secrets are permitted only
   # through these private ways. The others may use the NAT gateway outside production.
   interface_endpoints = concat(

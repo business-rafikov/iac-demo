@@ -106,6 +106,16 @@ For every critical alarm: say in the team channel that you are working on it; lo
 2. *Larger database:* change `instance_class`. In production the change-over takes 1–2 minutes; do it in the quiet hours.
 3. *More brokers or larger ones:* `kafka.instance_type`; brokers are replaced one after another.
 
+## Other locations
+
+*Questions about customers of another location fail or are unusually many, totals are late.* Shops work; only customers who are at home elsewhere are affected.
+
+1. *Many questions:* which service asks, and for whom? Read `platform.audit`. A loop: return the release. **Possible data theft:** remove the address of the location in `config/cells.tfvars`, Plan, Apply; this cuts the connection. Then follow "Suspicion of an attack" below.
+2. *They fail for one location:* does `crm-locations` run there? If the whole location is down, solve that first; customers see "temporarily unavailable".
+3. *They fail for all:* is the secret `external/locations` the same everywhere? Did somebody change `customer_api_addresses`?
+4. *No containers for answers:* look at the log of `crm-locations`; it uses the same version as the rest of the CRM.
+5. *Totals are late:* look at the last file of the location in the bucket `<project>-reports-exchange-…`. If it is missing, look at its `crm-jobs`; if it is there, at `crm-jobs` in the location of the reporting database.
+
 ## Backup
 
 1. A failure: read the message in AWS Backup, then start the backup by hand.

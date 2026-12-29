@@ -11,6 +11,7 @@ locals {
     crm-worker         = ["crm.*", "ecom.*"]
     crm-scheduler      = ["crm.jobs"]
     crm-jobs           = ["crm.*", "ecom.*"]
+    crm-locations      = ["crm.changes"]
     mobile-api         = ["ecom.*"]
     rag-agent          = ["ai.conversations"]
     evaluation         = ["ai.evaluations"]
@@ -135,6 +136,8 @@ locals {
     media     = data.aws_iam_policy_document.bucket["media"].json
     files     = data.aws_iam_policy_document.bucket["files"].json
     ai        = data.aws_iam_policy_document.ai.json
+    directory = data.aws_iam_policy_document.directory.json
+    reports   = data.aws_iam_policy_document.reports.json
     telemetry = data.aws_iam_policy_document.telemetry.json
   }
 }

@@ -29,6 +29,8 @@ Alarms and dashboards work only if the applications report these names through O
 | `scheduler_last_run_timestamp_seconds` | – | `crm-scheduler`, every minute |
 | `jobs_processed_total` | `queue`, `result` | `crm-jobs`, `crm-worker` |
 | `jobs_waiting`, `jobs_oldest_waiting_seconds` | `queue` | the same |
+| `location_requests_total` | `location` (asked), `result` (`ok`, `not_found`, `failed`) | `crm-api`, `crm-web`, `crm-worker` |
+| `reports_last_received_timestamp_seconds` | `location` (sender) | `crm-jobs`, where the reporting database is |
 | `ai_requests_total` | `model`, `result` | RAG, evaluation |
 | `ai_tokens_total` | `model`, `direction` | the same |
 | `ai_tokens_per_customer_hour` | – (no customer number) | RAG |
@@ -55,6 +57,8 @@ Records go to the logging service, which writes them to the table `logs.events` 
 | Scheduler | Silent for 3 minutes, or not measured |
 | Jobs | Oldest waits for 10 minutes, or 2 % fail |
 | AI | 5 % fail, 80 % of the hourly tokens, one customer with 50 times the average |
+| Other locations | 10 % of the questions fail, unusually many questions, no healthy container for answers |
+| Reports | No totals of a location for 3 hours |
 | Website, API | Not reachable from outside, or more than 1 % server errors |
 | MariaDB | CPU 65 / 85 %, connections 60 / 90 %, little storage or memory, slow reading, replica 30 s behind |
 | Valkey, Kafka, ClickHouse | Memory, disk, unreachable parts |

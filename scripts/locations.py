@@ -56,7 +56,7 @@ def value(text, name):
 
 def table():
     """Public cells with account and countries, the cell for all other countries."""
-    text = without_comments(read("config/environments/shared/shared.tfvars"))
+    text = without_comments(read("config/cells.tfvars"))
     cells = {}
     for name in re.findall(r"^\s*([\w-]+)\s*=\s*\{\s*account|^\s*([\w-]+)\s*=\s*\{\s*$", block(text, "cells"), re.M):
         name = name[0] or name[1]
@@ -99,6 +99,13 @@ def open_accounts():
     """Production accounts that serve customers, for scripts/costs.py."""
     cells, _ = table()
     return [cells[cell]["account"] for cell in cells if cell in setting()[0]]
+
+
+def reports_account():
+    """Production account with the reporting database, for scripts/costs.py. The same rule as in stacks/cell/locations.tf."""
+    cells, _ = table()
+    opened, chosen = setting()[0], value(without_comments(read("config/cells.tfvars")), "reports_cell")
+    return cells[chosen if chosen in opened else opened[0]]["account"]
 
 
 def region_of(account):

@@ -12,13 +12,48 @@ run "shared" {
     error_message = "Released images must not change."
   }
 }
+run "customer_directory" {
+  command = plan
+  assert {
+    condition     = toset(keys(aws_iam_role.directory)) == toset([for name, cell in var.cells : name if length(cell.countries) > 0])
+    error_message = "Only locations that serve customers use the directory."
+  }
+  assert {
+    condition = toset(concat([var.region], [for replica in aws_dynamodb_table.directory.replica : replica.region_name])) == toset([
+      for cell in values(var.cells) : var.common.regions[cell.account][0] if length(cell.countries) > 0
+    ])
+    error_message = "Every location needs a copy of the directory in its own region."
+  }
+  assert {
+    condition     = length(setsubtract(keys(local.directory_keys), var.common.regions[var.account])) == 0
+    error_message = "A region of the directory is missing in common.regions of this account."
+  }
+  assert {
+    condition = alltrue([for document in values(data.aws_iam_policy_document.directory) : alltrue([
+      for statement in document.statement : length(setintersection(statement.actions, ["dynamodb:Scan", "dynamodb:Query", "dynamodb:*", "dynamodb:UpdateItem"])) == 0
+    ])])
+    error_message = "Nobody may list customers or write other attributes."
+  }
+  assert {
+    condition = alltrue([for name, document in data.aws_iam_policy_document.directory_assume : alltrue(flatten([
+      for statement in document.statement : [for condition in statement.condition : [
+        for role in condition.values : startswith(role, "arn:aws:iam::${var.common.account_ids[var.cells[name].account]}:role/${var.common.project}-${name}-crm-")
+      ]]
+    ]))])
+    error_message = "Only the CRM of a location may take the role of this location."
+  }
+  assert {
+    condition     = local.reports_cell == var.reports_cell
+    error_message = "The reporting database belongs to reports_cell while it is open."
+  }
+}
 run "everything_from_one_location" {
   command = plan
   variables {
     locations = { open = ["au"], still_served_by = {} }
   }
   assert {
-    condition     = toset(values(local.countries)) == toset(["au"]) && local.default_cell == "au" && local.catalog_owner == "au"
+    condition     = toset(values(local.countries)) == toset(["au"]) && local.default_cell == "au" && local.catalog_owner == "au" && local.reports_cell == "au"
     error_message = "All countries belong to the only open cell."
   }
   assert {

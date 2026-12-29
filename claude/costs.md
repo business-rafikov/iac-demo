@@ -6,15 +6,17 @@ Calculated tables: [costs-calculated.md](costs-calculated.md). They are written 
 
 | | Quiet start | Busy month | Limit |
 |---|---:|---:|---:|
-| Production `eu` | $4,600 | $6,700 | $5,000 |
-| Production `us` | $4,300 | $6,400 | $5,000 |
-| Production `au` | $4,800 | $7,200 | $5,000 |
-| Development | $900 | $900 | $1,000 |
+| Production `eu`, with the reporting database | $4,800 | $6,900 | $5,000 |
+| Production `us` | $4,300 | $6,500 | $5,000 |
+| Production `au` | $4,900 | $7,200 | $5,000 |
+| Development | $950 | $950 | $1,000 |
 | Testing | $1,000 | $1,000 | $1,000 |
-| **All cells** | **$15,600** | **$22,200** | **$17,000** |
+| **All cells** | **$15,900** | **$22,600** | **$17,000** |
 | Accounts `shared`, `security`, `log-archive`, `backup`, `management` | $50–200 | $100–300 | own limits |
 
-Rounded, per month, without tax and without discounts.
+Rounded, per month, without tax and without discounts. **Testing and development almost reach their limit of $1,000:** the first alarms at 50 and 80 % are normal there; at 100 % nothing new can be created.
+
+[Common reports and the connection between locations](common-data.md) are contained with about $350 for all environments. The customer directory costs a few dollars: AWS counts single requests, and data between locations is paid by volume.
 
 **A busy month exceeds the approved limit of $5,000 per production cell.** The limit only raises alarms; production is never stopped. The cause is AI and delivery, both of which grow with sales. Its alarms are therefore flexible, see [Flexible alarms](#flexible-alarms).
 

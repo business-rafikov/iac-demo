@@ -101,18 +101,21 @@ locals {
 
     # --- CRM
     crm-web = {
-      image    = "crm", exposure = "access", hosts = ["crm.${local.internal_domain}"], paths = ["/*"], priority = 110
-      calls    = ["rag-agent"], command = ["/app/start", "web"]
-      env      = merge(local.cache_environment, { FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
-      secrets  = { DATABASE_CREDENTIALS = local.db_secret["crm_app"], EVALUATION_DATABASE_CREDENTIALS = local.db_secret["evaluation_ui"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"] }
-      policies = ["kafka", "flags", "media", "files"]
+      image = "crm", exposure = "access", hosts = ["crm.${local.internal_domain}"], paths = ["/*"], priority = 110
+      calls = ["rag-agent"], command = ["/app/start", "web"]
+      env   = merge(local.cache_environment, local.location_environment, { FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
+      secrets = merge(
+        { DATABASE_CREDENTIALS = local.db_secret["crm_app"], EVALUATION_DATABASE_CREDENTIALS = local.db_secret["evaluation_ui"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], LOCATION_KEYS = local.external["locations"] },
+        local.has_reports ? { REPORTS_DATABASE_CREDENTIALS = local.db_secret["reports_ui"] } : {},
+      )
+      policies = ["kafka", "flags", "media", "files", "directory"]
     }
     crm-api = {
       image    = "crm", dns = "crm-api", command = ["/app/start", "api"]
       calls    = ["rag-agent"], internet = true, predictive = true
-      env      = merge(local.cache_environment, { FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
-      secrets  = { DATABASE_CREDENTIALS = local.db_secret["crm_app"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], BANKING_API = local.external["banking-api"] }
-      policies = ["kafka", "flags", "media", "files"]
+      env      = merge(local.cache_environment, local.location_environment, { FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
+      secrets  = { LOCATION_KEYS = local.external["locations"], DATABASE_CREDENTIALS = local.db_secret["crm_app"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], BANKING_API = local.external["banking-api"] }
+      policies = ["kafka", "flags", "media", "files", "directory"]
     }
     crm-webhooks = {
       image    = "crm", exposure = "edge", hosts = ["hooks.${local.base_domain}"], paths = ["/webhooks/banking/*"], priority = 11
@@ -125,9 +128,9 @@ locals {
     crm-worker = {
       image    = "crm", command = ["/app/start", "worker", "--queue=default"], backlog = 50
       calls    = ["rag-agent"], internet = true
-      env      = merge(local.cache_environment, { FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
-      secrets  = { DATABASE_CREDENTIALS = local.db_secret["crm_app"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], BANKING_API = local.external["banking-api"] }
-      policies = ["kafka", "flags", "media", "files"]
+      env      = merge(local.cache_environment, local.location_environment, { FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
+      secrets  = { LOCATION_KEYS = local.external["locations"], DATABASE_CREDENTIALS = local.db_secret["crm_app"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], BANKING_API = local.external["banking-api"] }
+      policies = ["kafka", "flags", "media", "files", "directory"]
     }
     # The scheduler only puts due jobs into the queue "scheduled". Exactly one runs.
     crm-scheduler = {
@@ -139,11 +142,23 @@ locals {
     # Thousands to tens of thousands of scheduled jobs per day run here, away from servers
     # that answer requests, and grow with the number of waiting jobs.
     crm-jobs = {
-      image    = "crm", command = ["/app/start", "worker", "--queue=scheduled"], backlog = 100, spot = 50
-      calls    = ["rag-agent"], internet = true
-      env      = merge(local.cache_environment, { CATALOG_EXCHANGE_BUCKET = local.exchange_bucket, FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
-      secrets  = { DATABASE_CREDENTIALS = local.db_secret["crm_app"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], BANKING_API = local.external["banking-api"] }
-      policies = ["kafka", "flags", "media", "files", "exchange"]
+      image = "crm", command = ["/app/start", "worker", "--queue=scheduled"], backlog = 100, spot = 50
+      calls = ["rag-agent"], internet = true
+      env   = merge(local.cache_environment, { CATALOG_EXCHANGE_BUCKET = local.exchange_bucket, REPORTS_EXCHANGE_BUCKET = local.reports_exchange.bucket, REPORTS_EXCHANGE_PREFIX = local.reports_exchange.prefix, FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
+      secrets = merge(
+        { DATABASE_CREDENTIALS = local.db_secret["crm_app"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], BANKING_API = local.external["banking-api"] },
+        local.has_reports ? { REPORTS_DATABASE_CREDENTIALS = local.db_secret["reports_load"] } : {},
+      )
+      policies = ["kafka", "flags", "media", "files", "exchange", "reports"]
+    }
+
+    # Answers questions of other locations about customers who are at home here, over a private
+    # connection. Reads only; apart from crm-api, so that others cannot slow down this location.
+    crm-locations = {
+      image    = "crm", dns = "crm-locations", command = ["/app/start", "locations"], network = true
+      env      = local.cache_environment
+      secrets  = { DATABASE_CREDENTIALS = local.db_secret["crm_locations"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], LOCATION_KEYS = local.external["locations"] }
+      policies = ["kafka", "flags"]
     }
 
     # --- Mobile app
@@ -259,7 +274,10 @@ module "service" {
     for name in each.value.policies :
     name == "kafka" ? data.aws_iam_policy_document.kafka[each.key].json : local.policies[name]
   ]
-  internet_egress = try(each.value.internet, false)
+  # Outside production some services of AWS have no private endpoint and are called through NAT.
+  internet_egress         = try(each.value.internet, false) || !var.network.all_private_endpoints
+  uses_dynamodb           = contains(local.location_services, each.key) && local.uses_directory
+  dynamodb_prefix_list_id = module.network.dynamodb_prefix_list_id
   # Every own image contains this small program; it asks the service on its local port.
   health_command = try(each.value.own_health, true) ? ["CMD", "/app/healthcheck"] : null
 
@@ -272,6 +290,10 @@ module "service" {
     paths             = each.value.paths
     health_path       = "/healthz"
   }
+  network_target = try(each.value.network, false) && length(local.other_locations) > 0 ? {
+    arn               = aws_lb_target_group.customer_api[0].arn
+    security_group_id = aws_security_group.customer_api[0].id
+  } : null
   canary_percent = try(each.value.canary, false) ? var.edge.canary_percent : 0
   bake_minutes   = var.edge.bake_minutes
 
@@ -289,7 +311,7 @@ module "service" {
   logs_kms_key_arn    = module.key["logs"].arn
   log_retention_days  = var.log_retention_days
 
-  depends_on = [aws_ecs_cluster_capacity_providers.this]
+  depends_on = [aws_ecs_cluster_capacity_providers.this, aws_lb_listener.customer_api]
 }
 
 # --- Firewall between services: only the calls named in the table ------------

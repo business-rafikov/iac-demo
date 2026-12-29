@@ -9,65 +9,67 @@ USD per month, on demand, without tax, discounts and support plan.
 
 | Part | production-eu start | production-us start | production-au start |
 |---|---:|---:|---:|
-| Containers (Fargate) | 685 | 685 | 821 |
-| MariaDB (RDS) | 1,074 | 967 | 1,005 |
+| Containers (Fargate) | 699 | 699 | 839 |
+| MariaDB (RDS) | 1,187 | 967 | 1,005 |
 | Kafka (MSK) | 564 | 507 | 630 |
 | Cache (Valkey) | 203 | 185 | 229 |
 | ClickHouse (EC2) | 317 | 285 | 296 |
 | Network inside AWS | 586 | 497 | 685 |
+| Connection to other locations | 51 | 33 | 56 |
 | VPN | 272 | 272 | 345 |
 | Delivery to customers (CloudFront, WAF, media) | 88 | 88 | 103 |
-| Certificates, keys, secrets | 66 | 66 | 66 |
+| Certificates, keys, secrets | 68 | 68 | 68 |
 | Monitoring and logs | 252 | 252 | 252 |
 | Detection of attacks, record of changes | 100 | 100 | 100 |
-| Backups | 255 | 255 | 180 |
+| Backups | 270 | 255 | 180 |
 | AI models | 110 | 110 | 110 |
-| **Total** | **4,571** | **4,269** | **4,824** |
+| **Total** | **4,767** | **4,318** | **4,899** |
 | Limit that raises alarms | 5,000 | 5,000 | 5,000 |
 
 ## Production, busy month
 
 | Part | production-eu busy | production-us busy | production-au busy |
 |---|---:|---:|---:|
-| Containers (Fargate) | 890 | 890 | 1,068 |
-| MariaDB (RDS) | 1,074 | 967 | 1,005 |
+| Containers (Fargate) | 909 | 909 | 1,090 |
+| MariaDB (RDS) | 1,187 | 967 | 1,005 |
 | Kafka (MSK) | 564 | 507 | 630 |
 | Cache (Valkey) | 203 | 185 | 229 |
 | ClickHouse (EC2) | 317 | 285 | 296 |
 | Network inside AWS | 595 | 506 | 697 |
+| Connection to other locations | 51 | 33 | 56 |
 | VPN | 398 | 398 | 471 |
 | Delivery to customers (CloudFront, WAF, media) | 541 | 541 | 686 |
-| Certificates, keys, secrets | 66 | 66 | 66 |
+| Certificates, keys, secrets | 68 | 68 | 68 |
 | Monitoring and logs | 522 | 522 | 522 |
 | Detection of attacks, record of changes | 200 | 200 | 200 |
-| Backups | 255 | 255 | 180 |
+| Backups | 270 | 255 | 180 |
 | AI models | 1,100 | 1,100 | 1,100 |
-| **Total** | **6,725** | **6,422** | **7,151** |
+| **Total** | **6,925** | **6,476** | **7,232** |
 | Limit that raises alarms | 5,000 | 5,000 | 5,000 |
 
 ## Development and testing
 
 | Part | development | testing |
 |---|---:|---:|
-| Containers (Fargate) | 33 | 45 |
-| MariaDB (RDS) | 60 | 51 |
+| Containers (Fargate) | 35 | 48 |
+| MariaDB (RDS) | 76 | 64 |
 | Kafka (MSK) | 114 | 116 |
 | Cache (Valkey) | 12 | 10 |
 | ClickHouse (EC2) | 56 | 82 |
 | Network inside AWS | 147 | 144 |
 | VPN | 236 | 199 |
 | Delivery to customers (CloudFront, WAF, media) | 30 | 30 |
-| Certificates, keys, secrets | 66 | 66 |
+| Certificates, keys, secrets | 68 | 68 |
 | Monitoring and logs | 74 | 119 |
 | Detection of attacks, record of changes | 50 | 50 |
 | Backups | 0 | 0 |
 | AI models | 55 | 55 |
-| **Total** | **933** | **967** |
+| **Total** | **953** | **985** |
 | Limit that raises alarms | 1,000 | 1,000 |
 
 ## Total
 
-All five environments: **about 15,565 USD per month at the start**, about 22,199 USD in a busy month.
+All 5 environments: **about 15,923 USD per month at the start**, about 22,570 USD in a busy month.
 
 ## Assumptions about use
 

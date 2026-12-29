@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 770" width="1280" height="770" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
-<title id="t">How the components work together</title><desc id="d">Customers, payment gateways and banks reach the website, the mobile API and the CRM through a firewall and cache. Staff use a VPN. The CRM is the center and works with databases, the AI agent and the evaluation service.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 930" width="1280" height="930" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">How the components work together</title><desc id="d">Customers, payment gateways and banks reach the website, the mobile API and the CRM through a firewall and cache. Staff use a VPN. The CRM is the center and works with databases, the AI agent and the evaluation service. It also asks the customer directory and the CRM of other locations, and sends totals to the reporting database.</desc>
 <defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#53606F"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#53606F"/></marker></defs>
-<rect width="1280" height="770" rx="18" fill="#FFFFFF"/>
+<rect width="1280" height="930" rx="18" fill="#FFFFFF"/>
 <rect x="232" y="62" width="1028" height="690" rx="16" fill="#FAFBFC" stroke="#C4CCD6" stroke-width="1.500" stroke-dasharray="6 5"/>
 <rect x="20" y="100" width="180" height="84" rx="12" fill="#FFF4E0" stroke="#E09B2D" stroke-width="2"/>
 <rect x="20" y="230" width="180" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
@@ -18,6 +18,13 @@
 <rect x="1050" y="360" width="195" height="84" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
 <rect x="1050" y="490" width="195" height="84" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
 <rect x="1050" y="620" width="195" height="84" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<rect x="232" y="782" width="1028" height="130" rx="16" fill="#FAFBFC" stroke="#C4CCD6" stroke-width="1.500" stroke-dasharray="6 5"/>
+<rect x="290" y="816" width="270" height="78" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
+<rect x="620" y="816" width="280" height="78" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="960" y="816" width="285" height="78" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<polyline points="830,704 830,768 425,768 425,816" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="880,704 880,816" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="930,704 930,768 1102,768 1102,816" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
 <polyline points="200,142 290,142" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
 <polyline points="200,272 290,272" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
 <polyline points="200,402 290,402" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
@@ -93,6 +100,19 @@
 <g transform="translate(1063 646) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v26M8 29h16M5 8h22M5 8 1 18h8zM27 8l-4 10h8z"/></g>
 <text x="1106" y="658" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Evaluation</text>
 <text x="1106" y="676" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">own MariaDB</text>
+<text x="248" y="807" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start"></text>
+<text x="248" y="807" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start">Other locations and common data</text>
+<g transform="translate(303 839) scale(1)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3c-9 8-9 18 0 26M16 3c9 8 9 18 0 26"/></g>
+<text x="346" y="851" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM of other locations</text>
+<text x="346" y="869" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">customers at home there</text>
+<g transform="translate(633 839) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30C9 21 6 17 6 12a10 10 0 0 1 20 0c0 5-3 9-10 18z"/><circle cx="16" cy="12" r="4"/></g>
+<text x="676" y="851" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Customer directory</text>
+<text x="676" y="869" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">number and home location</text>
+<g transform="translate(973 839) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v26h26M8 22l6-8 5 4 8-11"/></g>
+<text x="1016" y="851" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Reporting database</text>
+<text x="1016" y="869" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">totals for the central office</text>
+<text x="610" y="762" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">asks and answers, private</text>
+<text x="1020" y="762" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">totals</text>
 <text x="152" y="209" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">card data</text>
 <text x="470" y="134" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pages</text>
 <text x="470" y="264" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">payments</text>

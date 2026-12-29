@@ -6,7 +6,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 account="${1:?account is missing}"
 task="${2:?task is missing}"
 case "$task" in
-  migrate-crm | migrate-wordpress | migrate-evaluation | db-bootstrap-crm | db-bootstrap-wordpress | db-bootstrap-evaluation | toolbox) ;;
+  migrate-crm | migrate-wordpress | migrate-evaluation | migrate-reports | db-bootstrap-crm | db-bootstrap-wordpress | db-bootstrap-evaluation | db-bootstrap-reports | toolbox) ;;
   *) echo "Unknown task: $task" >&2; exit 2 ;;
 esac
 

@@ -2,7 +2,7 @@
 
 ## Idea
 
-The global ecommerce system runs in three independent **cells**, each in its own AWS account and region. A visitor uses the nearest cell. A fault, a bad release or a used-up limit in one cell does not reach the others. Personal data stays in the cell where the customer lives.
+The global ecommerce system runs in three independent **cells**, each in its own AWS account and region. A visitor uses the nearest cell. A fault, a bad release or a used-up limit in one cell does not reach the others. Personal data stays in the cell where the customer lives. What the cells have in common is small and contains no names or addresses: [common-data.md](common-data.md).
 
 | Cell | Serves | Region | Second copy of backups | Account |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ The global ecommerce system runs in three independent **cells**, each in its own
 | `development` | Development team | Mumbai, `ap-south-1` | none | `development` |
 | `testing` | Acceptance before production | Ireland, `eu-west-1` | none | `testing` |
 
-Countries are assigned in `config/environments/shared/shared.tfvars`. Moving a country changes where its visitors are sent; it does not move their data. All countries can also be served from one location: [locations.md](locations.md). The list says where a visitor is served, not where goods are sold: sales, payment and delivery by country, including sanctions, are rules of the application.
+Countries are assigned in `config/cells.tfvars`. Moving a country changes where its visitors are sent; it does not move their data. All countries can also be served from one location: [locations.md](locations.md). The list says where a visitor is served, not where goods are sold: sales, payment and delivery by country, including sanctions, are rules of the application.
 
 ## One cell
 
@@ -41,6 +41,7 @@ flowchart TB
       crmapi[CRM API]
       sched[CRM scheduler]
       jobs[CRM jobs and worker]
+      loc[CRM for other locations]
       rag[RAG and agent]
       eval[Evaluation]
       log[Logging service]
@@ -49,6 +50,7 @@ flowchart TB
       crmdb[(MariaDB CRM)]
       wpdb[(MariaDB WordPress)]
       evaldb[(MariaDB evaluation)]
+      repdb[(MariaDB reports, only in one cell)]
       cache[(Valkey: cache and queues)]
       kafka[[Kafka]]
       ch[(ClickHouse)]
@@ -57,6 +59,9 @@ flowchart TB
   bedrock[Two AI models in Amazon Bedrock]
   media[(Media in S3)]
   grafana[Grafana]
+  dir[(Customer directory)]
+  exchange[(Totals of all locations)]
+  others[CRM of other locations]
 
   customers --> waf
   partners -- webhooks --> waf
@@ -72,7 +77,12 @@ flowchart TB
   eval --> bedrock
   wp & wpw & wpa --> wpdb
   crmapi & crmweb & crmhook & jobs --> crmdb
-  crmweb --> evaldb
+  crmweb --> evaldb & repdb
+  crmapi & crmweb & jobs --> dir
+  crmapi & crmweb & jobs -- private connection --> others
+  others -- private connection --> loc -- read only --> crmdb
+  jobs <--> exchange
+  jobs --> repdb
   eval --> evaldb
   rag -- read only --> crmdb
   sched --> cache --> jobs
@@ -90,12 +100,13 @@ Every service sends events to Kafka and may send records to the logging service;
 | `wordpress-admin` | VPN | The same image with the administration switched on |
 | `wordpress-webhooks` | Payment gateways | Own containers, so that load on the website cannot delay confirmations of payments |
 | `mobile-api` | Internet | REST API of the app; calls the CRM API |
-| `crm-web` | VPN | CRM for the team and L2 support, with the module for evaluation results |
+| `crm-web` | VPN | CRM for the team and L2 support, with the modules for evaluation results and, in one cell, for reports of all locations |
 | `crm-api` | Inside only | REST API for WordPress, mobile API and RAG |
 | `crm-webhooks` | Banks | Confirmations of banks |
 | `crm-scheduler` | Nobody | Exactly one container. Puts due jobs into the queue and does nothing else |
 | `crm-jobs` | Nobody | Works on scheduled jobs; grows with the queue |
 | `crm-worker` | Nobody | Jobs caused by requests: e-mails, synchronization |
+| `crm-locations` | CRM of other locations, private | Answers questions about customers who are at home here; reads only |
 | `rag-agent` | Inside only | L1 helpdesk and customer workflows |
 | `evaluation` | Nobody | Compares the two AI models |
 | `logging` | Inside only | Writes records and Kafka events to ClickHouse |
@@ -161,6 +172,8 @@ If `replica_count` is 0 (Australia, development, testing), RAG reads from the pr
 
 **Catalog.** Suppliers and catalog are maintained in the CRM of the cell `eu`. Its jobs write an export into a bucket of the shared account; the jobs of the other cells read it. The export contains products only, never personal data.
 
+**Customers of other locations, common reports:** [common-data.md](common-data.md).
+
 ## Accounts
 
 | Account | Contents |
@@ -169,7 +182,7 @@ If `replica_count` is 0 (Australia, development, testing), RAG reads from the pr
 | `security` | GuardDuty, Security Hub, Access Analyzer for all accounts |
 | `log-archive` | Record of all actions, locked for a year |
 | `backup` | Copies of production backups that nobody can delete |
-| `shared` | Public DNS, routing by country, images, catalog exchange |
+| `shared` | Public DNS, routing by country, images, customer directory, exchange of catalog and reports |
 | `development`, `testing`, `production-*` | One cell each |
 
 ## Availability
@@ -178,7 +191,7 @@ The goal is 99.99 %: at most 4.4 minutes of failure per month. What the configur
 
 - production services run in three data centers, databases and cache in two with automatic change-over, Kafka and the ClickHouse coordination in three;
 - releases go to 10 % of visitors first and return by themselves on errors;
-- cells are independent.
+- cells are independent. Only questions about customers of another cell need that cell.
 
 **This is a goal and not a guarantee.** AWS itself commits to 99.95 % for MariaDB with two data centers, and a change-over takes one to two minutes. The website shows cached pages during that time only as far as the application permits caching. There is no automatic change of a whole cell to another region: it would copy personal data between legal areas or need a second set of servers at almost double the price.
 
@@ -221,6 +234,7 @@ A file of one environment wins over its kind: an entry such as `cache` or `datab
 | `contacts.tfvars` | E-mail addresses, Telegram groups, on-call service, who receives which alarm | [monitoring.md](monitoring.md#receivers) |
 | `money.tfvars` | Value of a budget unit, currency, exchange rate | [costs.md](costs.md#units-and-currency) |
 | `budgets.tfvars` | Limits and cost alarms of all accounts | [costs.md](costs.md#flexible-alarms) |
+| `cells.tfvars` | Cells with their countries, owners of catalog and reports, private addresses between locations | [locations.md](locations.md), [common-data.md](common-data.md#switching-it-on) |
 | `locations.tfvars` | Open locations, and countries that still wait for their move; written by `scripts/locations.py` | [locations.md](locations.md) |
 | `chaos.tfvars` | Blast radius: environments in which chaos experiments are permitted | [chaos-engineering.md](chaos-engineering.md#blast-radius) |
 | `networks.tfvars` | Private addresses of all environments | [network-and-vpn.md](network-and-vpn.md#ip-addresses) |

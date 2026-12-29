@@ -1,38 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 690" width="1280" height="690" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
-<title id="t">Three locations close to customers</title><desc id="d">A router sends every visitor to the location of the country: Ireland, Virginia or Sydney. Each location has all components and its own data. Only the catalog is common.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 850" width="1280" height="850" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Three locations close to customers</title><desc id="d">A router sends every visitor to the location of the country: Ireland, Virginia or Sydney. Each location has all components and its own customer data. The CRMs can ask each other over private connections. Common are the customer directory, the catalog and the reporting database, none with names or addresses of customers.</desc>
 <defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#53606F"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#53606F"/></marker></defs>
-<rect width="1280" height="690" rx="18" fill="#FFFFFF"/>
+<rect width="1280" height="850" rx="18" fill="#FFFFFF"/>
 <rect x="400" y="70" width="480" height="88" rx="12" fill="#E9E5FB" stroke="#7A63D2" stroke-width="2"/>
-<rect x="30" y="232" width="380" height="292" rx="16" fill="#F5F9FD" stroke="#7A94B0" stroke-width="1.500" stroke-dasharray="6 5"/>
-<rect x="46" y="300" width="168" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
-<rect x="226" y="300" width="168" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
-<rect x="46" y="374" width="168" height="62" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
-<rect x="226" y="374" width="168" height="62" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
-<rect x="46" y="448" width="168" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
-<rect x="226" y="448" width="168" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
-<rect x="450" y="232" width="380" height="292" rx="16" fill="#F5F9FD" stroke="#7A94B0" stroke-width="1.500" stroke-dasharray="6 5"/>
-<rect x="466" y="300" width="168" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
-<rect x="646" y="300" width="168" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
-<rect x="466" y="374" width="168" height="62" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
-<rect x="646" y="374" width="168" height="62" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
-<rect x="466" y="448" width="168" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
-<rect x="646" y="448" width="168" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
-<rect x="870" y="232" width="380" height="292" rx="16" fill="#F5F9FD" stroke="#7A94B0" stroke-width="1.500" stroke-dasharray="6 5"/>
-<rect x="886" y="300" width="168" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
-<rect x="1066" y="300" width="168" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
-<rect x="886" y="374" width="168" height="62" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
-<rect x="1066" y="374" width="168" height="62" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
-<rect x="886" y="448" width="168" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
-<rect x="1066" y="448" width="168" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
-<rect x="30" y="580" width="380" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
-<rect x="450" y="580" width="380" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
-<rect x="870" y="580" width="380" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
-<polyline points="520,158 520,195 220,195 220,232" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<rect x="30" y="232" width="360" height="292" rx="16" fill="#F5F9FD" stroke="#7A94B0" stroke-width="1.500" stroke-dasharray="6 5"/>
+<rect x="44" y="300" width="160" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="216" y="300" width="160" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="44" y="374" width="160" height="62" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<rect x="216" y="374" width="160" height="62" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
+<rect x="44" y="448" width="160" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="216" y="448" width="160" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="460" y="232" width="360" height="292" rx="16" fill="#F5F9FD" stroke="#7A94B0" stroke-width="1.500" stroke-dasharray="6 5"/>
+<rect x="474" y="300" width="160" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="646" y="300" width="160" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="474" y="374" width="160" height="62" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<rect x="646" y="374" width="160" height="62" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
+<rect x="474" y="448" width="160" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="646" y="448" width="160" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="890" y="232" width="360" height="292" rx="16" fill="#F5F9FD" stroke="#7A94B0" stroke-width="1.500" stroke-dasharray="6 5"/>
+<rect x="904" y="300" width="160" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="1076" y="300" width="160" height="62" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="904" y="374" width="160" height="62" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<rect x="1076" y="374" width="160" height="62" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
+<rect x="904" y="448" width="160" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="1076" y="448" width="160" height="62" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="30" y="596" width="1220" height="234" rx="16" fill="#FAFBFC" stroke="#C4CCD6" stroke-width="1.500" stroke-dasharray="6 5"/>
+<rect x="50" y="634" width="380" height="84" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="450" y="634" width="380" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
+<rect x="850" y="634" width="380" height="84" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="50" y="732" width="580" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
+<rect x="650" y="732" width="580" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
+<polyline points="520,158 520,195 210,195 210,232" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
 <polyline points="640,158 640,232" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
-<polyline points="760,158 760,195 1060,195 1060,232" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
-<polyline points="120,524 120,580" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
-<polyline points="300,580 300,552 640,552 640,524" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
-<polyline points="640,552 1000,552 1000,524" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="760,158 760,195 1070,195 1070,232" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="390,405 460,405" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="820,405 890,405" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="330,524 330,552 950,552 950,524" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="120,524 120,596" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="550,524 550,596" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="1160,524 1160,596" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
 <text x="640" y="40" font-size="24" font-weight="bold" fill="#1D2733" text-anchor="middle">Three locations close to customers</text>
 <g transform="translate(413 98) scale(1)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3c-9 8-9 18 0 26M16 3c9 8 9 18 0 26"/></g>
 <text x="456" y="110" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Country router</text>
@@ -40,60 +46,69 @@
 <text x="46" y="257" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start"></text>
 <g transform="translate(46 246) scale(1)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30C9 21 6 17 6 12a10 10 0 0 1 20 0c0 5-3 9-10 18z"/><circle cx="16" cy="12" r="4"/></g>
 <text x="88" y="260" font-size="18" font-weight="bold" fill="#1D2733" text-anchor="start">Ireland</text>
-<text x="88" y="280" font-size="12.5" font-weight="normal" fill="#53606F" text-anchor="start">EU and neighbor affiliated countries, UK, others</text>
-<g transform="translate(59 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h5l4 15h13l4-11H8.500"/><circle cx="13" cy="26" r="2.500"/><circle cx="23" cy="26" r="2.500"/></g>
-<text x="102" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Website</text>
-<g transform="translate(239 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M14 26h4"/></g>
-<text x="282" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Mobile API</text>
-<g transform="translate(59 389) scale(1)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="10"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>
-<text x="102" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM</text>
-<g transform="translate(239 389) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="22" height="17" rx="4"/><path d="M16 10V4M12 17v2M20 17v2M12 23h8M2 16v6M30 16v6"/><circle cx="16" cy="3.500" r="1.500"/></g>
-<text x="282" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">AI services</text>
-<g transform="translate(59 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="12" ry="4.500"/><path d="M4 7v18c0 2.500 5.400 4.500 12 4.500S28 27.500 28 25V7M4 16c0 2.500 5.400 4.500 12 4.500S28 18.500 28 16"/></g>
-<text x="102" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Databases</text>
-<g transform="translate(239 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20M2 16h26M2 24h20M19 4l5 4-5 4M25 12l5 4-5 4M19 20l5 4-5 4"/></g>
-<text x="282" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Kafka, logs</text>
-<text x="466" y="257" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start"></text>
-<g transform="translate(466 246) scale(1)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30C9 21 6 17 6 12a10 10 0 0 1 20 0c0 5-3 9-10 18z"/><circle cx="16" cy="12" r="4"/></g>
-<text x="508" y="260" font-size="18" font-weight="bold" fill="#1D2733" text-anchor="start">Virginia</text>
-<text x="508" y="280" font-size="12.5" font-weight="normal" fill="#53606F" text-anchor="start">US and Canada</text>
-<g transform="translate(479 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h5l4 15h13l4-11H8.500"/><circle cx="13" cy="26" r="2.500"/><circle cx="23" cy="26" r="2.500"/></g>
-<text x="522" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Website</text>
+<text x="88" y="280" font-size="12.5" font-weight="normal" fill="#53606F" text-anchor="start">Europe, UK, all other countries</text>
+<g transform="translate(57 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h5l4 15h13l4-11H8.500"/><circle cx="13" cy="26" r="2.500"/><circle cx="23" cy="26" r="2.500"/></g>
+<text x="100" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Website</text>
+<g transform="translate(229 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M14 26h4"/></g>
+<text x="272" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Mobile API</text>
+<g transform="translate(57 389) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="22" height="17" rx="4"/><path d="M16 10V4M12 17v2M20 17v2M12 23h8M2 16v6M30 16v6"/><circle cx="16" cy="3.500" r="1.500"/></g>
+<text x="100" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">AI services</text>
+<g transform="translate(229 389) scale(1)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="10"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>
+<text x="272" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM</text>
+<g transform="translate(57 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20M2 16h26M2 24h20M19 4l5 4-5 4M25 12l5 4-5 4M19 20l5 4-5 4"/></g>
+<text x="100" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Kafka, logs</text>
+<g transform="translate(229 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="12" ry="4.500"/><path d="M4 7v18c0 2.500 5.400 4.500 12 4.500S28 27.500 28 25V7M4 16c0 2.500 5.400 4.500 12 4.500S28 18.500 28 16"/></g>
+<text x="272" y="475" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Customers</text>
+<text x="272" y="493" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">own database</text>
+<text x="476" y="257" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start"></text>
+<g transform="translate(476 246) scale(1)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30C9 21 6 17 6 12a10 10 0 0 1 20 0c0 5-3 9-10 18z"/><circle cx="16" cy="12" r="4"/></g>
+<text x="518" y="260" font-size="18" font-weight="bold" fill="#1D2733" text-anchor="start">Virginia</text>
+<text x="518" y="280" font-size="12.5" font-weight="normal" fill="#53606F" text-anchor="start">US and Canada</text>
+<g transform="translate(487 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h5l4 15h13l4-11H8.500"/><circle cx="13" cy="26" r="2.500"/><circle cx="23" cy="26" r="2.500"/></g>
+<text x="530" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Website</text>
 <g transform="translate(659 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M14 26h4"/></g>
 <text x="702" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Mobile API</text>
-<g transform="translate(479 389) scale(1)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="10"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>
-<text x="522" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM</text>
-<g transform="translate(659 389) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="22" height="17" rx="4"/><path d="M16 10V4M12 17v2M20 17v2M12 23h8M2 16v6M30 16v6"/><circle cx="16" cy="3.500" r="1.500"/></g>
-<text x="702" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">AI services</text>
-<g transform="translate(479 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="12" ry="4.500"/><path d="M4 7v18c0 2.500 5.400 4.500 12 4.500S28 27.500 28 25V7M4 16c0 2.500 5.400 4.500 12 4.500S28 18.500 28 16"/></g>
-<text x="522" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Databases</text>
-<g transform="translate(659 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20M2 16h26M2 24h20M19 4l5 4-5 4M25 12l5 4-5 4M19 20l5 4-5 4"/></g>
-<text x="702" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Kafka, logs</text>
-<text x="886" y="257" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start"></text>
-<g transform="translate(886 246) scale(1)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30C9 21 6 17 6 12a10 10 0 0 1 20 0c0 5-3 9-10 18z"/><circle cx="16" cy="12" r="4"/></g>
-<text x="928" y="260" font-size="18" font-weight="bold" fill="#1D2733" text-anchor="start">Sydney</text>
-<text x="928" y="280" font-size="12.5" font-weight="normal" fill="#53606F" text-anchor="start">Australia and New Zealand</text>
-<g transform="translate(899 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h5l4 15h13l4-11H8.500"/><circle cx="13" cy="26" r="2.500"/><circle cx="23" cy="26" r="2.500"/></g>
-<text x="942" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Website</text>
-<g transform="translate(1079 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M14 26h4"/></g>
-<text x="1122" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Mobile API</text>
-<g transform="translate(899 389) scale(1)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="10"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>
-<text x="942" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM</text>
-<g transform="translate(1079 389) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="22" height="17" rx="4"/><path d="M16 10V4M12 17v2M20 17v2M12 23h8M2 16v6M30 16v6"/><circle cx="16" cy="3.500" r="1.500"/></g>
-<text x="1122" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">AI services</text>
-<g transform="translate(899 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="12" ry="4.500"/><path d="M4 7v18c0 2.500 5.400 4.500 12 4.500S28 27.500 28 25V7M4 16c0 2.500 5.400 4.500 12 4.500S28 18.500 28 16"/></g>
-<text x="942" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Databases</text>
-<g transform="translate(1079 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20M2 16h26M2 24h20M19 4l5 4-5 4M25 12l5 4-5 4M19 20l5 4-5 4"/></g>
-<text x="1122" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Kafka, logs</text>
-<g transform="translate(43 606) scale(1)" fill="none" stroke="#8792A2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="24" height="26" rx="3"/><path d="M9 10h14M9 16h14M9 22h9"/></g>
-<text x="86" y="618" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Common catalog</text>
-<text x="86" y="636" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">products only, no personal data</text>
-<g transform="translate(463 606) scale(1)" fill="none" stroke="#8792A2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2 29 9v14l-13 7L3 23V9zM3 9l13 7 13-7M16 16v14"/></g>
-<text x="506" y="618" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Container images, public DNS</text>
-<text x="506" y="636" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">the same tested versions everywhere</text>
-<g transform="translate(883 606) scale(1)" fill="none" stroke="#8792A2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="14" width="22" height="15" rx="3"/><path d="M10 14V9a6 6 0 0 1 12 0v5M16 20v4"/></g>
-<text x="926" y="618" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Backups and security records</text>
-<text x="926" y="636" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">in separate, locked accounts</text>
-<text x="152" y="558" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">writes</text>
-<text x="480" y="546" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">read by the other locations</text>
+<g transform="translate(487 389) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="22" height="17" rx="4"/><path d="M16 10V4M12 17v2M20 17v2M12 23h8M2 16v6M30 16v6"/><circle cx="16" cy="3.500" r="1.500"/></g>
+<text x="530" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">AI services</text>
+<g transform="translate(659 389) scale(1)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="10"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>
+<text x="702" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM</text>
+<g transform="translate(487 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20M2 16h26M2 24h20M19 4l5 4-5 4M25 12l5 4-5 4M19 20l5 4-5 4"/></g>
+<text x="530" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Kafka, logs</text>
+<g transform="translate(659 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="12" ry="4.500"/><path d="M4 7v18c0 2.500 5.400 4.500 12 4.500S28 27.500 28 25V7M4 16c0 2.500 5.400 4.500 12 4.500S28 18.500 28 16"/></g>
+<text x="702" y="475" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Customers</text>
+<text x="702" y="493" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">own database</text>
+<text x="906" y="257" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start"></text>
+<g transform="translate(906 246) scale(1)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30C9 21 6 17 6 12a10 10 0 0 1 20 0c0 5-3 9-10 18z"/><circle cx="16" cy="12" r="4"/></g>
+<text x="948" y="260" font-size="18" font-weight="bold" fill="#1D2733" text-anchor="start">Sydney</text>
+<text x="948" y="280" font-size="12.5" font-weight="normal" fill="#53606F" text-anchor="start">Australia and New Zealand</text>
+<g transform="translate(917 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h5l4 15h13l4-11H8.500"/><circle cx="13" cy="26" r="2.500"/><circle cx="23" cy="26" r="2.500"/></g>
+<text x="960" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Website</text>
+<g transform="translate(1089 315) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M14 26h4"/></g>
+<text x="1132" y="336" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Mobile API</text>
+<g transform="translate(917 389) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="22" height="17" rx="4"/><path d="M16 10V4M12 17v2M20 17v2M12 23h8M2 16v6M30 16v6"/><circle cx="16" cy="3.500" r="1.500"/></g>
+<text x="960" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">AI services</text>
+<g transform="translate(1089 389) scale(1)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="10"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>
+<text x="1132" y="410" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM</text>
+<g transform="translate(917 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20M2 16h26M2 24h20M19 4l5 4-5 4M25 12l5 4-5 4M19 20l5 4-5 4"/></g>
+<text x="960" y="484" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Kafka, logs</text>
+<g transform="translate(1089 463) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="12" ry="4.500"/><path d="M4 7v18c0 2.500 5.400 4.500 12 4.500S28 27.500 28 25V7M4 16c0 2.500 5.400 4.500 12 4.500S28 18.500 28 16"/></g>
+<text x="1132" y="475" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Customers</text>
+<text x="1132" y="493" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">own database</text>
+<text x="750" y="546" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">private questions about single customers</text>
+<text x="46" y="621" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start">Common for all locations, without names or addresses of customers</text>
+<g transform="translate(63 660) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 30C9 21 6 17 6 12a10 10 0 0 1 20 0c0 5-3 9-10 18z"/><circle cx="16" cy="12" r="4"/></g>
+<text x="106" y="672" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Customer directory</text>
+<text x="106" y="690" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">number and home location, a copy everywhere</text>
+<g transform="translate(463 660) scale(1)" fill="none" stroke="#8792A2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="24" height="26" rx="3"/><path d="M9 10h14M9 16h14M9 22h9"/></g>
+<text x="506" y="672" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Catalog</text>
+<text x="506" y="690" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">products only, maintained in Ireland</text>
+<g transform="translate(863 660) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v26h26M8 22l6-8 5 4 8-11"/></g>
+<text x="906" y="672" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Reporting database</text>
+<text x="906" y="690" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">in Ireland, only totals, for the central office</text>
+<g transform="translate(63 758) scale(1)" fill="none" stroke="#8792A2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2 29 9v14l-13 7L3 23V9zM3 9l13 7 13-7M16 16v14"/></g>
+<text x="106" y="770" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Container images, public DNS</text>
+<text x="106" y="788" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">the same tested versions everywhere</text>
+<g transform="translate(663 758) scale(1)" fill="none" stroke="#8792A2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="14" width="22" height="15" rx="3"/><path d="M10 14V9a6 6 0 0 1 12 0v5M16 20v4"/></g>
+<text x="706" y="770" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Backups and security records</text>
+<text x="706" y="788" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">in separate, locked accounts</text>
 </svg>

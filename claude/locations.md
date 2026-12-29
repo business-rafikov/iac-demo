@@ -38,16 +38,16 @@ As soon as real account numbers are entered, the command refuses until you add `
 | Law | Personal data of all countries is stored in one area. **Have this checked before the start** |
 | Size | One cell carries all visitors. Check `max` of the services, `database_max_connections` and the token limits before a sales peak: [autoscaling.md](autoscaling.md) |
 | Banks | Names that only `production-us` or `production-au` may call under `only` in `config/domains.tfvars` are needed in the open cell too |
-| Catalog and all other countries | Belong to the open cell if `eu` is closed |
+| Catalog, reports and all other countries | Belong to the open cell if `eu` is closed |
 
 **Costs**, roughly, for all environments per month, if one cell has the traffic of three:
 
 | | Three locations | One location |
 |---|---:|---:|
-| Quiet start | $15,600 | $6,800 |
-| Busy month | $22,200 | $12,500 |
+| Quiet start | $15,900 | $7,000 |
+| Busy month | $22,600 | $12,700 |
 
-The one cell then costs up to about $10,600 in a busy month and exceeds its limit of 5,000 units: adapt `config/budgets.tfvars`. These numbers are estimated by hand from [costs-calculated.md](costs-calculated.md). `make costs` calculates only the open locations, but with the traffic of one cell each.
+The one cell then costs up to about $10,800 in a busy month and exceeds its limit of 5,000 units: adapt `config/budgets.tfvars`. These numbers are estimated by hand from [costs-calculated.md](costs-calculated.md). `make costs` calculates only the open locations, but with the traffic of one cell each.
 
 **Not in the one location**, even then:
 
@@ -73,9 +73,14 @@ In Ireland the developers in Bengaluru notice longer response times, and the ser
 
 ### What happens to customers
 
-Each location has databases of its own, and nothing copies customers between them. If only the countries were switched, a customer from the US would arrive at `us.<domain>`, where the account does not exist: the login fails and earlier orders are missing. Nothing is deleted. The data is still in Ireland, and `eu.<domain>` still opens the old account. But a customer who registers again has two accounts.
+Each location has databases of its own, and nothing copies customers between them. If only the countries were switched and the CRM did not use the [customer directory](common-data.md#customer-directory), a customer from the US would arrive at `us.<domain>`, where the account does not exist: the login fails and earlier orders are missing. Nothing is deleted. The data is still in Ireland, and `eu.<domain>` still opens the old account. But a customer who registers again has two accounts.
 
-Customers therefore move **first**, country by country, and only then does the country switch.
+There are two ways to avoid this:
+
+| Way | How | When |
+|---|---|---|
+| **By country** | All customers of a country move first, then the country switches. The steps are below | Always possible |
+| **One by one** | The country switches first. New customers register in the new location. The directory sends each old customer to Ireland until the account has been moved; then only the directory entry changes | Only when the CRM uses the directory and the [private connection](common-data.md) is on. No pause for a whole country; old customers have longer response times until they move |
 
 ### Prepare from the first day
 
@@ -113,7 +118,8 @@ Example: Canada first, then the US. Try everything in `testing` with invented cu
    The US still goes to Ireland. The app notices the change within an hour, a browser within 5 minutes.
 7. **Redirect** old addresses: the application in Ireland sends customers from Canada with bookmarks at `eu.<domain>` to `us.<domain>`. Webhooks for old payments still arrive in Ireland and have to be passed on.
 8. **Watch** logins, orders and payments for some days. Customers log in once again, because sessions are not copied. Carts are lost unless the application copies them.
-9. **Delete** the old copy in Ireland after the legal time for keeping invoices. Until then only a few people can read it. Locked backups end by themselves after their time.
+9. **Change the directory:** the entries of the moved customers get the new location, if the directory is used.
+10. **Delete** the old copy in Ireland after the legal time for keeping invoices. Until then only a few people can read it. Locked backups end by themselves after their time.
 
 Then the same for the US, without a list of countries, which opens the whole location:
 
@@ -125,8 +131,8 @@ scripts/locations.py open us --confirmed
 
 ### From three locations to one
 
-The same in the opposite direction: copy the customers of each country to the remaining location, compare, pause, switch with `single <cell> --confirmed`, watch. The closed cell stays reachable at its own address and costs the same until it is removed.
+The same in the opposite direction: copy the customers of each country to the remaining location, compare, pause, switch with `single <cell> --confirmed`, watch. Remove the private address of the closed cell: [common-data.md](common-data.md#switching-it-on). The closed cell stays reachable at its own address and costs the same until it is removed.
 
 ## How it works
 
-`config/locations.tfvars` contains the open cells and the countries that still wait for their move. The table of countries in `config/environments/shared/shared.tfvars` stays the same. The router in the stack `shared` combines both. Terraform refuses a closed cell for a country, and `scripts/test_locations.py` tests the command in both directions.
+`config/locations.tfvars` contains the open cells and the countries that still wait for their move. The table of countries in `config/cells.tfvars` stays the same. The router in the stack `shared` combines both. Terraform refuses a closed cell for a country, and `scripts/test_locations.py` tests the command in both directions.

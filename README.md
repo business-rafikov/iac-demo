@@ -28,7 +28,7 @@ The system runs in three independent regions close to customers: Ireland, Virgin
 
 ### How the components work together
 
-![Customers, payment gateways and banks reach the website, the mobile API and the CRM through a firewall and cache; staff use a VPN; the CRM works with databases, the AI agent and the evaluation service](claude/images/components.svg)
+![Customers, payment gateways and banks reach the website, the mobile API and the CRM through a firewall and cache; staff use a VPN; the CRM works with databases, the AI agent, the evaluation service and the other locations](claude/images/components.svg)
 
 All components also report what they do:
 
@@ -36,7 +36,11 @@ All components also report what they do:
 
 Every location contains all components and its own data:
 
-![A country router sends visitors to Ireland, Virginia or Sydney; only the catalog, container images, DNS and backups are common](claude/images/locations.svg)
+![A country router sends visitors to Ireland, Virginia or Sydney; the CRMs can ask each other; the customer directory, catalog, reports, container images, DNS and backups are common](claude/images/locations.svg)
+
+A customer who opens the shop in another location is found through the customer directory. The data stays at home:
+
+![The CRM in Virginia looks in its own database, then in the customer directory, then asks the CRM in Ireland over a private connection](claude/images/customer-request.svg)
 
 ### This repository
 
@@ -52,6 +56,7 @@ The rest of this page has two parts: [for business users](#for-business-users) a
 
 - **Fast for customers in every market.** The system runs in three places: Ireland for Europe and the UK, Virginia for the US and Canada, Sydney for Australia and New Zealand. Images and videos are delivered from locations close to each customer.
 - **A problem in one market does not stop the others.** Each of the three places works on its own.
+- **One view of all markets.** The central office can see sales of all locations on one dashboard. It contains totals only, no customer data. The CRM has to be extended for this.
 - **Gradual launches.** A new feature can be switched on for one country or a share of customers first, and switched off again without a new release.
 - **Grows with sales.** Capacity is added automatically when more customers arrive, up to a set limit.
 - **Protected.** Customers reach only the website, the mobile app service and media. Staff work through a protected connection (VPN). Card numbers are entered directly at the payment provider and never reach our servers; the payment form on the website has to support this.
@@ -63,9 +68,9 @@ Estimated cloud costs per month in US dollars, without tax:
 
 | | Quiet start | Busy month |
 |---|---:|---:|
-| Each of the three markets | $4,300–4,800 | $6,400–7,200 |
+| Each of the three markets | $4,300–4,900 | $6,500–7,200 |
 | Development and testing together | about $1,900 | about $1,900 |
-| **All environments** | **about $15,600** | **about $22,200** |
+| **All environments** | **about $15,900** | **about $22,600** |
 
 "Quiet start" assumes 100,000 visits per market and month, "busy" 1,000,000. The visits are assumptions and some prices are estimates. Shared accounts (backups, records, security) add about $50–300; support contracts, payment fees, the on-call service (paid per person) and staff are not included. Most of the cost is fixed, so starting with one market is the largest saving. Cost alarms warn in several steps; sales are never stopped because of costs. Details and ways to save: [claude/costs.md](claude/costs.md).
 
@@ -81,6 +86,7 @@ Estimated cloud costs per month in US dollars, without tax:
 - Monthly cost limits, and who receives cost and sales alarms
 - Which payment providers and banks are connected
 - Whether support in the Philippines and Brazil may see personal data of customers (legal check)
+- Whether data of a customer may be shown in another location, for example of an EU customer in the US (legal check)
 - Expected visits, sales campaigns and helpdesk questions, so that size and costs can be calculated
 
 All decisions so far, with reasons: [claude/decisions.md](claude/decisions.md).
@@ -107,6 +113,7 @@ Details: [claude/architecture.md](claude/architecture.md).
 |---|---|
 | [claude/architecture.md](claude/architecture.md) | Cells, services, scheduler, paths of data, availability |
 | [claude/locations.md](claude/locations.md) | One or three locations with one command, moving customers between them |
+| [claude/common-data.md](claude/common-data.md) | Common reports, customer directory, private connection between locations, tasks of the CRM |
 | [claude/decisions.md](claude/decisions.md) | Decisions with reasons, open points |
 | [claude/network-and-vpn.md](claude/network-and-vpn.md) | Public entries, DNS, IP addresses, firewalls, VPN |
 | [claude/access-control.md](claude/access-control.md) | Who may reach what, for every component; emergency access |
@@ -212,7 +219,7 @@ Then run **Platform images** and enter the printed versions for `development` wi
    scripts/run-task.sh development db-bootstrap-crm
    ```
 
-   Repeat with `db-bootstrap-wordpress` and `db-bootstrap-evaluation`.
+   Repeat with `db-bootstrap-wordpress` and `db-bootstrap-evaluation`, and with `db-bootstrap-reports` in development, testing and the production cell `reports_cell` of `config/cells.tfvars`.
 7. Set `database_users_created = true` in `cell.tfvars`, **Plan**, **Apply**. This switches on the change of passwords.
 8. Confirm the e-mails for alarms. Set up Telegram and, for production, the on-call service, then test them: [claude/monitoring.md](claude/monitoring.md#channels).
 9. Not in development: from the VPN run `scripts/grafana.sh <account> apply` and enter the password of the ClickHouse user `grafana` once in the data source.
@@ -226,6 +233,7 @@ Repeat step 6 for `testing`, then `production-au` as the smallest market, `produ
 - [ ] Load test with the expected sales; costs compared with [claude/costs.md](claude/costs.md)
 - [ ] Chaos experiments passed in testing, then in this account, and the account removed from `config/chaos.tfvars` again: [claude/chaos-engineering.md](claude/chaos-engineering.md)
 - [ ] Retention of backups checked **within 3 days**, then the lock is final
+- [ ] With several locations: private connection switched on after the legal check: [claude/common-data.md](claude/common-data.md#switching-it-on)
 - [ ] Every alarm reaches a person
 
 After the first full month of costs, switch on the cost alarms that follow real spending: [claude/costs.md](claude/costs.md#flexible-alarms).

@@ -23,6 +23,11 @@ output "s3_prefix_list_id" {
   value       = aws_vpc_endpoint.s3.prefix_list_id
 }
 
+output "dynamodb_prefix_list_id" {
+  description = "Addresses of DynamoDB for security group rules."
+  value       = aws_vpc_endpoint.dynamodb.prefix_list_id
+}
+
 output "nat_public_ips" {
   description = "Fixed outgoing addresses, given to banks and payment gateways for their allow lists."
   value       = [for eip in aws_eip.nat : eip.public_ip]

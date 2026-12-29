@@ -213,6 +213,17 @@ resource "aws_vpc_security_group_egress_rule" "operations_s3" {
   to_port           = 443
 }
 
+# Outside production some services of AWS have no private endpoint and are called through NAT.
+resource "aws_vpc_security_group_egress_rule" "operations_aws" {
+  count             = var.network.all_private_endpoints ? 0 : 1
+  security_group_id = aws_security_group.operations.id
+  description       = "AWS without a private endpoint; names are recorded by the DNS firewall"
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+}
+
 resource "aws_cloudwatch_log_group" "tasks" {
   name              = "/${local.prefix}/tasks"
   retention_in_days = 400
@@ -303,7 +314,9 @@ resource "aws_iam_role_policy" "toolbox" {
 
 locals {
   migrations = {
-    crm        = { user = "crm_migrate", command = ["/app/start", "migrate"] }
+    crm = { user = "crm_migrate", command = ["/app/start", "migrate"] }
+    # The tables of reports belong to the CRM as well.
+    reports    = { user = "reports_migrate", command = ["/app/start", "migrate", "reports"], image = "crm" }
     wordpress  = { user = "wordpress_migrate", command = ["/app/start", "migrate"] }
     evaluation = { user = "evaluation_migrate", command = ["/app/start", "migrate"] }
   }
@@ -312,13 +325,13 @@ locals {
   tasks = merge(
     {
       for name, migration in local.migrations : "migrate-${name}" => {
-        image    = "${local.registry}/${name}@${local.migration_digests[name]}"
+        image    = "${local.registry}/${try(migration.image, name)}@${local.migration_digests[try(migration.image, name)]}"
         command  = migration.command
         secrets  = { DATABASE_CREDENTIALS = local.db_secret[migration.user] }
         env      = { APP_ENVIRONMENT = var.environment, APP_CELL = var.cell }
         role     = null
         readonly = true
-      }
+      } if contains(keys(local.databases), name)
     },
     {
       for name, database in local.databases : "db-bootstrap-${name}" => {

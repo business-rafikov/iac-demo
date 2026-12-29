@@ -43,6 +43,8 @@ data "aws_availability_zones" "this" {
     name   = "opt-in-status"
     values = ["opt-in-not-required"]
   }
+  # This data center in Virginia cannot take part in private connections between regions.
+  exclude_zone_ids = ["use1-az3"]
 }
 
 data "aws_region" "current" {}
@@ -162,6 +164,14 @@ resource "aws_vpc_endpoint" "s3" {
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(aws_route_table.private[*].id, [aws_route_table.isolated.id])
   tags              = { Name = "${var.name}-s3" }
+}
+
+resource "aws_vpc_endpoint" "dynamodb" {
+  vpc_id            = aws_vpc.this.id
+  service_name      = "com.amazonaws.${data.aws_region.current.region}.dynamodb"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = aws_route_table.private[*].id
+  tags              = { Name = "${var.name}-dynamodb" }
 }
 
 resource "aws_security_group" "endpoints" {

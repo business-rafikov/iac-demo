@@ -139,6 +139,16 @@ variable "internet_egress" {
   type        = bool
   default     = false
 }
+variable "dynamodb_prefix_list_id" {
+  description = "Addresses of DynamoDB if the service uses it, otherwise null."
+  type        = string
+  default     = null
+}
+variable "uses_dynamodb" {
+  description = "Open the firewall to DynamoDB."
+  type        = bool
+  default     = false
+}
 variable "writable_paths" {
   description = "Temporary folders that may be written."
   type        = list(string)
@@ -159,6 +169,14 @@ variable "load_balancer" {
     hosts             = list(string)
     paths             = list(string)
     health_path       = string
+  })
+  default = null
+}
+variable "network_target" {
+  description = "Target group of a network load balancer that is created outside. Null for all other services."
+  type = object({
+    arn               = string
+    security_group_id = string
   })
   default = null
 }

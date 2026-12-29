@@ -36,12 +36,16 @@ Groups, rights and accounts are described in `stacks/organization/people.tf`. Wh
 | Website, mobile API | Customers | – | Customer account |
 | WordPress administration | Operations, developers | – | VPN + WordPress login |
 | CRM | L2 support, team | – | VPN + CRM login with roles of the CRM |
+| CRM for other locations | – | CRM of the other open locations, read only | AWS account + signed request |
+| Customer directory | – | CRM: one entry at a time, only its location and time | AWS role of the location |
 | CRM API | – | WordPress, mobile API, RAG | Firewall group + token of the application |
 | Webhooks | – | Gateways, banks | Signature, checked by the application |
 | Scheduler, jobs, worker, evaluation | – | Nobody can call them | – |
 | MariaDB CRM | Emergency | CRM: read and write. RAG: read CRM, write own index | Own user and password each, TLS |
 | MariaDB WordPress | Emergency | WordPress | Own user, TLS |
 | MariaDB evaluation | Emergency | Evaluation: read and write. CRM module: read, add, change | Own user, TLS |
+| MariaDB reports (one cell) | Emergency; central office through the CRM | CRM jobs: read and write. CRM: read | Own user, TLS |
+| Exchange of reports | – | Each location adds only its own files; the location of the reporting database reads | AWS role |
 | Valkey | Emergency | WordPress, CRM | Password, TLS |
 | Kafka | Data science reads | Each service writes and reads only its topics | AWS role, TLS |
 | ClickHouse | Data science and Grafana read | Logging service adds and reads | Own password, TLS |
@@ -56,6 +60,8 @@ Groups, rights and accounts are described in `stacks/organization/people.tf`. Wh
 | Records of actions | Operations see that they exist | CloudTrail, Config | Nobody can change or delete them |
 | Public DNS | – | Pipeline of a cell: only names of this cell | AWS role |
 
+The **central office** needs the VPN of the cell with the reporting database and a role in the CRM that shows only reports. Create a group for it when it is decided who belongs to it: name and number in `config/common.tfvars` and `stacks/organization/people.tf`, tier `access` under `vpn.group_tiers`. Until then only the groups above reach the CRM.
+
 Developers and operations do **not** read customer data in production by default. Exact rules of programs: `stacks/cell/rights.tf` (AWS, Kafka) and `stacks/cell/data.tf` (databases).
 
 ### Users of databases
@@ -63,7 +69,9 @@ Developers and operations do **not** read customer data in production by default
 | User | Rights |
 |---|---|
 | `crm_app`, `wordpress_app`, `evaluation_app` | Read and change rows; cannot change tables |
-| `crm_migrate`, `wordpress_migrate`, `evaluation_migrate` | Change tables; used only by the migration task |
+| `crm_locations` | Read the CRM, for answers to other locations |
+| `reports_load`, `reports_ui` | Read and change totals; only read them |
+| `crm_migrate`, `wordpress_migrate`, `evaluation_migrate`, `reports_migrate` | Change tables; used only by the migration task |
 | `rag_reader` | Read the CRM; uses the replica where there is one |
 | `rag_index` | Own schema with the search index |
 | `evaluation_ui` | Read, add and change evaluation results from the CRM |
@@ -91,6 +99,7 @@ AWS checks the numbers of owner and repository, the branch or environment, and t
 | Database users | Secrets Manager | Terraform creates a random value that is not kept in its state | Every 30 days, except `rag_reader` where it uses a replica |
 | Main users of databases | Secrets Manager | RDS | By RDS |
 | Valkey, ClickHouse | Secrets Manager | Terraform, not in the state | By hand: raise `password_version` |
+| Keys between locations | Secrets Manager `<project>-<cell>/external/locations`, the same in all open locations | A person | Signatures when somebody who knows them leaves; the hash key only with new entries in the directory |
 | Payment gateways, banks, application keys | Secrets Manager `<project>-<cell>/external/*` | A person, after the first deployment | By rule of the partner |
 | Token of the Telegram bot, key of the on-call service | Secrets Manager `<project>-<cell>/alarms/*` and `<project>-security/alarms/*` | A person, after the first deployment | When somebody who knows it leaves |
 | ClickHouse password in Grafana | Grafana | A person, once | With the ClickHouse password |

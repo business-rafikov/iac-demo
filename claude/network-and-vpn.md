@@ -28,6 +28,7 @@ flowchart LR
   edge & access --> app[Tier app: containers]
   app --> data[Tier data: MariaDB, Valkey]
   app --> analytics[Tier analytics: Kafka, ClickHouse]
+  app -- one service only --> other((CRM of other locations))
   app --> nat[NAT gateways with fixed addresses] --> foreign((Gateways, banks, push))
 ```
 
@@ -43,7 +44,7 @@ No server or load balancer has a public address. CloudFront connects to the priv
 | `development` | `10.40.0.0/16` | `10.140.0.0/20` |
 | `testing` | `10.50.0.0/16` | `10.150.0.0/20` |
 
-They are entered in `config/networks.tfvars`; overlapping ranges are refused. The networks are not connected to each other, but the addresses do not overlap, so this stays possible. Each tier is a /19 with a /21 for each of three data centers:
+They are entered in `config/networks.tfvars`; overlapping ranges are refused. The networks are not connected to each other. Locations reach one single service of each other through [private connections](#between-locations). Each tier is a /19 with a /21 for each of three data centers:
 
 | Tier | Example in `eu` | Contents | To the internet |
 |---|---|---|---|
@@ -65,9 +66,10 @@ They are entered in `config/networks.tfvars`; overlapping ranges are refused. Th
 |---|---|---|
 | `<domain>` | Account `shared`, public, DNSSEC | Names of all cells. Each cell can change only its own names |
 | `internal.<cell>.<domain>` | Each cell, private | `crm`, `wordpress`, ClickHouse. Visible only inside the network and on the VPN |
+| `customers.<cell>.<domain>` | Private, in the other open locations | Private address of the CRM of this cell |
 | `<cell>.<domain>` in development and testing | Private | Leads VPN users directly to the site |
 
-Only Amazon may issue certificates for the domain (CAA). Until a mail service is chosen, records state that the domain sends no e-mail; set `sends_mail = true` in `shared.tfvars` and add the records of the service at that time.
+Only Amazon may issue certificates for the domain (CAA). Until a mail service is chosen, records state that the domain sends no e-mail; set `sends_mail = true` in `config/environments/shared/shared.tfvars` and add the records of the service at that time.
 
 **Outgoing names.** Security groups cannot filter by name, so the resolver does it: containers can resolve only AWS and the names in `config/domains.tfvars`. Production blocks other names, development and testing only record them. Before the first production release, collect the recorded names, and **add your payment gateways and banks**, otherwise their calls fail. This stops ordinary programs and mistakes; a program that connects to a bare address is limited only to port 443 and is noticed through the traffic alarm.
 
@@ -102,6 +104,8 @@ There are four layers.
 | Load balancer `edge` | CloudFront | 443 |
 | Load balancer `access` | VPN | 443 |
 | Containers | Own load balancer, named callers | 8080 |
+| Load balancer for other locations | Accounts of the other open locations through PrivateLink; nobody inside | 443 |
+| Addresses of other locations | `crm-api`, `crm-web`, `crm-worker` | 443 |
 | Telemetry collector | All services | 4318 |
 | MariaDB | Services of this database, operations tasks, password rotation | 3306 |
 | Valkey | WordPress, CRM, operations tasks | 6379 |
@@ -115,6 +119,14 @@ There are four layers.
 The functions that forward alarms to Telegram and the on-call service run outside these networks. They only call out, cannot be called from the internet and reach no server.
 
 All connections and DNS questions are recorded for 90 days in production.
+
+## Between locations
+
+Production cells that are open can ask each other about customers: [common-data.md](common-data.md#private-connection). This is not a connection of networks. Each cell offers one service through AWS PrivateLink, and the other cells get a private address for it in their tier `endpoints`. Traffic stays in the network of AWS, works only from the asking to the answering side, and nothing of it is reachable from the internet. Without an entry in `customer_api_addresses` there is no connection.
+
+The customer directory is reached through a private endpoint of AWS in each cell.
+
+Development and testing have fewer private endpoints. There, services call AWS through the NAT gateway, and port 443 is open for this.
 
 ## VPN
 

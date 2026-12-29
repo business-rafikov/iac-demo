@@ -54,6 +54,21 @@ variable "catalog_owner" {
   description = "Cell whose CRM maintains the catalog, if it is open; otherwise the first open one."
   type        = string
 }
+variable "reports_cell" {
+  description = "Cell with the reporting database, if it is open; otherwise the first open one."
+  type        = string
+}
+# Used only by the stack cell; declared because both read the same file.
+# tflint-ignore: terraform_unused_declarations
+variable "customer_api_addresses" {
+  description = "Private addresses between the locations: config/cells.tfvars."
+  type        = map(string)
+  default     = {}
+}
+variable "directory_limits" {
+  description = "Upper limit of requests to the customer directory in each region."
+  type        = object({ reads_per_second = number, writes_per_second = number })
+}
 variable "sends_mail" {
   description = "True after a mail service is set up with its own SPF, DKIM and DMARC entries."
   type        = bool

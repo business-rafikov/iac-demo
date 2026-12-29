@@ -8,6 +8,7 @@ locals {
   }
   default_cell  = contains(var.locations.open, var.default_cell) ? var.default_cell : var.locations.open[0]
   catalog_owner = contains(var.locations.open, var.catalog_owner) ? var.catalog_owner : var.locations.open[0]
+  reports_cell  = contains(var.locations.open, var.reports_cell) ? var.reports_cell : var.locations.open[0]
   # The same rules as served() in scripts/locations.py. Closed cells keep their names in DNS and
   # their copies of images: they stay reachable directly until they are removed.
   countries = merge([for cell, config in var.cells : {

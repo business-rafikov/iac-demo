@@ -94,6 +94,12 @@ data "aws_iam_policy_document" "regions" {
       variable = "aws:RequestedRegion"
       values   = var.common.regions[each.key]
     }
+    # Exchange of catalog and reports: these buckets are in the main region of the shared account.
+    condition {
+      test     = "StringNotEquals"
+      variable = "aws:ResourceAccount"
+      values   = [aws_organizations_account.this["shared"].id]
+    }
   }
 }
 

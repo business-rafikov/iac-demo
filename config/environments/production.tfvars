@@ -15,6 +15,7 @@ services = {
   crm-worker         = { cpu = 1024, memory = 2048, min = 2, max = 10 }
   crm-scheduler      = { cpu = 256, memory = 512, min = 1, max = 1 }
   crm-jobs           = { cpu = 1024, memory = 2048, min = 2, max = 12 }
+  crm-locations      = { cpu = 256, memory = 512, min = 2, max = 4 }
   mobile-api         = { cpu = 512, memory = 1024, min = 3, max = 20 }
   rag-agent          = { cpu = 1024, memory = 2048, min = 3, max = 12 }
   evaluation         = { cpu = 512, memory = 1024, min = 1, max = 2 }
@@ -26,6 +27,8 @@ databases = {
   crm        = { instance_class = "db.r7g.large", storage_gb = 200, max_storage_gb = 1000, multi_az = true, replica_count = 1 }
   wordpress  = { instance_class = "db.m7g.large", storage_gb = 100, max_storage_gb = 400, multi_az = true, replica_count = 0 }
   evaluation = { instance_class = "db.t4g.medium", storage_gb = 50, max_storage_gb = 200, multi_az = true, replica_count = 0 }
+  # Only in the cell reports_cell of config/cells.tfvars.
+  reports = { instance_class = "db.t4g.medium", storage_gb = 50, max_storage_gb = 200, multi_az = true, replica_count = 0 }
 }
 
 cache = { node_type = "cache.m7g.large", nodes = 2 }

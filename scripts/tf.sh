@@ -27,14 +27,14 @@ files=("$config/common.tfvars" "$config/contacts.tfvars" "$environments/$account
 case "$stack" in
   account) files+=("$config/money.tfvars" "$config/budgets.tfvars") ;;
   organization) files+=("$config/chaos.tfvars" "$environments/$account/organization.tfvars") ;;
-  shared) files+=("$config/repositories.tfvars" "$config/locations.tfvars" "$environments/$account/shared.tfvars") ;;
+  shared) files+=("$config/repositories.tfvars" "$config/cells.tfvars" "$config/locations.tfvars" "$environments/$account/shared.tfvars") ;;
   cell)
     if [[ "$environment" == production ]]; then
       files+=("$environments/production.tfvars")
     else
       files+=("$environments/nonproduction.tfvars")
     fi
-    files+=("$config/domains.tfvars" "$config/ai-models.tfvars" "$config/networks.tfvars" "$config/feature-flags.tfvars"
+    files+=("$config/cells.tfvars" "$config/locations.tfvars" "$config/domains.tfvars" "$config/ai-models.tfvars" "$config/networks.tfvars" "$config/feature-flags.tfvars"
       "$environments/$account/cell.tfvars" "$environments/$account/releases.tfvars.json")
     ;;
   *) files+=("$environments/$account/$stack.tfvars") ;;

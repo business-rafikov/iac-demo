@@ -5,7 +5,7 @@
 | 1 | Three production cells: Ireland, Virginia, Sydney | Close to customers; a fault stays in one cell; personal data stays in its area | Almost three times the fixed costs |
 | 2 | One AWS account per production cell, plus accounts for security, records, backups, shared parts | A mistake or stolen login reaches one part only | More setup once |
 | 3 | Containers on ECS Fargate | No servers to maintain; simpler than Kubernetes for this number of services | Fargate runs the containers with its own runtime, see 12 |
-| 4 | MariaDB on RDS, three separate servers per cell | Same database as today; change-over and backups by AWS; evaluation is separate as required | AWS commits to 99.95 % |
+| 4 | MariaDB on RDS, three separate servers per cell, and one for common reports in one cell | Same database as today; change-over and backups by AWS; evaluation is separate as required | AWS commits to 99.95 % |
 | 5 | Kafka as Amazon MSK | Operated by AWS; login through roles | One of the larger fixed costs |
 | 6 | ClickHouse on own servers | No AWS service; data stays in the region | We maintain two servers and three small coordinators |
 | 7 | Card data only in fields of the payment gateway | Our servers never see card numbers; far smaller PCI DSS scope | The existing WordPress integration must support it |
@@ -31,6 +31,8 @@
 | 27 | Versions are entered by the workflow **Release**, but **Plan** and **Apply** stay separate | No copying by hand between environments, none is skipped, a person still decides about production | Three starts per environment; the order is checked in the files, not on the servers |
 | 28 | Chaos experiments with own scripts; permitted only in listed environments | Recovery, alarms and runbooks are checked before customers depend on them | An additional right in AWS for operations; production accounts must be removed from the list before the launch |
 | 29 | One command switches between one and three locations; countries can follow one by one | Cheap start possible; customers of a country move before its visitors | Copying customers is a task of the applications: [locations.md](locations.md#from-one-location-to-three) |
+| 30 | Common for all locations: totals in one reporting database, and a directory with the home location of each customer. CRMs ask each other over private connections; customer data is not copied | The central office sees one dashboard, travelling customers are found, customers can move one by one | About $350 per month for all environments; the CRM has to be extended: [common-data.md](common-data.md) |
+| 31 | The reporting database is a separate server in the Irish cell, not in the account `shared` | Jobs, dashboard and VPN that use it are there; `shared` would need a network and a VPN of its own | If Ireland fails, reports fail too |
 
 ## Open points for the owner
 
@@ -39,4 +41,5 @@
 - Legal check of transfers of personal data to support in the Philippines and Brazil and to developers.
 - Real duration of scheduled jobs, number of visits, number of helpdesk questions.
 - Which CRM tables RAG needs.
-- Common reports of all locations for the central office. Each location has its own CRM database, and no common one exists yet. Suggestion: every location sends totals without personal data to one reporting database; the CRM itself stays as it is.
+- Legal check of questions between locations: personal data of EU customers is shown in the US or Australia, even if it is not stored there.
+- Who belongs to the central office and sees common reports; currency, time zone and product numbers for comparisons.

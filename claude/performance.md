@@ -10,7 +10,7 @@ Goal: 95 % of server responses below 0.5 s. A slower service raises a warning, a
 | US, Canada | the same | Virginia |
 | Australia, New Zealand | the same | Sydney |
 
-`<domain>` answers in the nearest CloudFront location with a redirect to the cell of the country. It does not call a server. The app asks `api.<domain>` once and remembers the answer for an hour. With [one location](locations.md), servers are far from some customers and only the cache is close. A customer who travels can still open their own cell directly by its name.
+`<domain>` answers in the nearest CloudFront location with a redirect to the cell of the country. It does not call a server. The app asks `api.<domain>` once and remembers the answer for an hour. With [one location](locations.md), servers are far from some customers and only the cache is close. A customer who travels is sent to the home location after the login ([common-data.md](common-data.md)); a question to another location takes about 0.1 to 0.3 s.
 
 The connection of the visitor ends at CloudFront with HTTP/3. From there the request runs over the network of AWS, with connections that are already open.
 

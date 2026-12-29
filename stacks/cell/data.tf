@@ -2,17 +2,19 @@
 locals {
   service_names      = concat(local.wordpress_services, local.crm_services, ["mobile-api", "rag-agent", "evaluation", "logging", "otel-collector"])
   wordpress_services = ["wordpress-web", "wordpress-admin", "wordpress-webhooks"]
-  crm_services       = ["crm-web", "crm-api", "crm-webhooks", "crm-worker", "crm-scheduler", "crm-jobs"]
+  crm_services       = ["crm-web", "crm-api", "crm-webhooks", "crm-worker", "crm-scheduler", "crm-jobs", "crm-locations"]
   app_rights         = "SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, EXECUTE"
   migration_rights   = "SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, CREATE VIEW, SHOW VIEW, CREATE ROUTINE, ALTER ROUTINE, EXECUTE, LOCK TABLES"
 
   # Who may connect to which database, and with which user and rights.
-  databases = {
+  databases = merge({
     crm = {
       clients = concat(local.crm_services, ["rag-agent"])
       users = {
         crm_app     = { schema = "crm", grants = ["${local.app_rights} ON `crm`.*"] }
         crm_migrate = { schema = "crm", grants = ["${local.migration_rights} ON `crm`.*"] }
+        # Answers to other locations: read only.
+        crm_locations = { schema = "crm", grants = ["SELECT ON `crm`.*"] }
         # RAG reads CRM data from the replica ...
         rag_reader = { schema = "crm", grants = ["SELECT ON `crm`.*"], use_replica = true }
         # ... and keeps its search index (MariaDB Vector) in a schema of its own.
@@ -35,7 +37,17 @@ locals {
         evaluation_ui      = { schema = "evaluation", grants = ["SELECT, INSERT, UPDATE ON `evaluation`.*"] }
       }
     }
-  }
+    }, local.has_reports ? {
+    # Totals of all locations for the central office, on a server of its own.
+    reports = {
+      clients = ["crm-web", "crm-jobs"]
+      users = {
+        reports_load    = { schema = "reports", grants = ["SELECT, INSERT, UPDATE, DELETE ON `reports`.*"] }
+        reports_migrate = { schema = "reports", grants = ["${local.migration_rights} ON `reports`.*"] }
+        reports_ui      = { schema = "reports", grants = ["SELECT ON `reports`.*"] }
+      }
+    }
+  } : {})
 }
 
 module "database" {
@@ -237,6 +249,35 @@ data "aws_iam_policy_document" "access_logs" {
       identifiers = ["logdelivery.elasticloadbalancing.amazonaws.com"]
     }
   }
+  # The network load balancer for other locations writes through another service of AWS.
+  statement {
+    sid       = "NetworkLoadBalancerLogs"
+    actions   = ["s3:PutObject"]
+    resources = ["arn:aws:s3:::${local.prefix}-access-logs-${local.account_id}/customer-api/*"]
+    principals {
+      type        = "Service"
+      identifiers = ["delivery.logs.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+  statement {
+    sid       = "NetworkLoadBalancerCheck"
+    actions   = ["s3:GetBucketAcl"]
+    resources = ["arn:aws:s3:::${local.prefix}-access-logs-${local.account_id}"]
+    principals {
+      type        = "Service"
+      identifiers = ["delivery.logs.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
 }
 
 # Load balancer logs contain addresses of customers and stay in the region of the cell.
@@ -256,6 +297,7 @@ resource "aws_secretsmanager_secret" "external" {
     crm-app          = "Application key of the CRM"
     wordpress-salts  = "Keys and salts of WordPress"
     mobile-api       = "Signing keys of the mobile API and push services"
+    locations        = "The same in all locations: key for hashes of e-mail addresses in the customer directory, keys that sign requests between locations"
   }
   name        = "${local.prefix}/external/${each.key}"
   description = each.value

@@ -115,7 +115,9 @@ def estimate(cell, kind, prices):
         vcpu * p("AmazonECS", "Fargate-ARM-vCPU-Hours:perCPU") + memory * p("AmazonECS", "Fargate-ARM-GB-Hours"))
 
     total = storage = backup = 0
-    for database in values["databases"].values():
+    for name, database in values["databases"].items():
+        if name == "reports" and kind != "other" and cell != locations.reports_account():
+            continue
         usage = "Multi-AZUsage" if database["multi_az"] else "InstanceUsage"
         option = "Multi-AZ" if database["multi_az"] else "Single-AZ"
         total += hours * p("AmazonRDS", f"{usage}:{database['instance_class']}|{option}")
@@ -146,6 +148,9 @@ def estimate(cell, kind, prices):
         + use["nat_gb"] * p("AmazonEC2", "NatGateway-Bytes")
         + endpoints * network["endpoint_zones"] * HOURS * p("AmazonVPC", "VpcEndpoint-Hours")
         + 3 * HOURS * p("AWSELB", "LoadBalancerUsage"))
+    others = len(locations.open_accounts()) - 1
+    if kind != "other" and others:  # one load balancer, and two addresses for each other location
+        cost["Connection to other locations"] = HOURS * (p("AWSELB", "LoadBalancerUsage") + 2 * others * p("AmazonVPC", "VpcEndpoint-Hours"))
     cost["VPN"] = (values["vpn"]["zones"] * HOURS * p("AmazonVPC", "ClientVPN-EndpointHours")
                    + use["vpn_hours"] * p("AmazonVPC", "ClientVPN-ConnectionHours"))
 
@@ -154,7 +159,7 @@ def estimate(cell, kind, prices):
         use["delivery_gb"] * CLOUDFRONT_GB[cell] + requests * (FIXED["cloudfront_per_million"] + FIXED["waf_per_million"])
         + FIXED["waf"] + use["media_gb"] * FIXED["s3_gb"])
     cost["Certificates, keys, secrets"] = (
-        p("AWSCertificateManager", "ShortLivedCertificatePrivateCA") + 6 * 1.0 + 25 * p("AWSSecretsManager", "AWSSecretsManager-Secrets"))
+        p("AWSCertificateManager", "ShortLivedCertificatePrivateCA") + 6 * 1.0 + 30 * p("AWSSecretsManager", "AWSSecretsManager-Secrets"))
     grafana = 0
     if values.get("grafana_enabled", True):
         grafana = use["grafana_users"] * p("AmazonGrafana", "Grafana:EditorUser")
@@ -201,7 +206,7 @@ def main():
     def table(names):
         lines.extend(["| Part | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)])
         for part in results[names[0]]:
-            lines.append(f"| {part} | " + " | ".join(f"{results[name][part]:,.0f}" for name in names) + " |")
+            lines.append(f"| {part} | " + " | ".join(f"{results[name].get(part, 0):,.0f}" for name in names) + " |")
         lines.append("| **Total** | " + " | ".join(f"**{totals[name]:,.0f}**" for name in names) + " |")
         lines.append("| Limit that raises alarms | " + " | ".join(f"{limits[name]:,.0f}" for name in names) + " |")
         lines.append("")

@@ -136,6 +136,36 @@ groups:
           summary: "A single customer uses more than 50 times the average of AI tokens"
           runbook_url: claude/runbooks.md#ai
 
+  - name: locations
+    interval: 60s
+    rules:
+      - alert: OtherLocationFails
+        expr: |
+          sum by (location) (rate(location_requests_total{result="failed"}[10m]))
+            / sum by (location) (rate(location_requests_total[10m])) > 0.1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 10 % of the questions about customers of {{ $labels.location }} fail"
+          runbook_url: claude/runbooks.md#other-locations
+      # Possible misuse: the usual number of customers who visit another location is small.
+      - alert: ManyForeignCustomers
+        expr: |
+          sum by (location) (increase(location_requests_total[1h])) > 100
+            and sum by (location) (increase(location_requests_total[1h])) > 5 * sum by (location) (increase(location_requests_total[1h] offset 1w))
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Unusually many questions about customers of {{ $labels.location }}: a loop or data theft"
+          runbook_url: claude/runbooks.md#other-locations
+      - alert: ReportsLate
+        expr: time() - max by (location) (reports_last_received_timestamp_seconds) > 10800
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "No totals from {{ $labels.location }} for more than 3 hours"
+          runbook_url: claude/runbooks.md#other-locations
+
   - name: telemetry
     rules:
       - alert: TelemetryMissing

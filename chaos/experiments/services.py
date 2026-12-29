@@ -6,7 +6,7 @@ ALARMS = {  # patterns after the prefix; those of the website exist only in publ
     "mobile-api": ["api-unreachable", "api-5xx"],
 }
 SERVICES = ("wordpress-web", "wordpress-admin", "wordpress-webhooks", "crm-web", "crm-api", "crm-webhooks", "crm-worker",
-            "crm-scheduler", "crm-jobs", "mobile-api", "rag-agent", "evaluation", "logging", "otel-collector")
+            "crm-scheduler", "crm-jobs", "crm-locations", "mobile-api", "rag-agent", "evaluation", "logging", "otel-collector")
 PAUSED = {"DynamicScalingInSuspended": True, "DynamicScalingOutSuspended": True, "ScheduledScalingSuspended": True}
 
 

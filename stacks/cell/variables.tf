@@ -102,7 +102,7 @@ variable "edge" {
 }
 
 variable "databases" {
-  description = "MariaDB servers: crm, wordpress and evaluation."
+  description = "MariaDB servers: crm, wordpress, evaluation, and reports in one cell."
   type = map(object({
     instance_class = string
     storage_gb     = number
@@ -111,8 +111,8 @@ variable "databases" {
     replica_count  = number
   }))
   validation {
-    condition     = toset(keys(var.databases)) == toset(["crm", "wordpress", "evaluation"])
-    error_message = "Exactly crm, wordpress and evaluation are expected."
+    condition     = toset(keys(var.databases)) == toset(["crm", "wordpress", "evaluation", "reports"])
+    error_message = "Exactly crm, wordpress, evaluation and reports are expected."
   }
 }
 
@@ -217,6 +217,51 @@ variable "ai" {
     condition     = alltrue([for limits in values(var.ai.hourly_token_limits) : toset(keys(limits)) == toset(["a", "b"]) && alltrue([for limit in values(limits) : limit > 0])])
     error_message = "Both models need a limit of tokens greater than 0."
   }
+}
+
+variable "cells" {
+  description = "All cells: account and the countries they serve, config/cells.tfvars."
+  type        = map(object({ account = string, countries = list(string) }))
+  validation {
+    condition     = try(var.cells[var.cell].account, "") == var.account
+    error_message = "This cell is missing in config/cells.tfvars or belongs to another account."
+  }
+}
+
+variable "locations" {
+  description = "Open locations: config/locations.tfvars."
+  type        = object({ open = list(string), still_served_by = map(string) })
+}
+
+variable "reports_cell" {
+  description = "Cell with the reporting database, if it is open; otherwise the first open one."
+  type        = string
+}
+
+variable "customer_api_addresses" {
+  description = "Private addresses of the CRM in the open locations: config/cells.tfvars."
+  type        = map(string)
+  default     = {}
+  validation {
+    condition = alltrue([for cell, address in var.customer_api_addresses :
+      try(startswith(address, "com.amazonaws.vpce.${var.common.regions[var.cells[cell].account][0]}.vpce-svc-"), false)
+    ])
+    error_message = "Expected com.amazonaws.vpce.<region of this cell>.vpce-svc-<number>, the output customer_api_address."
+  }
+}
+
+# Used only by the stack shared; declared because both read the same file.
+# tflint-ignore: terraform_unused_declarations
+variable "default_cell" {
+  description = "Cell for all other countries."
+  type        = string
+  default     = null
+}
+# tflint-ignore: terraform_unused_declarations
+variable "catalog_owner" {
+  description = "Cell whose CRM maintains the catalog."
+  type        = string
+  default     = null
 }
 
 variable "feature_flags" {

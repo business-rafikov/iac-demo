@@ -13,7 +13,7 @@ on:
         description: Database
         type: choice
         required: true
-        options: [crm, wordpress, evaluation]
+        options: [crm, wordpress, evaluation, reports]
 permissions:
   contents: read
 concurrency:

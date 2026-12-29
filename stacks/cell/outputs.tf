@@ -42,3 +42,7 @@ output "alarm_senders" {
   description = "Sender names of alarm e-mails, for filters in the mail program."
   value       = module.observability.alarm_senders
 }
+output "customer_api_address" {
+  description = "Private address for other locations. Enter it in config/cells.tfvars. Null if this location is closed or not production."
+  value       = one(aws_vpc_endpoint_service.customer_api[*].service_name)
+}

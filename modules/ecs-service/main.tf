@@ -26,6 +26,16 @@ resource "aws_vpc_security_group_ingress_rule" "load_balancer" {
   to_port                      = var.port
 }
 
+resource "aws_vpc_security_group_ingress_rule" "network_target" {
+  count                        = var.network_target == null ? 0 : 1
+  security_group_id            = var.security_group_id
+  referenced_security_group_id = var.network_target.security_group_id
+  description                  = "From the network load balancer"
+  ip_protocol                  = "tcp"
+  from_port                    = var.port
+  to_port                      = var.port
+}
+
 resource "aws_vpc_security_group_egress_rule" "internal" {
   security_group_id = var.security_group_id
   description       = "Inside the network; targets decide by their own groups"
@@ -39,6 +49,16 @@ resource "aws_vpc_security_group_egress_rule" "s3" {
   security_group_id = var.security_group_id
   description       = "S3 through the private endpoint, also for image layers"
   prefix_list_id    = var.s3_prefix_list_id
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+}
+
+resource "aws_vpc_security_group_egress_rule" "dynamodb" {
+  count             = var.uses_dynamodb ? 1 : 0
+  security_group_id = var.security_group_id
+  description       = "DynamoDB through the private endpoint"
+  prefix_list_id    = var.dynamodb_prefix_list_id
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
@@ -361,7 +381,7 @@ resource "aws_ecs_service" "this" {
 
   deployment_minimum_healthy_percent = var.single_instance ? 0 : 100
   deployment_maximum_percent         = var.single_instance ? 100 : 200
-  health_check_grace_period_seconds  = var.load_balancer == null ? null : 60
+  health_check_grace_period_seconds  = var.load_balancer == null && var.network_target == null ? null : 60
 
   capacity_provider_strategy {
     capacity_provider = "FARGATE"
@@ -426,6 +446,15 @@ resource "aws_ecs_service" "this" {
           role_arn                   = aws_iam_role.infrastructure[0].arn
         }
       }
+    }
+  }
+
+  dynamic "load_balancer" {
+    for_each = var.network_target == null ? [] : [1]
+    content {
+      target_group_arn = var.network_target.arn
+      container_name   = var.name
+      container_port   = var.port
     }
   }
 
