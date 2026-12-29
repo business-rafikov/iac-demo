@@ -26,6 +26,18 @@ A cloud-based ecommerce system with several components:
 
 The system runs in three independent regions close to customers: Ireland, Virginia and Sydney. All internal UIs and servers are protected by a VPN.
 
+### How the components work together
+
+![Customers, payment gateways and banks reach the website, the mobile API and the CRM through a firewall and cache; staff use a VPN; the CRM works with databases, the AI agent and the evaluation service](claude/images/components.svg)
+
+All components also report what they do:
+
+![Components send events to Kafka, records to the logging service and measurements to monitoring; ClickHouse and Grafana show them, alarms go to people](claude/images/events.svg)
+
+Every location contains all components and its own data:
+
+![A country router sends visitors to Ireland, Virginia or Sydney; only the catalog, container images, DNS and backups are common](claude/images/locations.svg)
+
 ### This repository
 
 It contains only the configuration of the cloud infrastructure for this system, as Terraform code for AWS. The components themselves are developed in other repositories.

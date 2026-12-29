@@ -16,6 +16,8 @@ Countries are assigned in `config/environments/shared/shared.tfvars`. Moving a c
 
 ## One cell
 
+Pictures for a first overview are in the [README](../README.md#how-the-components-work-together); they are drawn by `scripts/diagrams.py` (`make diagrams`). The following charts show more details.
+
 ```mermaid
 flowchart TB
   customers[Customers: browser and mobile app]

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 770" width="1280" height="770" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">How the components work together</title><desc id="d">Customers, payment gateways and banks reach the website, the mobile API and the CRM through a firewall and cache. Staff use a VPN. The CRM is the center and works with databases, the AI agent and the evaluation service.</desc>
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#53606F"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#53606F"/></marker></defs>
+<rect width="1280" height="770" rx="18" fill="#FFFFFF"/>
+<rect x="232" y="62" width="1028" height="690" rx="16" fill="#FAFBFC" stroke="#C4CCD6" stroke-width="1.500" stroke-dasharray="6 5"/>
+<rect x="20" y="100" width="180" height="84" rx="12" fill="#FFF4E0" stroke="#E09B2D" stroke-width="2"/>
+<rect x="20" y="230" width="180" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
+<rect x="20" y="360" width="180" height="84" rx="12" fill="#FFF4E0" stroke="#E09B2D" stroke-width="2"/>
+<rect x="20" y="490" width="180" height="84" rx="12" fill="#F1F3F6" stroke="#8792A2" stroke-width="2"/>
+<rect x="20" y="620" width="180" height="84" rx="12" fill="#FFF4E0" stroke="#E09B2D" stroke-width="2"/>
+<rect x="290" y="100" width="130" height="474" rx="12" fill="#E9E5FB" stroke="#7A63D2" stroke-width="2"/>
+<rect x="290" y="620" width="130" height="84" rx="12" fill="#E9E5FB" stroke="#7A63D2" stroke-width="2"/>
+<rect x="520" y="100" width="190" height="214" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="520" y="360" width="190" height="84" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="800" y="100" width="160" height="604" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
+<rect x="1050" y="100" width="195" height="84" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="1050" y="230" width="195" height="84" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="1050" y="360" width="195" height="84" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<rect x="1050" y="490" width="195" height="84" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<rect x="1050" y="620" width="195" height="84" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<polyline points="200,142 290,142" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="200,272 290,272" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="200,402 290,402" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="200,532 290,532" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="110,184 110,230" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="200,662 290,662" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="420,142 520,142" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="420,272 520,272" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="420,402 520,402" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="420,532 800,532" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="800,597 110,597 110,574" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="420,662 800,662" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="710,142 800,142" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="800,272 710,272" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="710,402 800,402" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="960,142 1050,142" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="960,272 1050,272" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="960,402 1050,402" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)" marker-start="url(#start)"/>
+<polyline points="960,662 1050,662" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="1147,360 1147,314" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="1147,444 1147,490" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="1147,620 1147,574" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<text x="640" y="40" font-size="24" font-weight="bold" fill="#1D2733" text-anchor="middle">How the components work together</text>
+<text x="248" y="87" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start">AWS, the same in each of the three locations</text>
+<g transform="translate(33 126) scale(1)" fill="none" stroke="#E09B2D" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="28" height="22" rx="3"/><path d="M2 12h28M6 8.6h.1M10 8.6h.1M14 8.6h.1"/></g>
+<text x="76" y="138" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Customers</text>
+<text x="76" y="156" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">in the browser</text>
+<g transform="translate(33 256) scale(1)" fill="none" stroke="#8792A2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="28" height="20" rx="3"/><path d="M2 12h28M7 20h7"/></g>
+<text x="76" y="268" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Payment</text>
+<text x="76" y="286" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">gateways</text>
+<g transform="translate(33 386) scale(1)" fill="none" stroke="#E09B2D" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M14 26h4"/></g>
+<text x="76" y="398" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Customers</text>
+<text x="76" y="416" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">in the mobile app</text>
+<g transform="translate(33 516) scale(1)" fill="none" stroke="#8792A2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12 16 4l13 8zM6 12v12M13 12v12M19 12v12M26 12v12M3 27h26"/></g>
+<text x="76" y="537" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Banks</text>
+<g transform="translate(33 646) scale(1)" fill="none" stroke="#E09B2D" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="10" r="6"/><path d="M4 29c0-8 5-11 12-11s12 3 12 11"/></g>
+<text x="76" y="658" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Team and</text>
+<text x="76" y="676" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">L2 support</text>
+<g transform="translate(333 272) scale(1.375)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2 28 7v8c0 8-5 12-12 15C9 27 4 23 4 15V7z"/><path d="m10 16 4 4 8-8"/></g>
+<text x="355" y="340" font-size="17" font-weight="bold" fill="#1D2733" text-anchor="middle">Protection</text>
+<text x="355" y="362" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">Firewall, limits</text>
+<text x="355" y="380" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">and cache</text>
+<text x="355" y="398" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">(CloudFront)</text>
+<g transform="translate(303 646) scale(1)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="14" width="22" height="15" rx="3"/><path d="M10 14V9a6 6 0 0 1 12 0v5M16 20v4"/></g>
+<text x="346" y="667" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">VPN</text>
+<g transform="translate(593 151) scale(1.375)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h5l4 15h13l4-11H8.500"/><circle cx="13" cy="26" r="2.500"/><circle cx="23" cy="26" r="2.500"/></g>
+<text x="615" y="219" font-size="17" font-weight="bold" fill="#1D2733" text-anchor="middle">Website</text>
+<text x="615" y="241" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">WordPress with its</text>
+<text x="615" y="259" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">own MariaDB database</text>
+<g transform="translate(533 386) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m10 8-8 8 8 8M22 8l8 8-8 8M18 5l-4 22"/></g>
+<text x="576" y="398" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Mobile API</text>
+<text x="576" y="416" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">Go</text>
+<g transform="translate(858 310) scale(1.375)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="10"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>
+<text x="880" y="378" font-size="17" font-weight="bold" fill="#1D2733" text-anchor="middle">CRM</text>
+<text x="880" y="400" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">Laravel and Vue</text>
+<text x="880" y="418" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle"></text>
+<text x="880" y="436" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">Interface for apps</text>
+<text x="880" y="454" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">Interface for staff</text>
+<text x="880" y="472" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">Messages of banks</text>
+<text x="880" y="490" font-size="13" font-weight="normal" fill="#53606F" text-anchor="middle">Scheduler and jobs</text>
+<g transform="translate(1063 126) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2 6 18h9l-2 12 13-17h-9z"/></g>
+<text x="1106" y="138" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Cache, queues</text>
+<text x="1106" y="156" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">Valkey</text>
+<g transform="translate(1063 256) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="12" ry="4.500"/><path d="M4 7v18c0 2.500 5.400 4.500 12 4.500S28 27.500 28 25V7M4 16c0 2.500 5.400 4.500 12 4.500S28 18.500 28 16"/></g>
+<text x="1106" y="268" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM database</text>
+<text x="1106" y="286" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">MariaDB</text>
+<g transform="translate(1063 386) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="22" height="17" rx="4"/><path d="M16 10V4M12 17v2M20 17v2M12 23h8M2 16v6M30 16v6"/><circle cx="16" cy="3.500" r="1.500"/></g>
+<text x="1106" y="398" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">AI agent, RAG</text>
+<text x="1106" y="416" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">Python, L1 helpdesk</text>
+<g transform="translate(1063 516) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="16" cy="18" r="4"/><circle cx="6" cy="26" r="3"/><circle cx="26" cy="26" r="3"/><path d="M12 8h8M10 11.500l3.500 3.500M22 11.500 18.500 15M8 24l4.500-3.500M24 24l-4.500-3.500"/></g>
+<text x="1106" y="528" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Two AI models</text>
+<text x="1106" y="546" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">Amazon Bedrock</text>
+<g transform="translate(1063 646) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v26M8 29h16M5 8h22M5 8 1 18h8zM27 8l-4 10h8z"/></g>
+<text x="1106" y="658" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Evaluation</text>
+<text x="1106" y="676" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">own MariaDB</text>
+<text x="152" y="209" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">card data</text>
+<text x="470" y="134" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pages</text>
+<text x="470" y="264" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">payments</text>
+<text x="470" y="394" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">requests</text>
+<text x="610" y="524" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">confirmations of banks</text>
+<text x="610" y="591" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">calls to banking APIs</text>
+<text x="610" y="654" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">work with orders, customers and evaluation results</text>
+<text x="755" y="134" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">orders</text>
+<text x="755" y="264" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">catalog</text>
+<text x="1005" y="134" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">jobs</text>
+<text x="1005" y="264" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">data</text>
+<text x="1005" y="394" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">questions</text>
+<text x="1005" y="654" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">results</text>
+<text x="1176" y="339" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">reads</text>
+<text x="1172" y="469" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">asks</text>
+<text x="1187" y="599" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">compares</text>
+</svg>

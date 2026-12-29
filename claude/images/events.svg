@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 600" width="1280" height="600" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Events, records and alarms</title><desc id="d">All components send events to Kafka, records to the logging service and measurements to monitoring. The logging service writes to ClickHouse, Grafana shows the data, alarms go to people.</desc>
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#53606F"/></marker><marker id="start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#53606F"/></marker></defs>
+<rect width="1280" height="600" rx="18" fill="#FFFFFF"/>
+<rect x="20" y="66" width="220" height="510" rx="16" fill="#FAFBFC" stroke="#C4CCD6" stroke-width="1.500" stroke-dasharray="6 5"/>
+<rect x="40" y="104" width="180" height="74" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="40" y="196" width="180" height="74" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="40" y="288" width="180" height="74" rx="12" fill="#DDF4EC" stroke="#1F9A73" stroke-width="2"/>
+<rect x="40" y="380" width="180" height="74" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<rect x="40" y="472" width="180" height="74" rx="12" fill="#FBE7F8" stroke="#B650A8" stroke-width="2"/>
+<rect x="350" y="104" width="190" height="90" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="350" y="280" width="190" height="90" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="350" y="456" width="190" height="90" rx="12" fill="#E2EFFD" stroke="#2F7FD1" stroke-width="2"/>
+<rect x="670" y="280" width="190" height="90" rx="12" fill="#FDE8EC" stroke="#D0506B" stroke-width="2"/>
+<rect x="670" y="456" width="190" height="90" rx="12" fill="#E9E5FB" stroke="#7A63D2" stroke-width="2"/>
+<rect x="1010" y="104" width="240" height="90" rx="12" fill="#FFF4E0" stroke="#E09B2D" stroke-width="2"/>
+<rect x="1010" y="280" width="240" height="90" rx="12" fill="#FFF4E0" stroke="#E09B2D" stroke-width="2"/>
+<rect x="1010" y="456" width="240" height="90" rx="12" fill="#FFF4E0" stroke="#E09B2D" stroke-width="2"/>
+<polyline points="240,149 350,149" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="240,325 350,325" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="240,501 350,501" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="445,194 445,280" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="540,325 670,325" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="860,325 1010,325" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="540,149 1010,149" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="765,280 765,215 1130,215 1130,194" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="540,501 670,501" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="860,501 1010,501" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<polyline points="445,456 445,415 1130,415 1130,370" fill="none" stroke="#53606F" stroke-width="2.200" stroke-linejoin="round" marker-end="url(#end)"/>
+<text x="640" y="40" font-size="24" font-weight="bold" fill="#1D2733" text-anchor="middle">Events, records and alarms</text>
+<text x="36" y="91" font-size="14" font-weight="bold" fill="#53606F" text-anchor="start">All components</text>
+<g transform="translate(53 125) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h5l4 15h13l4-11H8.500"/><circle cx="13" cy="26" r="2.500"/><circle cx="23" cy="26" r="2.500"/></g>
+<text x="96" y="146" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Website</text>
+<g transform="translate(53 217) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m10 8-8 8 8 8M22 8l8 8-8 8M18 5l-4 22"/></g>
+<text x="96" y="238" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Mobile API</text>
+<g transform="translate(53 309) scale(1)" fill="none" stroke="#1F9A73" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><circle cx="16" cy="16" r="10"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M26 6l-3 3M9 23l-3 3"/></g>
+<text x="96" y="330" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">CRM</text>
+<g transform="translate(53 401) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="22" height="17" rx="4"/><path d="M16 10V4M12 17v2M20 17v2M12 23h8M2 16v6M30 16v6"/><circle cx="16" cy="3.500" r="1.500"/></g>
+<text x="96" y="422" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">AI agent</text>
+<g transform="translate(53 493) scale(1)" fill="none" stroke="#B650A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v26M8 29h16M5 8h22M5 8 1 18h8zM27 8l-4 10h8z"/></g>
+<text x="96" y="514" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Evaluation</text>
+<g transform="translate(363 133) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20M2 16h26M2 24h20M19 4l5 4-5 4M25 12l5 4-5 4M19 20l5 4-5 4"/></g>
+<text x="406" y="145" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Kafka</text>
+<text x="406" y="163" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">all events, 7 days</text>
+<g transform="translate(363 309) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="24" height="26" rx="3"/><path d="M9 10h14M9 16h14M9 22h9"/></g>
+<text x="406" y="321" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Logging</text>
+<text x="406" y="339" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">service in Go</text>
+<g transform="translate(363 485) scale(1)" fill="none" stroke="#2F7FD1" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v26h26M8 22l6-8 5 4 8-11"/></g>
+<text x="406" y="488" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Monitoring</text>
+<text x="406" y="506" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">Prometheus and</text>
+<text x="406" y="524" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">CloudWatch</text>
+<g transform="translate(683 309) scale(1)" fill="none" stroke="#D0506B" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="7" rx="12" ry="4.500"/><path d="M4 7v18c0 2.500 5.400 4.500 12 4.500S28 27.500 28 25V7M4 16c0 2.500 5.400 4.500 12 4.500S28 18.500 28 16"/></g>
+<text x="726" y="321" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">ClickHouse</text>
+<text x="726" y="339" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">records and events</text>
+<g transform="translate(683 485) scale(1)" fill="none" stroke="#7A63D2" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M6 23c3-3 2-7 3-12a7 7 0 0 1 14 0c1 5 0 9 3 12zM13 27a3 3 0 0 0 6 0"/></g>
+<text x="726" y="488" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Alarms</text>
+<text x="726" y="506" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">with environment</text>
+<text x="726" y="524" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">and level</text>
+<g transform="translate(1023 133) scale(1)" fill="none" stroke="#E09B2D" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><circle cx="24" cy="8" r="4"/><circle cx="16" cy="18" r="4"/><circle cx="6" cy="26" r="3"/><circle cx="26" cy="26" r="3"/><path d="M12 8h8M10 11.500l3.500 3.500M22 11.500 18.500 15M8 24l4.500-3.500M24 24l-4.500-3.500"/></g>
+<text x="1066" y="145" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Data science</text>
+<text x="1066" y="163" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">connectors, through VPN</text>
+<g transform="translate(1023 309) scale(1)" fill="none" stroke="#E09B2D" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v26h26M8 22l6-8 5 4 8-11"/></g>
+<text x="1066" y="321" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">Grafana</text>
+<text x="1066" y="339" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">for the team, through VPN</text>
+<g transform="translate(1023 485) scale(1)" fill="none" stroke="#E09B2D" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="10" r="6"/><path d="M4 29c0-8 5-11 12-11s12 3 12 11"/></g>
+<text x="1066" y="488" font-size="15" font-weight="bold" fill="#1D2733" text-anchor="start">People on duty</text>
+<text x="1066" y="506" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">e-mail, Telegram,</text>
+<text x="1066" y="524" font-size="13" font-weight="normal" fill="#53606F" text-anchor="start">on-call for critical ones</text>
+<text x="295" y="141" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">events</text>
+<text x="295" y="317" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">records</text>
+<text x="295" y="493" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">measurements</text>
+<text x="478" y="242" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">events</text>
+<text x="605" y="317" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">writes</text>
+<text x="935" y="317" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">shows</text>
+<text x="775" y="141" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">event streams</text>
+<text x="950" y="209" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">queries</text>
+<text x="605" y="493" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">limit exceeded</text>
+<text x="935" y="493" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">messages</text>
+<text x="790" y="409" font-size="13" fill="#1D2733" text-anchor="middle" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">measurements, also those of Kafka</text>
+</svg>
