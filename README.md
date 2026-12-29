@@ -6,38 +6,34 @@ Terraform code for AWS: WordPress website, Laravel CRM with scheduler, mobile AP
 
 ## Overview
 
-```mermaid
-flowchart TB
-  customer((Customer)) --> router[Country router and DNS]
-  partner((Payment gateways, banks)) -- webhooks --> cells
-  router --> eu & us & au
-  subgraph cells[Production, one AWS account each]
-    eu[EU cell: Ireland]
-    us[US cell: Virginia]
-    au[AU cell: Sydney]
-  end
-  team((Team, L2 support)) -- VPN --> cells
-  github[GitHub Actions] --> cells
-  cells --> backup[(Backup account)]
-  cells --> archive[(Archive of records)]
-  security[Security account] -. watches .-> cells
-```
+The system runs in three independent production regions, each in its own AWS account. DNS and a country router lead every customer to the nearest one, so a fault in one region does not reach the others.
 
-One cell:
+- **Europe:** Ireland. Serves the EU, the UK and all countries not named below.
+- **North America:** Virginia. Serves the US and Canada.
+- **Australia:** Sydney. Serves Australia and New Zealand.
 
-```mermaid
-flowchart LR
-  c((Customers)) --> cf[CloudFront, firewall, cache] --> wp[WordPress] & api[Mobile API]
-  g((Gateways, banks)) --> cf --> hooks[Webhooks]
-  t((Team)) --> vpn[VPN] --> crmweb[CRM] & wpadmin[WordPress admin] & graf[Grafana]
-  wp & api & hooks --> crm[CRM API]
-  sched[Scheduler] --> q[(Queue)] --> jobs[Jobs]
-  crm --> rag[RAG and agent] --> ai[Two AI models]
-  crm & crmweb & jobs --> db[(MariaDB)]
-  crm & jobs & rag --> k[[Kafka]] --> log[Logging] --> ch[(ClickHouse)] --> graf
-```
+Every region contains the same components:
 
-Details and more diagrams: [claude/architecture.md](claude/architecture.md).
+- **Website:** WordPress. It accepts requests from customers, fetches the product catalog from the CRM and sends it orders, reviews and customer behavior. Its administration is a separate service, reachable only through the VPN.
+- **Webhooks:** separate services that receive confirmations from payment gateways and banks. Load on the website cannot delay them.
+- **CRM:** the backend system, implemented with Laravel, Vue and MariaDB. Its UI for the team and L2 support is reachable only through the VPN. Its REST API serves the website, the mobile API and the AI service.
+- **CRM scheduler:** a separate service that puts due jobs into a queue. Other separate services perform the jobs, and their number grows with the queue.
+- **Mobile API:** a Go service. It accepts requests from the mobile app and calls the CRM API.
+- **RAG and AI agent:** a Python service. It accepts requests through the CRM, works with two AI models in Amazon Bedrock and provides the L1 helpdesk and customer workflows. It may also read the CRM database directly.
+- **Evaluation:** determines which of the two AI models gives better results. It has its own MariaDB server, and the results are reviewed in a module of the CRM.
+- **Kafka:** receives events from all application components.
+- **Logging:** a Go service. It receives records from the components, reads the events from Kafka and writes both to ClickHouse.
+- **Grafana:** shows data from ClickHouse and Kafka, and metrics, to the development team through the VPN. The data science team reads ClickHouse and Kafka directly, also through the VPN.
+
+Around these components:
+
+- **Delivery to customers:** CloudFront caches content close to customers; a firewall and request limits protect the public entries.
+- **VPN:** protects all UIs and servers. Only the website, the mobile API, media and webhooks are public.
+- **Development and testing:** two smaller environments with the same components, each in its own account. Development has no Grafana.
+- **CI/CD:** GitHub Actions checks every change and deploys it to all accounts.
+- **Supporting accounts:** separate AWS accounts hold backups, records of all actions, attack detection, and shared parts such as DNS and container images.
+
+Details: [claude/architecture.md](claude/architecture.md).
 
 ## Documentation
 
