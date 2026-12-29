@@ -144,15 +144,11 @@ locals {
 locals {
   # "eu.anthropic.model" is a profile that uses several regions of one area; the model
   # itself is "anthropic.model".
-  ai_profile_prefixes = ["eu.", "us.", "au.", "apac.", "global."]
   ai_models = {
-    for key, model in var.ai_models : key => {
-      id = model.model_id
-      base = one(concat(
-        [for prefix in local.ai_profile_prefixes : trimprefix(model.model_id, prefix) if startswith(model.model_id, prefix)],
-        anytrue([for prefix in local.ai_profile_prefixes : startswith(model.model_id, prefix)]) ? [] : [model.model_id],
-      ))
-      is_profile = anytrue([for prefix in local.ai_profile_prefixes : startswith(model.model_id, prefix)])
+    for key, name in merge(var.ai.models, lookup(var.ai.only, var.account, {})) : key => {
+      base               = name
+      id                 = "${var.ai.areas[var.account]}.${name}"
+      hourly_token_limit = var.ai.hourly_token_limits[var.environment == "production" ? "production" : "other"][key]
     }
   }
 }
@@ -162,10 +158,11 @@ data "aws_iam_policy_document" "ai" {
     sid     = "InvokeTheTwoModels"
     actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
     resources = flatten([
-      for model in values(local.ai_models) : concat(
-        model.is_profile ? ["arn:aws:bedrock:${var.region}:${local.account_id}:inference-profile/${model.id}"] : [],
-        ["arn:aws:bedrock:*::foundation-model/${model.base}", "arn:aws:bedrock:::foundation-model/${model.base}"],
-      )
+      for model in values(local.ai_models) : [
+        "arn:aws:bedrock:${var.region}:${local.account_id}:inference-profile/${model.id}",
+        "arn:aws:bedrock:*::foundation-model/${model.base}",
+        "arn:aws:bedrock:::foundation-model/${model.base}",
+      ]
     ])
   }
   statement {

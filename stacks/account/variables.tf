@@ -3,7 +3,7 @@ variable "regions" {
   type        = list(string)
 }
 variable "money" {
-  description = "Value of the unit in which all budgets are written: environments/money.tfvars."
+  description = "Value of the unit in which all budgets are written: config/money.tfvars."
   type = object({
     unit = object({ amount = number, currency = string })
     aws  = object({ currency = string, rate = number })

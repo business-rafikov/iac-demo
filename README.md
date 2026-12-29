@@ -130,8 +130,8 @@ Expect several days: AWS has to approve quotas, and people have to decide names 
 
 1. Create the management account. Secure its root user with a hardware key.
 2. In its region `eu-west-1` switch on IAM Identity Center, demand a second factor, and create your own user with administrator rights.
-3. Enter domain, project name and the number of the management account in `environments/common.tfvars`. Enter all e-mail addresses and the Telegram groups in `environments/contacts.tfvars`; they are needed nowhere else. If your budgets are not in US dollars, set currency and rate in `environments/money.tfvars`: [claude/costs.md](claude/costs.md#units-and-currency).
-4. Enter your GitHub repository under `github` in the same file. AWS accepts only workflows of exactly this repository, recognized by names and permanent numbers. Show the numbers of owner and repository:
+3. Enter domain, project name and the number of the management account in `config/common.tfvars`. Enter all e-mail addresses and the Telegram groups in `config/contacts.tfvars`; they are needed nowhere else. If your budgets are not in US dollars, set currency and rate in `config/money.tfvars`: [claude/costs.md](claude/costs.md#units-and-currency).
+4. Enter your GitHub repository under `github` in `config/common.tfvars`. AWS accepts only workflows of exactly this repository, recognized by names and permanent numbers. Show the numbers of owner and repository:
 
    ```bash
    gh api repos/<owner>/<repository> --jq '.owner.id, .id'
@@ -153,7 +153,7 @@ export TF_VAR_archive_ready=false
 scripts/tf.sh management organization init && scripts/tf.sh management organization plan -out=first.tfplan
 ```
 
-Read the plan, then apply it with `scripts/tf.sh management organization apply first.tfplan`. Enter its outputs: account numbers and groups in `common.tfvars`, `organization_id` in the files of `shared`, `log-archive` and `backup`. Add yourself to the group `break-glass`.
+Read the plan, then apply it with `scripts/tf.sh management organization apply first.tfplan`. Enter its outputs: account numbers and groups in `config/common.tfvars`, `organization_id` in the files of `shared`, `log-archive` and `backup`. Add yourself to the group `break-glass`.
 
 #### 3. Other accounts
 
@@ -204,7 +204,7 @@ Then run **Platform images** and enter the printed digests in `releases.tfvars.j
 
 Repeat step 6 for `testing`, then `production-au` as the smallest market, `production-us`, `production-eu`. Before customers arrive:
 
-- [ ] Payment gateways and banks are in `allowed_egress_domains`; their webhooks arrive
+- [ ] Payment gateways and banks are in `config/domains.tfvars`; their webhooks arrive
 - [ ] Quotas are sufficient for the highest number of containers and AI tokens
 - [ ] Load test with the expected sales; costs compared with [claude/costs.md](claude/costs.md)
 - [ ] One database restored, one emergency access and one return of a release rehearsed

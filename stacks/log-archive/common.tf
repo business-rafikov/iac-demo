@@ -1,6 +1,6 @@
 # The same file in every stack; checked by scripts/check_common.py.
 variable "common" {
-  description = "Values shared by all accounts: environments/common.tfvars."
+  description = "Values shared by all accounts: config/common.tfvars."
   type = object({
     project = string
     domain  = string
@@ -26,7 +26,7 @@ variable "common" {
 }
 
 variable "contacts" {
-  description = "All addresses and who receives which alarms: environments/contacts.tfvars."
+  description = "All addresses and who receives which alarms: config/contacts.tfvars."
   type = object({
     addresses = map(string)
     alarms = object({

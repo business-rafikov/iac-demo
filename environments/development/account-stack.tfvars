@@ -1,4 +1,4 @@
-# Budgets are in units; their value is in environments/money.tfvars.
+# Budgets are in units; their value is in config/money.tfvars.
 regions        = ["ap-south-1", "us-east-1"]
 monthly_budget = 1000
 stop_at_budget = true

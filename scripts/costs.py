@@ -1,7 +1,7 @@
 """Monthly costs of every environment from the public price list of AWS (on demand, without tax).
 
-Sizes come from environments/, assumptions about traffic from the table ASSUMPTIONS below.
-Amounts are written in the currency of environments/money.tfvars.
+Sizes come from environments/, currency and AI models from config/, assumptions about traffic from the table ASSUMPTIONS below.
+Amounts are written in the currency of config/money.tfvars.
 Nothing is sent to AWS except the download of public files; no account is needed.
 
     python3 scripts/costs.py            writes claude/costs-calculated.md
@@ -36,8 +36,9 @@ ASSUMPTIONS = {
               "ai_requests": 5_000, "samples_million": 200, "grafana_users": 5, "scale": 1.0},
 }
 AI_TOKENS = {"input": 3_000, "output": 400}  # per request
-# Dollars per million tokens with processing in the area, price list of 2026-12: Sonnet 4.6, Haiku 4.5.
-AI_PRICES = {"a": (3.30, 16.50), "b": (1.10, 5.50)}
+# Dollars per million tokens (input, output) with processing in the area, price list of 2026-12.
+# A new model in config/ai-models.tfvars needs its price here.
+AI_PRICES = {"anthropic.claude-sonnet-4-6": (3.30, 16.50), "anthropic.claude-haiku-4-5-20251001-v1:0": (1.10, 5.50)}
 # Prices of global services, checked by hand on 2026-12-29 or from memory; see claude/costs.md.
 CLOUDFRONT_GB = {"production-eu": 0.085, "production-us": 0.085, "production-au": 0.114,
                  "development": 0.109, "testing": 0.085}
@@ -159,9 +160,13 @@ def estimate(cell, kind, prices):
                                    + use["samples_million"] * 0.09 + grafana)
     cost["Detection of attacks, record of changes"] = FIXED["security_services"][kind]
     cost["Backups"] = 3 * (backup + house["data_storage_gb"]) * FIXED["backup_gb"] if values["protected"] else 0
+    ai = load("../config/ai-models.tfvars")["ai"]
+    models = {**ai["models"], **ai["only"].get(cell, {})}
+    if missing := set(models.values()) - set(AI_PRICES):
+        raise SystemExit(f"Enter the price of {', '.join(sorted(missing))} in AI_PRICES")
     cost["AI models"] = sum(
         use["ai_requests"] / 2 * (AI_TOKENS["input"] * enter + AI_TOKENS["output"] * leave) / 1e6
-        for enter, leave in AI_PRICES.values())
+        for enter, leave in (AI_PRICES[name] for name in models.values()))
     return cost
 
 
@@ -175,7 +180,7 @@ def main():
     others = [cell for cell in CELLS if cell not in production]
     columns = {f"{cell} {kind}": (cell, kind) for kind in ("start", "busy") for cell in production}
     columns |= {cell: (cell, "other") for cell in others}
-    money = load("money.tfvars")["money"]
+    money = load("../config/money.tfvars")["money"]
     currency = money["unit"]["currency"]
     if money["aws"]["currency"] != "USD":
         raise SystemExit("The price list used here is in USD")

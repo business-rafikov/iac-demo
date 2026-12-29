@@ -9,8 +9,6 @@ network = {
   all_private_endpoints = false
   # First only record unknown names, then block them: claude/network-and-vpn.md.
   block_unlisted_domains = false
-  # Add the names of the payment gateways and banks of this cell.
-  allowed_egress_domains = ["fcm.googleapis.com", "oauth2.googleapis.com", "api.push.apple.com"]
 }
 
 vpn = {
@@ -31,12 +29,6 @@ maintenance = {
   backup_window      = "20:00-21:00"
   maintenance_window = "sun:21:30-sun:22:30"
   backup_hour        = 19
-}
-
-# Check with scripts/check-models.sh that both profiles exist in the region.
-ai_models = {
-  a = { model_id = "global.anthropic.claude-sonnet-4-6", hourly_token_limit = 500000 }
-  b = { model_id = "global.anthropic.claude-haiku-4-5-20251001-v1:0", hourly_token_limit = 1000000 }
 }
 
 # Check whether Managed Grafana is offered in this region before switching it on.

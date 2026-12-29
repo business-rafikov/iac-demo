@@ -9,8 +9,6 @@ network = {
   all_private_endpoints = true
   # First only record unknown names, then block them: claude/network-and-vpn.md.
   block_unlisted_domains = true
-  # Add the names of the payment gateways and banks of this cell.
-  allowed_egress_domains = ["fcm.googleapis.com", "oauth2.googleapis.com", "api.push.apple.com"]
 }
 
 vpn = {
@@ -31,12 +29,6 @@ maintenance = {
   backup_window      = "07:00-08:00"
   maintenance_window = "sun:08:30-sun:09:30"
   backup_hour        = 8
-}
-
-# Check with scripts/check-models.sh that both profiles exist in the region.
-ai_models = {
-  a = { model_id = "us.anthropic.claude-sonnet-4-6", hourly_token_limit = 5000000 }
-  b = { model_id = "us.anthropic.claude-haiku-4-5-20251001-v1:0", hourly_token_limit = 10000000 }
 }
 
 feature_flags = {

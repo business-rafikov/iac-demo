@@ -69,7 +69,16 @@ The networks are not connected to each other, but the addresses do not overlap, 
 
 Only Amazon may issue certificates for the domain (CAA). Until a mail service is chosen, records state that the domain sends no e-mail; set `sends_mail = true` in `shared.tfvars` and add the records of the service at that time.
 
-**Outgoing names.** Security groups cannot filter by name, so the resolver does it: containers can resolve only AWS and the names in `network.allowed_egress_domains`. Production blocks other names, development and testing only record them. Before the first production release, collect the recorded names, and **add your payment gateways and banks**, otherwise their calls fail. This stops ordinary programs and mistakes; a program that connects to a bare address is limited only to port 443 and is noticed through the traffic alarm.
+**Outgoing names.** Security groups cannot filter by name, so the resolver does it: containers can resolve only AWS and the names in `config/domains.tfvars`. Production blocks other names, development and testing only record them. Before the first production release, collect the recorded names, and **add your payment gateways and banks**, otherwise their calls fail. This stops ordinary programs and mistakes; a program that connects to a bare address is limited only to port 443 and is noticed through the traffic alarm.
+
+`config/domains.tfvars` is the only list of foreign names:
+
+- `everywhere`: for all environments, grouped by purpose, for example `push-messages`;
+- `only`: additional names of single environments, for example a bank that is used only in Australia: `production-au = { banks = ["api.bank.example"] }`.
+
+Enter names without `https://`, path or port. `*.example.org` permits all names below `example.org`, but not `example.org` itself. Prefer exact names: a wildcard permits more than is needed. A new name in `everywhere` takes effect after **Plan** and **Apply** of the stack `cell` in each environment. Names of AWS and our own internal names are always permitted by the module `network`.
+
+Not in this list: Telegram and the on-call service, which are called from outside these networks ([monitoring.md](monitoring.md#channels)), and our own domain, which is in `config/common.tfvars`.
 
 ## Firewalls
 

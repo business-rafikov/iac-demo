@@ -98,7 +98,7 @@ Every alarm e-mail begins with its environment in the **sender name**:
 - **The on-call service** is PagerDuty. It notifies by app, call and SMS, repeats, and goes on to the next person without an answer. When an alarm ends, its incident is closed by itself, except security findings and direct access, which a person closes.
 - **SMS is not sent from AWS.** AWS supports it, but the United Arab Emirates, India and the Philippines require a registered sender, and new accounts may spend only $1 a month until AWS raises the limit. The on-call service sends SMS itself; [its list of countries](https://support.pagerduty.com/main/docs/supported-countries) shows where this is reliable. The app should be the first way and a call the second.
 - **The end of an alarm** is reported too, by e-mail and Telegram. Costs, quotas, security findings and direct access have no end message.
-- **Switching a channel off:** `telegram = null` or `on_call = null` in `environments/contacts.tfvars`, then **Apply** of the stacks `cell` and `security`.
+- **Switching a channel off:** `telegram = null` or `on_call = null` in `config/contacts.tfvars`, then **Apply** of the stacks `cell` and `security`.
 
 **What leaves AWS:** environment, level, name of the alarm, link to the runbook, and for security findings title and account number. Names of persons and the full text stay in the e-mail.
 
@@ -116,7 +116,7 @@ The code is in `modules/alarm-channel/function/`, its tests in `scripts/test_ala
    read -rs TOKEN; curl -s "https://api.telegram.org/bot$TOKEN/getUpdates" | jq '.result[].message.chat | {id, title}'
    ```
 
-4. Enter the numbers in `environments/contacts.tfvars` under `telegram`.
+4. Enter the numbers in `config/contacts.tfvars` under `telegram`.
 5. After **Apply**, store the token as plain text in Secrets Manager: `<project>-<cell>/alarms/telegram` in each cell and `<project>-security/alarms/telegram` in the account `security`.
 
 Members of the groups see alarms of the infrastructure: remove people who leave the team.
@@ -124,7 +124,7 @@ Members of the groups see alarms of the infrastructure: remove people who leave 
 #### Setting up the on-call service
 
 1. In PagerDuty create a service with the integration *Events API v2*, a schedule of on-call people and rules for passing on an alarm that nobody answers.
-2. With an account in the EU region, change the address under `on_call` in `environments/contacts.tfvars`.
+2. With an account in the EU region, change the address under `on_call` in `config/contacts.tfvars`.
 3. After **Apply**, store the integration key as plain text in `<project>-<cell>/alarms/on-call` in each production cell and in `<project>-security/alarms/on-call`.
 4. Each on-call person installs the app, permits it to ring in silent mode, and enters a telephone number.
 
@@ -142,7 +142,7 @@ Repeat it every month in production, after telling the on-call person.
 
 ### Receivers
 
-All addresses are in one file, `environments/contacts.tfvars`, and every stack reads it:
+All addresses are in one file, `config/contacts.tfvars`, and every stack reads it:
 
 - `addresses`: each address once, by role (`operations`, `on-call`, `finance`, `business`, `security`);
 - `alarms`: which roles receive critical, warning, business, cost and security alarms;

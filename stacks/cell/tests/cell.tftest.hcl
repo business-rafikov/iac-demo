@@ -82,10 +82,53 @@ run "refuses_models_outside_the_legal_area" {
   command = plan
   variables {
     environment = "production"
-    ai_models = {
-      a = { model_id = "global.example.model", hourly_token_limit = 1 }
-      b = { model_id = "global.example.model", hourly_token_limit = 1 }
+    ai = {
+      models              = { a = "example.model-a", b = "example.model-b" }
+      areas               = { production-eu = "global", production-us = "global", production-au = "global", development = "global", testing = "global" }
+      hourly_token_limits = { production = { a = 1, b = 1 }, other = { a = 1, b = 1 } }
     }
   }
-  expect_failures = [var.ai_models]
+  expect_failures = [var.ai]
+}
+
+run "adds_domains_only_where_they_belong" {
+  command = plan
+  variables {
+    account = "testing"
+    allowed_domains = {
+      everywhere = { push = ["push.example.org"] }
+      only       = { testing = { bank = ["*.bank.example.org"] }, production-us = { bank = ["us-bank.example.org"] } }
+    }
+  }
+  assert {
+    condition     = local.allowed_domains == tolist(["*.bank.example.org", "push.example.org"])
+    error_message = "An environment gets the common names and its own, nothing else."
+  }
+}
+
+run "refuses_addresses_instead_of_domains" {
+  command = plan
+  variables {
+    allowed_domains = { everywhere = { bank = ["https://bank.example.org/api"] } }
+  }
+  expect_failures = [var.allowed_domains]
+}
+
+run "tries_another_model_in_one_environment" {
+  command = plan
+  variables {
+    account     = "testing"
+    environment = "testing"
+    ai = {
+      models              = { a = "example.model-a", b = "example.model-b" }
+      only                = { testing = { a = "example.new-model" }, development = { b = "example.other" } }
+      areas               = { testing = "eu" }
+      hourly_token_limits = { production = { a = 9, b = 9 }, other = { a = 1, b = 2 } }
+    }
+    public_access = false
+  }
+  assert {
+    condition     = local.ai_models["a"].id == "eu.example.new-model" && local.ai_models["b"].id == "eu.example.model-b" && local.ai_models["b"].hourly_token_limit == 2
+    error_message = "Models, area or limit of the environment are wrong."
+  }
 }

@@ -5,10 +5,10 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 account="${1:?account is missing}"
 role="${2:?role is missing}"
 value() { sed -nE "s/^ *$1 *= *\"([^\"]*)\".*/\1/p" "$2" | head -n 1; }
-id="$(value "$account" "$root/environments/common.tfvars")"
-project="$(value project "$root/environments/common.tfvars")"
+id="$(value "$account" "$root/config/common.tfvars")"
+project="$(value project "$root/config/common.tfvars")"
 if [[ "$id" == 1111111111* ]]; then
-  echo "environments/common.tfvars still contains example accounts: README.md, section Setup" >&2
+  echo "config/common.tfvars still contains example accounts: README.md, section Setup" >&2
   exit 1
 fi
 echo "account_id=$id"

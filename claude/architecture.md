@@ -194,6 +194,29 @@ The last two rows are design values. They become facts after a rehearsal: [runbo
 |---|---|
 | `modules/` | Reusable parts, for example one MariaDB server |
 | `stacks/` | What is deployed together; each has its own state |
-| `environments/` | Only values: sizes, addresses, limits |
+| `config/` | Settings shared by all environments, each entered once |
+| `environments/` | Values of single environments: sizes, addresses, limits |
 | `scripts/`, `.github/workflows/` | Checks and delivery |
 | `containers/` | Images that belong to the infrastructure |
+
+### Shared settings
+
+| File in `config/` | Contents | Explained in |
+|---|---|---|
+| `common.tfvars` | Project, own domain, GitHub repository, AWS accounts, groups of people | [README.md](../README.md#1-prepare), [ci-cd.md](ci-cd.md#which-repositories-may-log-in) |
+| `contacts.tfvars` | E-mail addresses, Telegram groups, on-call service, who receives which alarm | [monitoring.md](monitoring.md#receivers) |
+| `money.tfvars` | Value of a budget unit, currency, exchange rate | [costs.md](costs.md#units-and-currency) |
+| `domains.tfvars` | Foreign names that servers may call | [network-and-vpn.md](network-and-vpn.md#dns) |
+| `ai-models.tfvars` | The two AI models, where they process data, token limits | below |
+
+`scripts/tf.sh` gives each stack only the files it needs. Secrets never belong here; they are in Secrets Manager.
+
+### Changing an AI model
+
+1. Enter the new name under `only` for one environment, for example `only = { development = { a = "<name of the model>" } }`. The other environments keep the old model.
+2. Check that the model is offered there: `scripts/check-models.sh development`.
+3. If the new model has other prices, enter them in `AI_PRICES` in `scripts/costs.py` and run `make costs`; without a price the script stops.
+4. **Plan** and **Apply** the stack `cell`, then compare the answers with the evaluation service.
+5. Repeat with `testing`. When the result is good, move the name to `models`, empty `only`, and apply one environment after the other.
+
+Names are entered without the area, for example `anthropic.claude-sonnet-4-6`. The area comes from `areas`: `eu`, `us`, `au`, `apac` or `global`. Production refuses `global`, because questions of customers would leave their legal area.

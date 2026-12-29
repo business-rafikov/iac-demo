@@ -62,9 +62,9 @@ Additional requirements arrive in conversation. Add the main ones to this file, 
 
 - Commit and push directly to `main`; branches and pull requests are not used.
 - Tools: Terraform (version in `.terraform-version`) and Python for checks. `make check` runs the same checks as CI and needs no AWS account.
-- `modules/` holds reusable parts, `stacks/` holds root modules (one state each per account), and `environments/` holds only values. A difference between environments is a value, never a copy of code.
-- Code never contains names of a particular domain, account or GitHub repository, and no e-mail addresses. They are values in `environments/`, each entered once, and the committed ones are neutral examples. All e-mail addresses are in `environments/contacts.tfvars`.
-- Budgets are written in units. Currencies and the exchange rate are only in `environments/money.tfvars`.
+- `modules/` holds reusable parts, `stacks/` holds root modules (one state each per account), `config/` holds settings shared by all environments, and `environments/` holds the values of single environments. A difference between environments is a value, never a copy of code.
+- Code never contains names of a particular domain, account or GitHub repository, and no e-mail addresses. They are values, each entered once, and the committed ones are neutral examples.
+- Shared settings are only in `config/`, one file per subject: `common.tfvars` (domain, GitHub, accounts), `contacts.tfvars` (all e-mail addresses and receivers), `money.tfvars` (currencies and exchange rate; budgets elsewhere are in units), `domains.tfvars` (foreign names that servers may call), `ai-models.tfvars` (AI models). A new setting of this kind belongs there too.
 - Never commit secrets, state files or plan files. Secret values are set in AWS Secrets Manager.
 - Nothing becomes reachable from the internet without an entry in `claude/network-and-vpn.md`.
 - A change of architecture, cost or access is reflected in `claude/` in the same commit.

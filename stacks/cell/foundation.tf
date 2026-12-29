@@ -11,6 +11,10 @@ locals {
   registry        = "${local.shared_id}.dkr.ecr.${var.region}.amazonaws.com/${var.common.project}"
   images          = { for name, digest in var.images : name => "${local.registry}/${name}@${digest}" }
   topics          = module.observability.topic_arns
+  allowed_domains = sort(distinct(flatten([
+    values(var.allowed_domains.everywhere),
+    values(lookup(var.allowed_domains.only, var.account, {})),
+  ])))
 }
 
 module "key" {
@@ -47,11 +51,7 @@ module "network" {
   log_retention_days     = var.log_retention_days
   logs_kms_key_arn       = module.key["logs"].arn
 
-  allowed_egress_domains = concat(
-    # Needed by the setup of the ClickHouse servers.
-    ["*.ubuntu.com", "api.snapcraft.io", "*.snapcraftcontent.com"],
-    var.network.allowed_egress_domains,
-  )
+  allowed_egress_domains = local.allowed_domains
   # The first list is needed everywhere: emergency access and secrets are permitted only
   # through these private ways. The others may use the NAT gateway outside production.
   interface_endpoints = concat(

@@ -26,7 +26,7 @@ module "observability" {
     website = { host = local.public_hosts.website, path = "/healthz" }
     api     = { host = local.public_hosts.api, path = "/healthz" }
   } : {}
-  ai_hourly_token_limits = { for key, model in var.ai_models : key => { model_id = model.model_id, limit = model.hourly_token_limit } }
+  ai_hourly_token_limits = { for key, model in local.ai_models : key => { model_id = model.id, limit = model.hourly_token_limit } }
   grafana_groups = {
     ADMIN  = [var.common.identity_groups["operations"]]
     EDITOR = [var.common.identity_groups["developers"]]

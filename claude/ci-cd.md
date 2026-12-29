@@ -91,7 +91,7 @@ AWS stores no key for GitHub. It compares who is asking with two settings:
 
 | Setting | Repository | May |
 |---|---|---|
-| `common.github` in `environments/common.tfvars` | The one with this configuration | Plan, apply, migrate, push `infrastructure_images` |
+| `common.github` in `config/common.tfvars` | The one with this configuration | Plan, apply, migrate, push `infrastructure_images` |
 | `pushers` in `environments/shared/shared.tfvars` | Each application | Push only its own images |
 
 - **The repository is entered only once.** The code contains no name of a repository; all stacks and the tag `Repository` read this value.

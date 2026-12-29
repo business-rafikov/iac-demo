@@ -158,13 +158,13 @@ locals {
     rag-agent = {
       image    = "rag-agent", dns = "rag-agent"
       calls    = ["crm-api"]
-      env      = { MODEL_A = var.ai_models["a"].model_id, MODEL_B = var.ai_models["b"].model_id, GUARDRAIL_ID = aws_bedrock_guardrail.this.guardrail_id, GUARDRAIL_VERSION = aws_bedrock_guardrail_version.this.version }
+      env      = { MODEL_A = local.ai_models["a"].id, MODEL_B = local.ai_models["b"].id, GUARDRAIL_ID = aws_bedrock_guardrail.this.guardrail_id, GUARDRAIL_VERSION = aws_bedrock_guardrail_version.this.version }
       secrets  = { CRM_READ_CREDENTIALS = local.db_secret["rag_reader"], INDEX_CREDENTIALS = local.db_secret["rag_index"] }
       policies = ["kafka", "flags", "ai"]
     }
     evaluation = {
       image    = "evaluation"
-      env      = { MODEL_A = var.ai_models["a"].model_id, MODEL_B = var.ai_models["b"].model_id }
+      env      = { MODEL_A = local.ai_models["a"].id, MODEL_B = local.ai_models["b"].id }
       secrets  = { DATABASE_CREDENTIALS = local.db_secret["evaluation_app"] }
       policies = ["kafka", "flags", "ai"]
     }

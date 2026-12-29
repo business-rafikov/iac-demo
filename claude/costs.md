@@ -72,7 +72,7 @@ At 100 % in **development and testing**, new servers, databases, tasks and AI ca
 
 ### Units and currency
 
-All budgets in the configuration are written in **units**. What a unit is worth is entered once, in `environments/money.tfvars`; no other file with settings names a currency.
+All budgets in the configuration are written in **units**. What a unit is worth is entered once, in `config/money.tfvars`; no other file with settings names a currency.
 
 `amount for AWS = units × unit.amount × aws.rate`
 

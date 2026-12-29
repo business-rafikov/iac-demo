@@ -13,7 +13,7 @@ esac
 value() { sed -nE "s/^ *$1 *= *\"([^\"]*)\".*/\1/p" "$2" | head -n 1; }
 region="$(value region "$root/environments/$account/account.tfvars")"
 cell="$(value cell "$root/environments/$account/cell.tfvars")"
-prefix="$(value project "$root/environments/common.tfvars")-$cell"
+prefix="$(value project "$root/config/common.tfvars")-$cell"
 export AWS_REGION="$region" AWS_PAGER=""
 
 # shellcheck disable=SC2016 # backquotes belong to the query

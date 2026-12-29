@@ -11,6 +11,7 @@ shift 3
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 environments="$root/environments"
+config="$root/config"
 directory="$root/stacks/$stack"
 [[ -d "$directory" ]] || { echo "Unknown stack: $stack" >&2; exit 2; }
 [[ -f "$environments/$account/account.tfvars" ]] || { echo "Unknown account: $account" >&2; exit 2; }
@@ -19,19 +20,19 @@ value() { sed -nE "s/^ *\"?$1\"? *= *\"([^\"]*)\".*/\1/p" "$2" | head -n 1; }
 
 environment="$(value environment "$environments/$account/account.tfvars")"
 region="$(value region "$environments/$account/account.tfvars")"
-project="$(value project "$environments/common.tfvars")"
-account_id="$(value "$account" "$environments/common.tfvars")"
+project="$(value project "$config/common.tfvars")"
+account_id="$(value "$account" "$config/common.tfvars")"
 
-files=("$environments/common.tfvars" "$environments/contacts.tfvars" "$environments/$account/account.tfvars")
+files=("$config/common.tfvars" "$config/contacts.tfvars" "$environments/$account/account.tfvars")
 case "$stack" in
-  account) files+=("$environments/money.tfvars" "$environments/$account/account-stack.tfvars") ;;
+  account) files+=("$config/money.tfvars" "$environments/$account/account-stack.tfvars") ;;
   cell)
     if [[ "$environment" == production ]]; then
       files+=("$environments/production.tfvars")
     else
       files+=("$environments/nonproduction.tfvars")
     fi
-    files+=("$environments/$account/cell.tfvars" "$environments/$account/releases.tfvars.json")
+    files+=("$config/domains.tfvars" "$config/ai-models.tfvars" "$environments/$account/cell.tfvars" "$environments/$account/releases.tfvars.json")
     ;;
   *) files+=("$environments/$account/$stack.tfvars") ;;
 esac
@@ -56,7 +57,7 @@ case "$command" in
   plan | import | refresh)
     if [[ "${ALLOW_EXAMPLE_VALUES:-}" != yes ]]; then
       if [[ "$account_id" == 1111111111* ]]; then
-        echo "environments/common.tfvars: $account still has an example number" >&2
+        echo "config/common.tfvars: $account still has an example number" >&2
         exit 1
       fi
       "$root/scripts/check-placeholders.sh" "$stack" "${files[@]}"
