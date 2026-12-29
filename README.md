@@ -1,6 +1,6 @@
-# Infrastructure of a global ecommerce system
+# Demo IaC configuration for the cloud infrastructure of a global ecommerce system
 
-AWS infrastructure of a global ecommerce system as Terraform code: WordPress website, Laravel CRM with scheduler, mobile API, AI helpdesk with evaluation of two models, logging, Kafka and Grafana. It runs in three independent regions close to customers in Europe, North America and Australia.
+Terraform code for AWS: WordPress website, Laravel CRM with scheduler, mobile API, AI helpdesk with evaluation of two models, logging, Kafka and Grafana. It runs in three independent regions close to customers in Europe, North America and Australia.
 
 > **State:** the configuration is complete and passes its checks with simulated AWS. It has never been deployed. Domain, account numbers and image digests are examples; `scripts/tf.sh` refuses to plan until they are replaced.
 
