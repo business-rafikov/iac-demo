@@ -22,7 +22,7 @@ region="$(value region "$environments/$account/account.tfvars")"
 project="$(value project "$environments/common.tfvars")"
 account_id="$(value "$account" "$environments/common.tfvars")"
 
-files=("$environments/common.tfvars" "$environments/$account/account.tfvars")
+files=("$environments/common.tfvars" "$environments/contacts.tfvars" "$environments/$account/account.tfvars")
 case "$stack" in
   account) files+=("$environments/$account/account-stack.tfvars") ;;
   cell)

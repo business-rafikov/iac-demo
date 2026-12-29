@@ -23,6 +23,5 @@ cells = {
   development = { account = "development", countries = [] }
   testing     = { account = "testing", countries = [] }
 }
-default_cell     = "eu"
-catalog_owner    = "eu"
-security_contact = "security@example.com"
+default_cell  = "eu"
+catalog_owner = "eu"

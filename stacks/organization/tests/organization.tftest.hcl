@@ -15,6 +15,10 @@ run "organization" {
     error_message = "Accounts here and in common.tfvars differ."
   }
   assert {
+    condition     = length(distinct([for account in values(aws_organizations_account.this) : account.email])) == length(var.accounts)
+    error_message = "Every AWS account needs an address of its own."
+  }
+  assert {
     condition     = toset(keys(local.groups)) == toset(keys(var.common.identity_groups))
     error_message = "Groups here and in common.tfvars differ."
   }

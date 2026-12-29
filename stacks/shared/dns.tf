@@ -72,7 +72,7 @@ resource "aws_route53_record" "caa" {
   name    = var.common.domain
   type    = "CAA"
   ttl     = 3600
-  records = ["0 issue \"amazon.com\"", "0 issuewild \"amazon.com\"", "0 iodef \"mailto:${var.security_contact}\""]
+  records = ["0 issue \"amazon.com\"", "0 issuewild \"amazon.com\"", "0 iodef \"mailto:${var.contacts.addresses["security"]}\""]
 }
 
 # The domain sends no e-mail until a mail service is chosen; nobody can pretend otherwise.

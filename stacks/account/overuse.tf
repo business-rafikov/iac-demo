@@ -35,7 +35,7 @@ resource "aws_sns_topic_policy" "cost" {
 }
 
 resource "aws_sns_topic_subscription" "cost" {
-  for_each  = toset(var.cost_receivers)
+  for_each  = toset(local.receivers.cost)
   topic_arn = aws_sns_topic.cost.arn
   protocol  = startswith(each.key, "https://") ? "https" : "email"
   endpoint  = each.key

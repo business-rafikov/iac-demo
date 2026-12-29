@@ -39,12 +39,6 @@ ai_models = {
   b = { model_id = "eu.anthropic.claude-haiku-4-5-20251001-v1:0", hourly_token_limit = 10000000 }
 }
 
-alarm_subscriptions = {
-  critical = ["on-call@example.com", "operations@example.com"]
-  warning  = ["operations@example.com"]
-  business = ["operations@example.com", "business@example.com"]
-}
-
 feature_flags = {
   new-checkout = {
     description = "Example: new checkout, first in one country"

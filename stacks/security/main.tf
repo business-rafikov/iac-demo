@@ -91,7 +91,7 @@ resource "aws_sns_topic_policy" "this" {
 }
 
 resource "aws_sns_topic_subscription" "this" {
-  for_each  = toset(var.receivers)
+  for_each  = toset(local.receivers.security)
   topic_arn = aws_sns_topic.this.arn
   protocol  = startswith(each.key, "https://") ? "https" : "email"
   endpoint  = each.key

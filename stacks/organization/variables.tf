@@ -1,7 +1,7 @@
 variable "accounts" {
-  description = "Member accounts. unit is foundation, development or production; regions limits the account."
+  description = "Member accounts. email only if it differs from contacts.aws_accounts; unit is foundation, development or production; regions limits the account."
   type = map(object({
-    email   = string
+    email   = optional(string)
     unit    = string
     regions = list(string)
   }))

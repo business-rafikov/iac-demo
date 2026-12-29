@@ -181,11 +181,6 @@ variable "feature_flags" {
   default = {}
 }
 
-variable "alarm_subscriptions" {
-  description = "Receivers by level (critical, warning, business)."
-  type        = map(list(string))
-}
-
 variable "grafana_enabled" {
   description = "Create Managed Grafana."
   type        = bool

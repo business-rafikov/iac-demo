@@ -39,12 +39,6 @@ ai_models = {
   b = { model_id = "eu.anthropic.claude-haiku-4-5-20251001-v1:0", hourly_token_limit = 1000000 }
 }
 
-alarm_subscriptions = {
-  critical = ["on-call@example.com", "operations@example.com"]
-  warning  = ["operations@example.com"]
-  business = ["operations@example.com", "business@example.com"]
-}
-
 # Outside these hours services and databases stop.
 office_hours = {
   start    = "cron(0 6 ? * MON-FRI *)"

@@ -67,7 +67,17 @@ Records go to the logging service, which writes them to the table `logs.events` 
 
 Every alarm names its section in [runbooks.md](runbooks.md). The limits are starting values; adjust them after the first weeks, otherwise alarms are ignored.
 
-Receivers are entered in `alarm_subscriptions` of each cell. AWS sends each address a confirmation; **without a click on it no alarm arrives**. An on-call service such as PagerDuty is connected through its e-mail address.
+### Receivers
+
+All addresses are in one file, `environments/contacts.tfvars`, and every stack reads it:
+
+- `addresses`: each address once, by role (`operations`, `on-call`, `finance`, `business`, `security`);
+- `alarms`: which roles receive critical, warning, business, cost and security alarms;
+- `aws_accounts`: pattern for the addresses of the AWS accounts. Each account needs its own address; if your mail system does not know the form `aws+name@…`, enter `email` for single accounts in `environments/management/organization.tfvars`.
+
+Unknown roles and alarms without a receiver are refused, and costs must reach at least two addresses. Use shared mailboxes instead of addresses of persons. A change takes effect with the next **Apply** of the stacks `account`, `cell`, `security` and `shared`. Changing the address of an existing AWS account may need a confirmation in the console.
+
+AWS sends each address a confirmation; **without a click on it no alarm arrives**. An on-call service such as PagerDuty is connected through its e-mail address.
 
 ## How long data is kept
 

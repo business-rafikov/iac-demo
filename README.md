@@ -130,7 +130,7 @@ Expect several days: AWS has to approve quotas, and people have to decide names 
 
 1. Create the management account. Secure its root user with a hardware key.
 2. In its region `eu-west-1` switch on IAM Identity Center, demand a second factor, and create your own user with administrator rights.
-3. Enter domain, project name and the number of the management account in `environments/common.tfvars`. Replace e-mail addresses in `environments/`.
+3. Enter domain, project name and the number of the management account in `environments/common.tfvars`. Enter all e-mail addresses in `environments/contacts.tfvars`; they are needed nowhere else.
 4. Enter your GitHub repository under `github` in the same file. AWS accepts only workflows of exactly this repository, recognized by names and permanent numbers. Show the numbers of owner and repository:
 
    ```bash

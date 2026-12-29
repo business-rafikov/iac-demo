@@ -19,7 +19,7 @@ The step from load balancer to container is not encrypted by us; it stays in the
 
 - **GuardDuty** searches for attacks in all accounts and used regions, **Security Hub** for weak settings, **Access Analyzer** for resources open to outsiders.
 - **CloudTrail** records all actions in all regions, **Config** all changes of settings, both in an account of their own.
-- Important findings go to the address in `environments/security/security.tfvars`.
+- Important findings go to the receivers of security alarms in `environments/contacts.tfvars`.
 
 ## Data
 

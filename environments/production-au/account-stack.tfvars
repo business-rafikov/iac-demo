@@ -8,8 +8,7 @@ cost_alerts = {
   forecast_percent = [100, 150]
   day_percent      = 150
 }
-cost_receivers = ["operations@example.com", "finance@example.com"]
-has_workload   = true
+has_workload = true
 service_budgets_usd = {
   "Amazon Bedrock"    = 1000
   "Amazon CloudFront" = 1000

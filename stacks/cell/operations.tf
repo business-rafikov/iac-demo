@@ -4,7 +4,7 @@ module "observability" {
 
   name                     = local.prefix
   always_on                = var.office_hours == null
-  subscriptions            = var.alarm_subscriptions
+  subscriptions            = { for level in ["critical", "warning", "business"] : level => local.receivers[level] }
   vpc_id                   = module.network.vpc_id
   vpc_cidr                 = var.network.cidr
   access_subnet_ids        = module.network.subnet_ids["access"]

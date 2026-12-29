@@ -54,14 +54,6 @@ variable "has_workload" {
   type        = bool
   default     = false
 }
-variable "cost_receivers" {
-  description = "At least two receivers of cost alarms: e-mail or https address."
-  type        = list(string)
-  validation {
-    condition     = length(var.cost_receivers) >= 2
-    error_message = "Cost alarms must reach at least two receivers."
-  }
-}
 variable "archive_ready" {
   description = "The stack log-archive exists. False only in the first run (README.md, Setup)."
   type        = bool

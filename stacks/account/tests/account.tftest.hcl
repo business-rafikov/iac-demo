@@ -55,3 +55,14 @@ run "refuses_alarms_without_the_limit" {
   }
   expect_failures = [var.cost_alerts]
 }
+run "refuses_unknown_receiver" {
+  command = plan
+  variables {
+    contacts = {
+      addresses    = { operations = "operations@example.com", finance = "finance@example.com", security = "security@example.com" }
+      alarms       = { critical = ["nobody"], warning = ["operations"], business = ["operations"], cost = ["operations", "finance"], security = ["security"] }
+      aws_accounts = "aws+%s@example.com"
+    }
+  }
+  expect_failures = [var.contacts]
+}

@@ -43,10 +43,6 @@ variable "catalog_owner" {
   description = "Cell whose CRM maintains the catalog."
   type        = string
 }
-variable "security_contact" {
-  description = "Address for reports on certificates."
-  type        = string
-}
 variable "sends_mail" {
   description = "True after a mail service is set up with its own SPF, DKIM and DMARC entries."
   type        = bool

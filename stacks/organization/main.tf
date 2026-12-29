@@ -20,7 +20,7 @@ resource "aws_organizations_organizational_unit" "this" {
 resource "aws_organizations_account" "this" {
   for_each                   = var.accounts
   name                       = "${var.common.project}-${each.key}"
-  email                      = each.value.email
+  email                      = coalesce(each.value.email, format(var.contacts.aws_accounts, each.key))
   parent_id                  = aws_organizations_organizational_unit.this[each.value.unit].id
   iam_user_access_to_billing = "DENY"
   role_name                  = "OrganizationAccountAccessRole"
