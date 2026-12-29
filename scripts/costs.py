@@ -15,10 +15,12 @@ import urllib.request
 
 import hcl2
 
+import locations
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/{service}/current/{region}/index.csv"
 HOURS = 730
-CELLS = ["production-eu", "production-us", "production-au", "development", "testing"]
+CELLS = [*locations.open_accounts(), "development", "testing"]  # only locations that serve customers
 SERVICES = ["AmazonECS", "AmazonRDS", "AmazonMSK", "AmazonElastiCache", "AmazonVPC", "AWSELB",
             "AmazonEC2", "AWSCertificateManager", "AmazonGrafana", "awskms", "AWSSecretsManager"]
 INTERFACE_ENDPOINTS = {True: 16, False: 5}  # all_private_endpoints in stacks/cell/foundation.tf
@@ -208,7 +210,7 @@ def main():
         lines += [f"## {title}", ""]
         table([name for name, (_, column) in columns.items() if column == kind])
     lines += ["## Total", "",
-              f"All five environments: **about {total['start']:,.0f} {currency} per month at the start**, about {total['busy']:,.0f} {currency} in a busy month.", "",
+              f"All {len(CELLS)} environments: **about {total['start']:,.0f} {currency} per month at the start**, about {total['busy']:,.0f} {currency} in a busy month.", "",
               "## Assumptions about use", "",
               "| Per month | Production cell, start | Production cell, busy | Development, testing |", "|---|---:|---:|---:|"]
     names = {"visits": "Visits", "requests_per_visit": "Requests per visit", "delivery_gb": "Data delivered to customers, GB",

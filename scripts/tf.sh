@@ -27,7 +27,7 @@ files=("$config/common.tfvars" "$config/contacts.tfvars" "$environments/$account
 case "$stack" in
   account) files+=("$config/money.tfvars" "$config/budgets.tfvars") ;;
   organization) files+=("$config/chaos.tfvars" "$environments/$account/organization.tfvars") ;;
-  shared) files+=("$config/repositories.tfvars" "$environments/$account/shared.tfvars") ;;
+  shared) files+=("$config/repositories.tfvars" "$config/locations.tfvars" "$environments/$account/shared.tfvars") ;;
   cell)
     if [[ "$environment" == production ]]; then
       files+=("$environments/production.tfvars")

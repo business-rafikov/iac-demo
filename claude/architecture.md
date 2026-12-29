@@ -12,7 +12,7 @@ The global ecommerce system runs in three independent **cells**, each in its own
 | `development` | Development team | Mumbai, `ap-south-1` | none | `development` |
 | `testing` | Acceptance before production | Ireland, `eu-west-1` | none | `testing` |
 
-Countries are assigned in `config/environments/shared/shared.tfvars`. Moving a country changes where its visitors are sent; it does not move their data. The list says where a visitor is served, not where goods are sold: sales, payment and delivery by country, including sanctions, are rules of the application.
+Countries are assigned in `config/environments/shared/shared.tfvars`. Moving a country changes where its visitors are sent; it does not move their data. All countries can also be served from one location: [locations.md](locations.md). The list says where a visitor is served, not where goods are sold: sales, payment and delivery by country, including sanctions, are rules of the application.
 
 ## One cell
 
@@ -219,6 +219,7 @@ A file of one environment wins over its kind: an entry such as `cache` or `datab
 | `contacts.tfvars` | E-mail addresses, Telegram groups, on-call service, who receives which alarm | [monitoring.md](monitoring.md#receivers) |
 | `money.tfvars` | Value of a budget unit, currency, exchange rate | [costs.md](costs.md#units-and-currency) |
 | `budgets.tfvars` | Limits and cost alarms of all accounts | [costs.md](costs.md#flexible-alarms) |
+| `locations.tfvars` | Open locations, and countries that still wait for their move; written by `scripts/locations.py` | [locations.md](locations.md) |
 | `chaos.tfvars` | Blast radius: environments in which chaos experiments are permitted | [chaos-engineering.md](chaos-engineering.md#blast-radius) |
 | `networks.tfvars` | Private addresses of all environments | [network-and-vpn.md](network-and-vpn.md#ip-addresses) |
 | `feature-flags.tfvars` | New features by environment and country | [ci-cd.md](ci-cd.md#features-by-region-and-country) |

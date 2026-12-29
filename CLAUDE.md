@@ -38,6 +38,7 @@ A cloud-based ecommerce system with several components:
 - **Chaos engineering:** experiments in `chaos/` inject faults into a real environment before production starts. They roll everything back and never run where customers are served.
 - **Response times:** content is cached, and servers are placed close to customers.
 - **Network:** DNS, IP addresses and firewalls are part of the configuration.
+- **Locations:** one command switches between three locations and one. Customer data does not move by itself.
 - **Autoscaling** covers services and storage, always with an upper limit.
 - **Containers:** Podman first. Images are built, tested and run locally with rootless Podman; own servers run containers with rootless Podman. Docker is used only where Podman cannot do the task, with the reason documented.
 

@@ -27,12 +27,31 @@ variable "cells" {
     countries = list(string)
   }))
 }
+variable "locations" {
+  description = "Production cells to which visitors are sent, and countries that another cell still serves: scripts/locations.py."
+  type = object({
+    open            = list(string)
+    still_served_by = map(string)
+  })
+  validation {
+    condition     = length(var.locations.open) > 0 && alltrue([for cell in var.locations.open : length(try(var.cells[cell].countries, [])) > 0])
+    error_message = "At least one cell has to be open, and only cells with countries can be."
+  }
+  validation {
+    condition     = length(setsubtract(values(var.locations.still_served_by), var.locations.open)) == 0
+    error_message = "A country can be served only by an open cell."
+  }
+  validation {
+    condition     = length(setsubtract(keys(var.locations.still_served_by), flatten([for cell in values(var.cells) : cell.countries]))) == 0
+    error_message = "Only countries from the list of a cell can be in still_served_by."
+  }
+}
 variable "default_cell" {
-  description = "Cell for all other countries."
+  description = "Cell for all other countries, if it is open; otherwise the first open one."
   type        = string
 }
 variable "catalog_owner" {
-  description = "Cell whose CRM maintains the catalog."
+  description = "Cell whose CRM maintains the catalog, if it is open; otherwise the first open one."
   type        = string
 }
 variable "sends_mail" {

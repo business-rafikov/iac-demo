@@ -94,6 +94,7 @@ Details: [claude/architecture.md](claude/architecture.md).
 | Document | Contents |
 |---|---|
 | [claude/architecture.md](claude/architecture.md) | Cells, services, scheduler, paths of data, availability |
+| [claude/locations.md](claude/locations.md) | One or three locations with one command, moving customers between them |
 | [claude/decisions.md](claude/decisions.md) | Decisions with reasons, open points |
 | [claude/network-and-vpn.md](claude/network-and-vpn.md) | Public entries, DNS, IP addresses, firewalls, VPN |
 | [claude/access-control.md](claude/access-control.md) | Who may reach what, for every component; emergency access |
@@ -140,6 +141,8 @@ Expect several days: AWS has to approve quotas, and people have to decide names 
    ```
 
 5. Create the repositories of the applications and enter their names and numbers in `config/repositories.tfvars`. They belong to the same GitHub owner.
+
+6. Start with one location instead of three? Decide now: `scripts/locations.py single eu --with-development`. It is much cheaper; read first what a later return means for customers: [claude/locations.md](claude/locations.md).
 
 #### 2. Organization
 
@@ -204,7 +207,7 @@ Then run **Platform images** and enter the printed versions for `development` wi
 
 #### 7. Testing, then production
 
-Repeat step 6 for `testing`, then `production-au` as the smallest market, `production-us`, `production-eu`. Before customers arrive:
+Repeat step 6 for `testing`, then `production-au` as the smallest market, `production-us`, `production-eu`. With [one location](claude/locations.md) build only its account. Before customers arrive:
 
 - [ ] Payment gateways and banks are in `config/domains.tfvars`; their webhooks arrive
 - [ ] Quotas are sufficient for the highest number of containers and AI tokens

@@ -27,12 +27,12 @@ data "aws_iam_policy_document" "catalog_exchange" {
     resources = ["arn:aws:s3:::${var.common.project}-catalog-exchange-${var.common.account_ids[var.account]}/*"]
     principals {
       type        = "AWS"
-      identifiers = ["arn:aws:iam::${var.common.account_ids[var.cells[var.catalog_owner].account]}:root"]
+      identifiers = ["arn:aws:iam::${var.common.account_ids[var.cells[local.catalog_owner].account]}:root"]
     }
     condition {
       test     = "ArnLike"
       variable = "aws:PrincipalArn"
-      values   = ["arn:aws:iam::*:role/${var.common.project}-${var.catalog_owner}-crm-jobs-task"]
+      values   = ["arn:aws:iam::*:role/${var.common.project}-${local.catalog_owner}-crm-jobs-task"]
     }
   }
 }

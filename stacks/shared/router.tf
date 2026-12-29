@@ -6,7 +6,14 @@ locals {
     www  = "www.${var.common.domain}"
     api  = "api.${var.common.domain}"
   }
-  countries = merge([for cell, config in var.cells : { for country in config.countries : country => cell }]...)
+  default_cell  = contains(var.locations.open, var.default_cell) ? var.default_cell : var.locations.open[0]
+  catalog_owner = contains(var.locations.open, var.catalog_owner) ? var.catalog_owner : var.locations.open[0]
+  # The same rules as served() in scripts/locations.py. Closed cells keep their names in DNS and
+  # their copies of images: they stay reachable directly until they are removed.
+  countries = merge([for cell, config in var.cells : {
+    for country in config.countries : country =>
+    lookup(var.locations.still_served_by, country, contains(var.locations.open, cell) ? cell : local.default_cell)
+  }]...)
 }
 
 resource "aws_cloudfront_function" "router" {
@@ -16,7 +23,7 @@ resource "aws_cloudfront_function" "router" {
   publish = true
   code = templatefile("${path.module}/templates/router.js.tftpl", {
     countries    = jsonencode(local.countries)
-    default_cell = var.default_cell
+    default_cell = local.default_cell
     domain       = var.common.domain
   })
 }
@@ -83,7 +90,7 @@ resource "aws_cloudfront_distribution" "router" {
   # Required by CloudFront, never called: the function answers every request.
   origin {
     origin_id   = "unused"
-    domain_name = "${var.default_cell}.${var.common.domain}"
+    domain_name = "${local.default_cell}.${var.common.domain}"
     custom_origin_config {
       http_port              = 80
       https_port             = 443

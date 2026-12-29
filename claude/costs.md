@@ -47,7 +47,7 @@ Fixed costs without a single visitor are about $4,000 per production cell. This 
 | Measure | Saves about | Consequence |
 |---|---:|---|
 | Commit for 1 year to MariaDB, Valkey and Fargate, after 2–3 months of measuring | 20–35 % of these parts | Payment even without use |
-| Start with one or two production cells | $4,300–4,800 per cell | Longer response times for distant customers; personal data in a foreign area |
+| Start with one or two production cells | $4,300–4,800 per cell | Longer response times for distant customers; personal data in a foreign area. One command: [locations.md](locations.md) |
 | Send simple AI questions to model B | up to 65 % of model A | Quality has to be proved by the evaluation service |
 | Reuse the fixed part of AI prompts (prompt caching) | depends on the length of the prompt | Change in the application |
 | Smaller Kafka brokers `kafka.t3.small` in a small cell | $400 | Less throughput; not recommended by AWS for heavy load |

@@ -30,6 +30,7 @@
 | 26 | One folder `config/` for all values: whole system, kind of environment, single environment | Every value is entered once and is easy to find | A change of a common file concerns several environments; each still needs its own **Apply** |
 | 27 | Versions are entered by the workflow **Release**, but **Plan** and **Apply** stay separate | No copying by hand between environments, none is skipped, a person still decides about production | Three starts per environment; the order is checked in the files, not on the servers |
 | 28 | Chaos experiments with own scripts; permitted only in listed environments | Recovery, alarms and runbooks are checked before customers depend on them | An additional right in AWS for operations; production accounts must be removed from the list before the launch |
+| 29 | One command switches between one and three locations; countries can follow one by one | Cheap start possible; customers of a country move before its visitors | Copying customers is a task of the applications: [locations.md](locations.md#from-one-location-to-three) |
 
 ## Open points for the owner
 
@@ -38,3 +39,4 @@
 - Legal check of transfers of personal data to support in the Philippines and Brazil and to developers.
 - Real duration of scheduled jobs, number of visits, number of helpdesk questions.
 - Which CRM tables RAG needs.
+- Common reports of all locations for the central office. Each location has its own CRM database, and no common one exists yet. Suggestion: every location sends totals without personal data to one reporting database; the CRM itself stays as it is.
