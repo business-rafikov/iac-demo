@@ -97,10 +97,14 @@ Every alarm e-mail begins with its environment in the **sender name**:
 - **Telegram** is quick to read, but nobody notices when a message is not read. It never replaces the on-call service.
 - **The on-call service** is PagerDuty. It notifies by app, call and SMS, repeats, and goes on to the next person without an answer. When an alarm ends, its incident is closed by itself, except security findings and direct access, which a person closes.
 - **SMS is not sent from AWS.** AWS supports it, but the United Arab Emirates, India and the Philippines require a registered sender, and new accounts may spend only $1 a month until AWS raises the limit. The on-call service sends SMS itself; [its list of countries](https://support.pagerduty.com/main/docs/supported-countries) shows where this is reliable. The app should be the first way and a call the second.
+- **The end of an alarm** is reported too, by e-mail and Telegram. Costs, quotas, security findings and direct access have no end message.
+- **Switching a channel off:** `telegram = null` or `on_call = null` in `environments/contacts.tfvars`, then **Apply** of the stacks `cell` and `security`.
 
 **What leaves AWS:** environment, level, name of the alarm, link to the runbook, and for security findings title and account number. Names of persons and the full text stay in the e-mail.
 
 **How it works:** the module `alarm-channel` starts a small function for each channel. It runs outside our network, so it works when the network fails, and it cannot reach any server. If a channel refuses a message, Lambda tries twice more and an alarm goes out by the other ways.
+
+The code is in `modules/alarm-channel/function/`, its tests in `scripts/test_alarm_channel.py`. `scripts/tf.sh` packs it before each run into a file that is the same on every computer, because **Plan** and **Apply** run on different machines. Therefore start Terraform only through `scripts/tf.sh`.
 
 #### Setting up Telegram
 
@@ -143,6 +147,8 @@ All addresses are in one file, `environments/contacts.tfvars`, and every stack r
 - `addresses`: each address once, by role (`operations`, `on-call`, `finance`, `business`, `security`);
 - `alarms`: which roles receive critical, warning, business, cost and security alarms;
 - `aws_accounts`: pattern for the addresses of the AWS accounts. Each account needs its own address; if your mail system does not know the form `aws+name@…`, enter `email` for single accounts in `environments/management/organization.tfvars`.
+
+All environments share these receivers: a critical alarm of development also reaches the e-mail address `on-call`, marked as described above.
 
 Unknown roles and alarms without a receiver are refused, and costs must reach at least two addresses. Use shared mailboxes instead of addresses of persons. A change takes effect with the next **Apply** of the stacks `account`, `cell`, `security` and `shared`. Changing the address of an existing AWS account may need a confirmation in the console.
 
