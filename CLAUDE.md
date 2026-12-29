@@ -35,6 +35,7 @@ A cloud-based ecommerce system with several components:
 - **CI/CD:** all repositories (infrastructure and applications) are hosted on GitHub, so CI/CD is based on GitHub Actions.
 - **VPN** protects access to all UIs and servers. The only exceptions are customer-facing entries (website, mobile API, media) and webhooks for external services (payment gateways, banks).
 - **Emergency access:** direct access to deployed elements of the infrastructure is possible in extreme cases; it is limited in time, personal, recorded and raises an alarm.
+- **Rehearsals:** scripts in `emulators/` cause critical situations in a real environment before production starts. They bring everything back and never run where customers are served.
 - **Response times:** content is cached, and servers are placed close to customers.
 - **Network:** DNS, IP addresses and firewalls are part of the configuration.
 - **Autoscaling** covers services and storage, always with an upper limit.

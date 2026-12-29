@@ -12,6 +12,7 @@ override.tf
 terraform.rc
 # Local tools and secrets
 .venv/
+.venv-simulation/
 .env
 .env.*
 !.env.example
@@ -19,6 +20,9 @@ terraform.rc
 *.key
 *.p12
 __pycache__/
+
+# Results of emulated situations name real environments
+emulators/reports/
 
 # Packed by scripts/build_functions.py
 modules/*/*function*.zip

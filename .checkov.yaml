@@ -1,7 +1,7 @@
 # Security rules of Checkov. Every exception has its reason here.
 directory: [.]
 framework: [terraform, github_actions]
-skip-path: ['/\.terraform/']
+skip-path: ['/\.terraform/', '\.venv']
 compact: true
 quiet: true
 skip-check:

@@ -43,6 +43,10 @@ locals {
       text    = "Applies the stack grafana from a computer on the VPN", hours = 2
       managed = [], inline = data.aws_iam_policy_document.dashboards.json
     }
+    emulation = {
+      text    = "Causes critical situations on purpose: emulators/", hours = 8
+      managed = ["ReadOnlyAccess"], inline = data.aws_iam_policy_document.emulation.json
+    }
     break-glass = {
       text    = "Administrator, every use is an incident", hours = 1
       managed = ["AdministratorAccess"], inline = null
@@ -63,6 +67,7 @@ locals {
     [for account in local.all : { group = "operations", set = "operator", account = account }],
     [for account in local.workloads : { group = "data-science", set = "data-reader", account = account }],
     [for account in local.workloads : { group = "operations", set = "dashboards", account = account }],
+    [for account in var.emulation_accounts : { group = "operations", set = "emulation", account = account }],
     [for account in local.workloads : { group = "emergency", set = "emergency", account = account }],
     [for account in local.all : { group = "break-glass", set = "break-glass", account = account }],
     [for account in local.all : { group = "billing", set = "billing", account = account }],
@@ -224,6 +229,106 @@ data "aws_iam_policy_document" "emergency" {
   }
 }
 
+# Exactly the changes that emulators/ makes; scripts/test_emulators.py compares both.
+data "aws_iam_policy_document" "emulation" {
+  source_policy_documents = [data.aws_iam_policy_document.no_customer_data.json]
+  statement {
+    sid       = "ServicesOfCells"
+    actions   = ["ecs:StopTask", "ecs:UpdateService"]
+    resources = ["arn:aws:ecs:*:*:task/${var.common.project}-*/*", "arn:aws:ecs:*:*:service/${var.common.project}-*/*"]
+  }
+  statement {
+    sid       = "StartToolbox"
+    actions   = ["ecs:RunTask"]
+    resources = ["arn:aws:ecs:*:*:task-definition/${var.common.project}-*-toolbox:*"]
+  }
+  # AWS does not limit these actions to single resources.
+  statement {
+    sid = "WithoutResource"
+    actions = [
+      "ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition", "application-autoscaling:RegisterScalableTarget",
+      "ec2:CreateNetworkAcl", "ec2:ReplaceNetworkAclAssociation", "guardduty:CreateSampleFindings",
+    ]
+    resources = ["*"]
+  }
+  statement {
+    sid       = "RolesOfContainers"
+    actions   = ["iam:PassRole"]
+    resources = ["arn:aws:iam::*:role/${var.common.project}-*"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com"]
+    }
+  }
+  statement {
+    sid       = "RestartDataStores"
+    actions   = ["rds:RebootDBInstance", "elasticache:TestFailover", "elasticache:RebootCacheCluster", "kafka:RebootBroker"]
+    resources = ["arn:aws:rds:*:*:db:${var.common.project}-*", "arn:aws:elasticache:*:*:*:${var.common.project}-*", "arn:aws:kafka:*:*:cluster/${var.common.project}-*"]
+  }
+  statement {
+    sid       = "RestoreIntoCopy"
+    actions   = ["rds:RestoreDBInstanceToPointInTime"]
+    resources = ["arn:aws:rds:*:*:db:${var.common.project}-*", "arn:aws:rds:*:*:subgrp:${var.common.project}-*", "arn:aws:rds:*:*:pg:*", "arn:aws:rds:*:*:og:*"]
+  }
+  statement {
+    sid       = "OnlyTheCopy"
+    actions   = ["rds:DeleteDBInstance", "rds:AddTagsToResource"]
+    resources = ["arn:aws:rds:*:*:db:${var.common.project}-*-emulation"]
+  }
+  statement {
+    sid       = "ClickHouseServers"
+    actions   = ["ec2:StopInstances", "ec2:StartInstances"]
+    resources = ["arn:aws:ec2:*:*:instance/*"]
+    condition {
+      test     = "StringLike"
+      variable = "aws:ResourceTag/Name"
+      values   = ["${var.common.project}-*-clickhouse-*"]
+    }
+  }
+  statement {
+    sid       = "NameOwnNetworkAcl"
+    actions   = ["ec2:CreateTags"]
+    resources = ["arn:aws:ec2:*:*:network-acl/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:CreateAction"
+      values   = ["CreateNetworkAcl"]
+    }
+  }
+  statement {
+    sid       = "DeleteOwnNetworkAcl"
+    actions   = ["ec2:DeleteNetworkAcl"]
+    resources = ["arn:aws:ec2:*:*:network-acl/*"]
+    condition {
+      test     = "StringLike"
+      variable = "aws:ResourceTag/Name"
+      values   = ["${var.common.project}-*-emulation"]
+    }
+  }
+  # Encrypted disks and copies of databases need a grant for the service that uses them.
+  statement {
+    sid       = "KeysThroughServices"
+    actions   = ["kms:CreateGrant", "kms:DescribeKey", "kms:Decrypt", "kms:GenerateDataKeyWithoutPlaintext"]
+    resources = ["*"]
+    condition {
+      test     = "StringLike"
+      variable = "kms:ViaService"
+      values   = ["ec2.*.amazonaws.com", "rds.*.amazonaws.com"]
+    }
+  }
+  statement {
+    sid       = "RaiseAlarms"
+    actions   = ["cloudwatch:SetAlarmState"]
+    resources = ["arn:aws:cloudwatch:*:*:alarm:${var.common.project}-*"]
+  }
+  statement {
+    sid       = "NotesForTheWayBack"
+    actions   = ["ssm:PutParameter", "ssm:DeleteParameter"]
+    resources = ["arn:aws:ssm:*:*:parameter/${var.common.project}-*/emulation"]
+  }
+}
+
 resource "aws_ssoadmin_permission_set" "this" {
   for_each         = local.permission_sets
   instance_arn     = local.instance_arn
@@ -242,7 +347,7 @@ resource "aws_ssoadmin_managed_policy_attachment" "this" {
 }
 
 resource "aws_ssoadmin_permission_set_inline_policy" "this" {
-  for_each           = toset(["viewer", "operator", "data-reader", "dashboards", "emergency"])
+  for_each           = toset(["viewer", "operator", "data-reader", "dashboards", "emergency", "emulation"])
   instance_arn       = local.instance_arn
   permission_set_arn = aws_ssoadmin_permission_set.this[each.key].arn
   inline_policy      = local.permission_sets[each.key].inline

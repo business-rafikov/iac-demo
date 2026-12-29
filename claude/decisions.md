@@ -29,6 +29,7 @@
 | 25 | Budgets in units, currency and rate only in `config/money.tfvars` | Own currency can be used; one place to change | The rate has to be checked by hand, see [costs.md](costs.md#units-and-currency) |
 | 26 | One folder `config/` for all values: whole system, kind of environment, single environment | Every value is entered once and is easy to find | A change of a common file concerns several environments; each still needs its own **Apply** |
 | 27 | Versions are entered by the workflow **Release**, but **Plan** and **Apply** stay separate | No copying by hand between environments, none is skipped, a person still decides about production | Three starts per environment; the order is checked in the files, not on the servers |
+| 28 | Own scripts emulate critical situations; permitted only in listed environments | Recovery, alarms and runbooks are checked before customers depend on them | An additional right in AWS for operations; production accounts must be removed from the list before the launch |
 
 ## Open points for the owner
 

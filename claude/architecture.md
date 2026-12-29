@@ -196,6 +196,7 @@ The last two rows are design values. They become facts after a rehearsal: [runbo
 | `stacks/` | What is deployed together; each has its own state |
 | `config/` | The whole configuration: only values, no code |
 | `scripts/`, `.github/workflows/` | Checks and delivery |
+| `emulators/` | Causes critical situations on purpose: [emulators.md](emulators.md) |
 | `containers/` | Images that belong to the infrastructure |
 
 ### Configuration
@@ -218,6 +219,7 @@ A file of one environment wins over its kind: an entry such as `cache` or `datab
 | `contacts.tfvars` | E-mail addresses, Telegram groups, on-call service, who receives which alarm | [monitoring.md](monitoring.md#receivers) |
 | `money.tfvars` | Value of a budget unit, currency, exchange rate | [costs.md](costs.md#units-and-currency) |
 | `budgets.tfvars` | Limits and cost alarms of all accounts | [costs.md](costs.md#flexible-alarms) |
+| `emulators.tfvars` | Environments in which critical situations may be emulated | [emulators.md](emulators.md#protection) |
 | `networks.tfvars` | Private addresses of all environments | [network-and-vpn.md](network-and-vpn.md#ip-addresses) |
 | `feature-flags.tfvars` | New features by environment and country | [ci-cd.md](ci-cd.md#features-by-region-and-country) |
 | `domains.tfvars` | Foreign names that servers may call | [network-and-vpn.md](network-and-vpn.md#dns) |

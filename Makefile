@@ -5,7 +5,7 @@ TARGETS = management:organization security:security log-archive:log-archive back
 	production-eu:account development:account shared:account production-eu:cell production-us:cell production-au:cell \
 	testing:cell development:cell production-eu:grafana
 
-.PHONY: help check static test test-all costs setup
+.PHONY: help check static test test-all simulate costs setup
 
 help: ## Show all commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 14
@@ -25,6 +25,7 @@ static: ## Format, rules, security, scripts, workflows, references in documents
 	scripts/test_generated_code.sh
 	python3 scripts/test_alarm_channel.py
 	python3 scripts/test_release.py
+	python3 scripts/test_emulators.py
 	actionlint
 	zizmor --offline .
 	checkov --config-file .checkov.yaml
@@ -40,6 +41,11 @@ test-all: ## Tests of all accounts and stacks
 		echo "== $$target"; \
 		$(MAKE) --no-print-directory test ACCOUNT=$${target%%:*} STACK=$${target##*:} || exit 1; \
 	done
+
+simulate: ## Check emulators/ with the program aws and moto, a simulated AWS
+	test -d .venv-simulation || python3 -m venv .venv-simulation
+	.venv-simulation/bin/pip install --quiet --requirement scripts/requirements-simulation.txt
+	.venv-simulation/bin/python scripts/simulate_aws.py
 
 costs: ## Calculate claude/costs-calculated.md from the public price list of AWS
 	python3 scripts/costs.py

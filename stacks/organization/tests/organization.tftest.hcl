@@ -30,4 +30,15 @@ run "organization" {
     condition     = alltrue([for item in local.assignments : item.group != "developers" || item.set != "developer" || item.account == "development"])
     error_message = "Developers change only development."
   }
+  assert {
+    condition     = toset([for item in local.assignments : item.account if item.set == "emulation"]) == toset(var.emulation_accounts)
+    error_message = "Only accounts from config/emulators.tfvars permit emulated situations."
+  }
+}
+run "refuses_emulation_in_foundation_accounts" {
+  command = plan
+  variables {
+    emulation_accounts = ["backup"]
+  }
+  expect_failures = [var.emulation_accounts]
 }

@@ -15,6 +15,8 @@ All repositories are hosted on GitHub; every check and delivery runs in GitHub A
 | **Platform images** | By hand | Builds the toolbox, copies ClickHouse and the collector |
 | **Image** | Called by application repositories | Builds, tests and stores an image with Podman |
 
+**Check** needs no AWS account. How AWS is simulated and how to run the same tests by hand: [testing.md](testing.md).
+
 ## Change of the infrastructure
 
 ```mermaid
