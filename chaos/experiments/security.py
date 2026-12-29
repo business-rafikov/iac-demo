@@ -4,7 +4,7 @@ import time
 import urllib.error
 import urllib.request
 
-from core import Refused, Situation
+from core import Experiment, Refused
 
 FINDING = "CryptoCurrency:EC2/BitcoinTool.B!DNS"
 
@@ -16,7 +16,7 @@ def finding_prepare(environment, target):
     return {"detector": detectors[0]}
 
 
-def finding_begin(environment, target, notes):
+def finding_inject(environment, target, notes):
     environment.change("guardduty create-sample-findings", detector_id=notes["detector"], finding_types=[FINDING])
 
 
@@ -33,9 +33,9 @@ def toolbox_prepare(environment, target):
     return {}
 
 
-def toolbox_end(environment, target, notes):
+def toolbox_rollback(environment, target, notes):
     for task in toolboxes(environment):
-        environment.change("ecs stop-task", cluster=environment.prefix, task=task, reason="End of the emulation")
+        environment.change("ecs stop-task", cluster=environment.prefix, task=task, reason="End of the chaos experiment")
 
 
 # --- Too many requests from one address ---
@@ -47,7 +47,7 @@ MOST = 2 * LIMIT
 
 def answer(address):
     try:
-        with urllib.request.urlopen(urllib.request.Request(address, headers={"User-Agent": "emulator"}), timeout=10) as response:
+        with urllib.request.urlopen(urllib.request.Request(address, headers={"User-Agent": "chaos-experiment"}), timeout=10) as response:
             return response.status
     except urllib.error.HTTPError as error:
         return error.code
@@ -63,8 +63,8 @@ def flood_prepare(environment, target):
     return {"address": address}
 
 
-def flood_begin(environment, target, notes):
-    if environment.trial:
+def flood_inject(environment, target, notes):
+    if environment.dry_run:
         print(f"  would send up to {MOST} requests to {notes['address']}")
         return
     sent, started = 0, time.monotonic()
@@ -87,21 +87,21 @@ def flood_done(environment, target, notes):
     return "refused" in notes
 
 
-SITUATIONS = [
-    Situation(
+EXPERIMENTS = [
+    Experiment(
         name="attack-finding", title="GuardDuty reports an attack (an example, marked [SAMPLE])", runbook="emergency-access",
-        look="The security alarm arrived within 15 minutes. If the same example was reported in the last hours, GuardDuty sends it later",
-        prepare=finding_prepare, begin=finding_begin,
+        hypothesis="The security alarm arrived within 15 minutes. If the same example was reported in the last hours, GuardDuty sends it later",
+        prepare=finding_prepare, inject=finding_inject,
     ),
-    Situation(
+    Experiment(
         name="emergency-access", title="Somebody uses the emergency access", runbook="emergency-access", minutes=2,
-        look="The alarm Direct access named you within 5 minutes",
-        prepare=toolbox_prepare, begin=lambda environment, target, notes: environment.script("scripts/run-task.sh", environment.account, "toolbox"),
-        end=toolbox_end, recovered=lambda environment, target, notes: not toolboxes(environment),
+        hypothesis="The alarm Direct access named you within 5 minutes",
+        prepare=toolbox_prepare, inject=lambda environment, target, notes: environment.script("scripts/run-task.sh", environment.account, "toolbox"),
+        rollback=toolbox_rollback, recovered=lambda environment, target, notes: not toolboxes(environment),
     ),
-    Situation(
+    Experiment(
         name="request-flood", title="One address sends too many requests", runbook="overuse", minutes=5,
-        look="The output above says refused. Other addresses were still served. Your own address stays refused for some minutes",
-        prepare=flood_prepare, begin=flood_begin, done=flood_done, recovered=lambda environment, target, notes: answer(notes["address"]) == 200,
+        hypothesis="The output above says refused. Other addresses were still served. Your own address stays refused for some minutes",
+        prepare=flood_prepare, inject=flood_inject, done=flood_done, recovered=lambda environment, target, notes: answer(notes["address"]) == 200,
     ),
 ]

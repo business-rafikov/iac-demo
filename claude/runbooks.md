@@ -111,7 +111,7 @@ For every critical alarm: say in the team channel that you are working on it; lo
 1. A failure: read the message in AWS Backup, then start the backup by hand.
 2. **Restore one database to a moment:** *RDS → Restore to point in time* creates a new server. Check the data there, then copy the missing rows, or make it the main server. Never overwrite the old one.
 3. **Region is lost:** decide with the owner. Create a cell in the second region from this repository with new values, restore the databases from the copy there, then change the country table in `shared`.
-4. **Rehearse** both every six months, the first with `backup-restore` ([emulators.md](emulators.md)), and enter the real times in [architecture.md](architecture.md#availability).
+4. **Rehearse** both every six months, the first with `backup-restore` ([chaos-engineering.md](chaos-engineering.md)), and enter the real times in [architecture.md](architecture.md#availability).
 
 ## VPN
 

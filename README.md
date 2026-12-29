@@ -107,7 +107,7 @@ Details: [claude/architecture.md](claude/architecture.md).
 | [claude/containers.md](claude/containers.md) | Podman, rules for images |
 | [claude/runbooks.md](claude/runbooks.md) | What to do on an alarm |
 | [claude/testing.md](claude/testing.md) | Tests with a simulated AWS, also by hand |
-| [claude/emulators.md](claude/emulators.md) | Causing critical situations on purpose, before production starts |
+| [claude/chaos-engineering.md](claude/chaos-engineering.md) | Chaos engineering: injecting faults on purpose, before production starts |
 | [CLAUDE.md](CLAUDE.md) | Requirements and rules of this repository |
 
 ### Checks on your computer
@@ -209,7 +209,7 @@ Repeat step 6 for `testing`, then `production-au` as the smallest market, `produ
 - [ ] Payment gateways and banks are in `config/domains.tfvars`; their webhooks arrive
 - [ ] Quotas are sufficient for the highest number of containers and AI tokens
 - [ ] Load test with the expected sales; costs compared with [claude/costs.md](claude/costs.md)
-- [ ] Critical situations emulated in testing, then in this account, and the account removed from `config/emulators.tfvars` again: [claude/emulators.md](claude/emulators.md)
+- [ ] Chaos experiments passed in testing, then in this account, and the account removed from `config/chaos.tfvars` again: [claude/chaos-engineering.md](claude/chaos-engineering.md)
 - [ ] Retention of backups checked **within 3 days**, then the lock is final
 - [ ] Every alarm reaches a person
 

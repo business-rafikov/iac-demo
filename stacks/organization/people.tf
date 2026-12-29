@@ -43,9 +43,9 @@ locals {
       text    = "Applies the stack grafana from a computer on the VPN", hours = 2
       managed = [], inline = data.aws_iam_policy_document.dashboards.json
     }
-    emulation = {
-      text    = "Causes critical situations on purpose: emulators/", hours = 8
-      managed = ["ReadOnlyAccess"], inline = data.aws_iam_policy_document.emulation.json
+    chaos = {
+      text    = "Runs chaos experiments: chaos/", hours = 8
+      managed = ["ReadOnlyAccess"], inline = data.aws_iam_policy_document.chaos.json
     }
     break-glass = {
       text    = "Administrator, every use is an incident", hours = 1
@@ -67,7 +67,7 @@ locals {
     [for account in local.all : { group = "operations", set = "operator", account = account }],
     [for account in local.workloads : { group = "data-science", set = "data-reader", account = account }],
     [for account in local.workloads : { group = "operations", set = "dashboards", account = account }],
-    [for account in var.emulation_accounts : { group = "operations", set = "emulation", account = account }],
+    [for account in var.chaos_accounts : { group = "operations", set = "chaos", account = account }],
     [for account in local.workloads : { group = "emergency", set = "emergency", account = account }],
     [for account in local.all : { group = "break-glass", set = "break-glass", account = account }],
     [for account in local.all : { group = "billing", set = "billing", account = account }],
@@ -229,8 +229,8 @@ data "aws_iam_policy_document" "emergency" {
   }
 }
 
-# Exactly the changes that emulators/ makes; scripts/test_emulators.py compares both.
-data "aws_iam_policy_document" "emulation" {
+# Exactly the changes that chaos/ makes; scripts/test_chaos.py compares both.
+data "aws_iam_policy_document" "chaos" {
   source_policy_documents = [data.aws_iam_policy_document.no_customer_data.json]
   statement {
     sid       = "ServicesOfCells"
@@ -274,7 +274,7 @@ data "aws_iam_policy_document" "emulation" {
   statement {
     sid       = "OnlyTheCopy"
     actions   = ["rds:DeleteDBInstance", "rds:AddTagsToResource"]
-    resources = ["arn:aws:rds:*:*:db:${var.common.project}-*-emulation"]
+    resources = ["arn:aws:rds:*:*:db:${var.common.project}-*-chaos"]
   }
   statement {
     sid       = "ClickHouseServers"
@@ -303,7 +303,7 @@ data "aws_iam_policy_document" "emulation" {
     condition {
       test     = "StringLike"
       variable = "aws:ResourceTag/Name"
-      values   = ["${var.common.project}-*-emulation"]
+      values   = ["${var.common.project}-*-chaos"]
     }
   }
   # Encrypted disks and copies of databases need a grant for the service that uses them.
@@ -323,9 +323,9 @@ data "aws_iam_policy_document" "emulation" {
     resources = ["arn:aws:cloudwatch:*:*:alarm:${var.common.project}-*"]
   }
   statement {
-    sid       = "NotesForTheWayBack"
+    sid       = "NotesForTheRollback"
     actions   = ["ssm:PutParameter", "ssm:DeleteParameter"]
-    resources = ["arn:aws:ssm:*:*:parameter/${var.common.project}-*/emulation"]
+    resources = ["arn:aws:ssm:*:*:parameter/${var.common.project}-*/chaos"]
   }
 }
 
@@ -347,7 +347,7 @@ resource "aws_ssoadmin_managed_policy_attachment" "this" {
 }
 
 resource "aws_ssoadmin_permission_set_inline_policy" "this" {
-  for_each           = toset(["viewer", "operator", "data-reader", "dashboards", "emergency", "emulation"])
+  for_each           = toset(["viewer", "operator", "data-reader", "dashboards", "emergency", "chaos"])
   instance_arn       = local.instance_arn
   permission_set_arn = aws_ssoadmin_permission_set.this[each.key].arn
   inline_policy      = local.permission_sets[each.key].inline

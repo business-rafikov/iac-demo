@@ -1,5 +1,5 @@
 """Do alarms reach people? One alarm of each topic is raised by hand, without any fault behind it."""
-from core import GLOBAL, Refused, Situation, now
+from core import GLOBAL, Experiment, Refused, now
 
 
 def drill_prepare(environment, level):
@@ -15,9 +15,9 @@ def drill_prepare(environment, level):
     return {"alarms": list(chosen.values()), "since": now().isoformat(timespec="seconds")}
 
 
-def drill_begin(environment, level, notes):
+def drill_inject(environment, level, notes):
     for alarm in notes["alarms"]:
-        environment.change("cloudwatch set-alarm-state", alarm["region"], alarm_name=alarm["name"], state_value="ALARM", state_reason="Emulation, no real fault")
+        environment.change("cloudwatch set-alarm-state", alarm["region"], alarm_name=alarm["name"], state_value="ALARM", state_reason="Chaos experiment, no real fault")
 
 
 def drill_sent(environment, level, notes):
@@ -29,18 +29,18 @@ def drill_sent(environment, level, notes):
     return True
 
 
-def drill_end(environment, level, notes):
+def drill_rollback(environment, level, notes):
     # They return by themselves with the next measurement; this is only faster.
     states = environment.alarms()
     for alarm in notes["alarms"]:
         if states.get(alarm["name"], {}).get("state") == "ALARM":
-            environment.change("cloudwatch set-alarm-state", alarm["region"], alarm_name=alarm["name"], state_value="OK", state_reason="End of the emulation")
+            environment.change("cloudwatch set-alarm-state", alarm["region"], alarm_name=alarm["name"], state_value="OK", state_reason="End of the chaos experiment")
 
 
-SITUATIONS = [
-    Situation(
+EXPERIMENTS = [
+    Experiment(
         name="alarm-drill", title="An alarm is raised without a fault", targets=("critical", "warning"), minutes=3, runbook="monitoring",
-        look=f"One message for this region and one for {GLOBAL} arrived everywhere: e-mail, Telegram, and for critical ones of production the on-call service",
-        prepare=drill_prepare, begin=drill_begin, done=drill_sent, end=drill_end,
+        hypothesis=f"One message for this region and one for {GLOBAL} arrived everywhere: e-mail, Telegram, and for critical ones of production the on-call service",
+        prepare=drill_prepare, inject=drill_inject, done=drill_sent, rollback=drill_rollback,
     ),
 ]

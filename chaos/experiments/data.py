@@ -1,7 +1,7 @@
 """Databases, cache, Kafka and ClickHouse fail or change over; a backup is restored."""
 import time
 
-from core import AwsError, Refused, Situation
+from core import AwsError, Experiment, Refused
 
 DATABASES = ("crm", "wordpress", "evaluation")
 
@@ -52,7 +52,7 @@ def cache_prepare(environment, target):
     return {"two": found["AutomaticFailover"] == "enabled", "node": found["MemberClusters"][0], "time": time.time()}
 
 
-def cache_begin(environment, target, notes):
+def cache_inject(environment, target, notes):
     if notes["two"]:
         environment.change("elasticache test-failover", replication_group_id=environment.prefix, node_group_id="0001")
     else:
@@ -81,7 +81,7 @@ def kafka_prepare(environment, broker):
     return {"cluster": found["ClusterArn"], "time": time.time()}
 
 
-def kafka_begin(environment, broker, notes):
+def kafka_inject(environment, broker, notes):
     environment.change("kafka reboot-broker", cluster_arn=notes["cluster"], broker_ids=[broker])
 
 
@@ -100,7 +100,7 @@ def server_prepare(environment, name):
     return {"server": servers[0]}
 
 
-def server_end(environment, name, notes):
+def server_rollback(environment, name, notes):
     if server_state(environment, notes) == "stopping":
         environment.read("ec2 wait instance-stopped", instance_ids=[notes["server"]])
     environment.change("ec2 start-instances", instance_ids=[notes["server"]])
@@ -122,7 +122,7 @@ def restore_prepare(environment, name):
     found = database(environment, f"{environment.prefix}-{name}")
     if not found.get("LatestRestorableTime"):
         raise Refused("There is no backup to restore yet")
-    copy = f"{found['DBInstanceIdentifier']}-emulation"
+    copy = f"{found['DBInstanceIdentifier']}-chaos"
     try:
         database(environment, copy)
     except AwsError as error:
@@ -134,27 +134,27 @@ def restore_prepare(environment, name):
             "groups": [group["VpcSecurityGroupId"] for group in found["VpcSecurityGroups"]], "parameters": found["DBParameterGroups"][0]["DBParameterGroupName"]}
 
 
-def restore_begin(environment, name, notes):
+def restore_inject(environment, name, notes):
     environment.change(
         "rds restore-db-instance-to-point-in-time", source_db_instance_identifier=notes["source"], target_db_instance_identifier=notes["copy"],
         use_latest_restorable_time=True, db_instance_class=notes["class"], db_subnet_group_name=notes["subnets"], vpc_security_group_ids=notes["groups"],
         db_parameter_group_name=notes["parameters"], no_multi_az=True, no_publicly_accessible=True, no_deletion_protection=True,
-        tags=["Key=Emulation,Value=true", "Key=Backup,Value=none"])
+        tags=["Key=Chaos,Value=true", "Key=Backup,Value=none"])
 
 
 def restored(environment, name, notes):
     return database(environment, notes["copy"])["DBInstanceStatus"] == "available"
 
 
-def restore_end(environment, name, notes):
+def restore_rollback(environment, name, notes):
     try:
         found = database(environment, notes["copy"])
     except AwsError as error:
         if "DBInstanceNotFound" in str(error):
             return
         raise
-    if {"Key": "Emulation", "Value": "true"} not in found.get("TagList", []):
-        raise AwsError(f"{notes['copy']} has no mark of the emulation and is not deleted")
+    if {"Key": "Chaos", "Value": "true"} not in found.get("TagList", []):
+        raise AwsError(f"{notes['copy']} has no mark of the chaos experiment and is not deleted")
     environment.change("rds delete-db-instance", db_instance_identifier=notes["copy"], skip_final_snapshot=True, delete_automated_backups=True)
 
 
@@ -166,33 +166,33 @@ def restore_gone(environment, name, notes):
     return False
 
 
-SITUATIONS = [
-    Situation(
+EXPERIMENTS = [
+    Experiment(
         name="database-failover", title="The main server of a database fails", targets=DATABASES, runbook="database",
-        look="Services connected again by themselves; in production an interruption of at most 2 minutes",
-        prepare=restart_prepare, begin=restart, recovered=restarted,
+        hypothesis="Services connected again by themselves; in production an interruption of at most 2 minutes",
+        prepare=restart_prepare, inject=restart, recovered=restarted,
     ),
-    Situation(
+    Experiment(
         name="replica-restart", title="The replica of a database fails", targets=("crm",), runbook="database",
-        look="The CRM did not notice it; RAG answered again afterwards", prepare=replica_prepare, begin=restart, recovered=restarted,
+        hypothesis="The CRM did not notice it; RAG answered again afterwards", prepare=replica_prepare, inject=restart, recovered=restarted,
     ),
-    Situation(
+    Experiment(
         name="cache-failover", title="The main server of the cache fails", runbook="cache",
-        look="In production customers stayed logged in and no job was lost", prepare=cache_prepare, begin=cache_begin, recovered=cache_recovered,
+        hypothesis="In production customers stayed logged in and no job was lost", prepare=cache_prepare, inject=cache_inject, recovered=cache_recovered,
     ),
-    Situation(
+    Experiment(
         name="kafka-broker-restart", title="One Kafka server fails", targets=("1", "2", "3"), runbook="kafka", patience=60,
-        look="Events were written all the time", prepare=kafka_prepare, begin=kafka_begin, recovered=kafka_recovered,
+        hypothesis="Events were written all the time", prepare=kafka_prepare, inject=kafka_inject, recovered=kafka_recovered,
     ),
-    Situation(
+    Experiment(
         name="clickhouse-server-stopped", title="A ClickHouse server is gone", targets=("data-0", "data-1", "keeper-0", "keeper-1", "keeper-2"), minutes=10,
-        look="In production Grafana still shows logs; events of the interruption arrive later from Kafka", runbook="clickhouse",
-        prepare=server_prepare, begin=lambda environment, name, notes: environment.change("ec2 stop-instances", instance_ids=[notes["server"]]),
-        end=server_end, recovered=server_recovered, alarms=lambda name: [f"clickhouse-{name}-down"],
+        hypothesis="In production Grafana still shows logs; events of the interruption arrive later from Kafka", runbook="clickhouse",
+        prepare=server_prepare, inject=lambda environment, name, notes: environment.change("ec2 stop-instances", instance_ids=[notes["server"]]),
+        rollback=server_rollback, recovered=server_recovered, alarms=lambda name: [f"clickhouse-{name}-down"],
     ),
-    Situation(
+    Experiment(
         name="backup-restore", title="A database is restored from its backup", targets=DATABASES, minutes=180, patience=60, runbook="backup",
-        look="Enter the time until the way back began in the table of claude/architecture.md, section Availability",
-        prepare=restore_prepare, begin=restore_begin, done=restored, end=restore_end, recovered=restore_gone,
+        hypothesis="The backup can be restored. Enter the time until the rollback began in the table of claude/architecture.md, section Availability",
+        prepare=restore_prepare, inject=restore_inject, done=restored, rollback=restore_rollback, recovered=restore_gone,
     ),
 ]

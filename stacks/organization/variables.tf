@@ -5,11 +5,11 @@ variable "accounts" {
     unit  = string
   }))
 }
-variable "emulation_accounts" {
-  description = "Accounts in which critical situations may be caused on purpose: config/emulators.tfvars."
+variable "chaos_accounts" {
+  description = "Accounts in which chaos experiments are permitted: config/chaos.tfvars."
   type        = list(string)
   validation {
-    condition     = alltrue([for name in var.emulation_accounts : try(var.accounts[name].unit, "foundation") != "foundation"])
+    condition     = alltrue([for name in var.chaos_accounts : try(var.accounts[name].unit, "foundation") != "foundation"])
     error_message = "Only accounts with an environment."
   }
 }

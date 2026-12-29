@@ -1,10 +1,10 @@
 """A release that does not start must return to the old version by itself."""
-from core import AwsError, Refused, Situation
+from core import AwsError, Experiment, Refused
 
 # What a new version takes over from the old one.
 KEPT = ("family", "taskRoleArn", "executionRoleArn", "networkMode", "containerDefinitions", "volumes", "placementConstraints",
         "requiresCompatibilities", "cpu", "memory", "runtimePlatform", "ephemeralStorage")
-MARK = "/emulated-broken-release"
+MARK = "/chaos-broken-release"
 
 
 def prepare(environment, name):
@@ -14,7 +14,7 @@ def prepare(environment, name):
     return {"version": service["taskDefinition"]}
 
 
-def begin(environment, name, notes):
+def inject(environment, name, notes):
     old = environment.read("ecs describe-task-definition", task_definition=notes["version"])["taskDefinition"]
     new = {key: old[key] for key in KEPT if key in old}
     new["containerDefinitions"] = [{**container, "entryPoint": [MARK], "command": []} for container in new["containerDefinitions"]]
@@ -28,7 +28,7 @@ def returned(environment, name, notes):
     return service["taskDefinition"] == notes["version"] and len(service["deployments"]) == 1
 
 
-def end(environment, name, notes):
+def rollback(environment, name, notes):
     if environment.service(name)["taskDefinition"] != notes["version"]:
         print("  The service did not return by itself; it is returned now")
         environment.change("ecs update-service", cluster=environment.prefix, service=name, task_definition=notes["version"])
@@ -43,10 +43,10 @@ def end(environment, name, notes):
                 print(f"  The broken version stays in the list, which does no harm: {error}")
 
 
-SITUATIONS = [
-    Situation(
+EXPERIMENTS = [
+    Experiment(
         name="broken-release", title="A new version does not start", targets=("crm-worker", "crm-jobs", "crm-web", "crm-api", "rag-agent", "logging"),
-        look="The old version worked all the time, and the service returned to it without help", runbook="service", minutes=45,
-        prepare=prepare, begin=begin, done=returned, end=end, recovered=returned,
+        hypothesis="The old version worked all the time, and the service returned to it without help", runbook="service", minutes=45,
+        prepare=prepare, inject=inject, done=returned, rollback=rollback, recovered=returned,
     ),
 ]

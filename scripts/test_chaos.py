@@ -1,5 +1,5 @@
-"""Tests emulators/ against a small simulated AWS: every situation has to end where it began,
-also after an error or Ctrl+C, and must use only rights of the permission set "emulation"."""
+"""Tests chaos/ against a small simulated AWS: every experiment has to end where it began,
+also after an error or Ctrl+C, and must use only rights of the permission set "chaos"."""
 import builtins
 import contextlib
 import copy
@@ -14,13 +14,13 @@ import tempfile
 
 sys.dont_write_bytecode = True
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "emulators"))
+sys.path.insert(0, str(ROOT / "chaos"))
 import core  # noqa: E402
-import emulate  # noqa: E402
-from situations import ALL, security, services  # noqa: E402
+import chaos  # noqa: E402
+from experiments import ALL, security, services  # noqa: E402
 
 PREFIX, NUMBER = f"{core.value('project', 'common.tfvars')}-testing", "222222222222"
-CHANGES = set()  # actions used by all situations
+CHANGES = set()  # actions used by all experiments
 COMMANDS = {}  # one example of each command, for a check with the real program aws
 
 
@@ -108,14 +108,14 @@ class Cloud:
                 self.fail[1] -= 1
                 if not self.fail[1]:
                     self.fail = None
-                    raise core.AwsError("Emulated refusal")
+                    raise core.AwsError("Simulated refusal")
         one = {key: content[0] if len(content) == 1 else content for key, content in options.items()}
         return getattr(self, name.replace("-", "_").replace(" ", "__"))(one) or {}
 
     # --- Answers. Two underscores separate service and operation.
 
     def sts__get_caller_identity(self, o):
-        return {"Account": NUMBER, "Arn": "arn:aws:sts::1:assumed-role/emulation/tester"}
+        return {"Account": NUMBER, "Arn": "arn:aws:sts::1:assumed-role/chaos/tester"}
 
     def ssm__put_parameter(self, o):
         if self.parameter:
@@ -143,7 +143,7 @@ class Cloud:
         return {"taskArns": list(self.toolbox if "family" in o else self.tasks[o["service_name"]])}
 
     def ecs__stop_task(self, o):
-        assert "Emulat" in o["reason"] or "emulation" in o["reason"]
+        assert "chaos experiment" in o["reason"].lower()
         if o["task"] in self.toolbox:
             self.toolbox.remove(o["task"])
             return
@@ -215,11 +215,11 @@ class Cloud:
 
     def rds__restore_db_instance_to_point_in_time(self, o):
         name = o["target_db_instance_identifier"]
-        self.databases[name] = self.database(name) | {"DBInstanceStatus": "creating", "TagList": [{"Key": "Emulation", "Value": "true"}]}
+        self.databases[name] = self.database(name) | {"DBInstanceStatus": "creating", "TagList": [{"Key": "Chaos", "Value": "true"}]}
         self.after(1500, lambda: self.databases[name].update(DBInstanceStatus="available"))
 
     def rds__delete_db_instance(self, o):
-        assert o["db_instance_identifier"].endswith("-emulation"), "a real database would be deleted"
+        assert o["db_instance_identifier"].endswith("-chaos"), "a real database would be deleted"
         self.after(200, lambda: self.databases.pop(o["db_instance_identifier"]))
 
     def elasticache__describe_replication_groups(self, o):
@@ -283,12 +283,12 @@ def play(cloud, *arguments, typed="testing"):
     core.time.monotonic = lambda: cloud.time
     core.time.time = lambda: cloud.time
     security.answer = lambda address: 200 if cloud.time > 330 or not getattr(cloud, "flooded", 0) else 429
-    core.Environment.script = lambda environment, *words: environment.trial or cloud.toolbox.append("toolbox/1")
+    core.Environment.script = lambda environment, *words: environment.dry_run or cloud.toolbox.append("toolbox/1")
     builtins.input = lambda text: typed
     output = io.StringIO()
     usual = signal.getsignal(signal.SIGTERM)
     with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-        code = emulate.main(list(arguments))
+        code = chaos.main(list(arguments))
     signal.signal(signal.SIGTERM, usual)
     return code, output.getvalue()
 
@@ -300,21 +300,21 @@ real_answer = security.answer
 with tempfile.TemporaryDirectory() as folder:
     core.REPORTS = pathlib.Path(folder)
 
-    # Every situation with every target ends where it began, and the expected alarms are seen.
-    for situation in ALL.values():
-        for target in situation.targets or (None,):
+    # Every experiment with every target ends where it began, and the expected alarms are seen.
+    for experiment in ALL.values():
+        for target in experiment.targets or (None,):
             cloud = Cloud()
             before = cloud.picture()
-            code, output = play(cloud, "run", "testing", situation.name, *([target] if target else []))
+            code, output = play(cloud, "run", "testing", experiment.name, *([target] if target else []))
             assert code == 0, output
-            assert cloud.picture() == before, f"{situation.name} {target} left something behind:\n{output}"
+            assert cloud.picture() == before, f"{experiment.name} {target} left something behind:\n{output}"
 
-    # A trial run changes nothing.
-    for situation in ALL.values():
+    # A dry run changes nothing.
+    for experiment in ALL.values():
         cloud = Cloud()
         CHANGES_BEFORE, before = set(CHANGES), cloud.picture()
         CHANGES.clear()
-        code, output = play(cloud, "run", "testing", situation.name, "--trial")
+        code, output = play(cloud, "run", "testing", experiment.name, "--dry-run")
         assert code == 0 and not CHANGES and cloud.picture() == before, output
         CHANGES |= CHANGES_BEFORE
 
@@ -336,13 +336,13 @@ with tempfile.TemporaryDirectory() as folder:
     before, cloud.fail = cloud.picture(), ["ecs update-service", 2]
     code, output = play(cloud, "run", "testing", "service-stopped")
     assert code == 1 and "stop testing" in output and cloud.parameter, output
-    assert "Another situation is active" in play(cloud, "run", "testing", "cache-failover", "--despite-alarms")[1] or "alarms already" in output
+    assert "Another experiment is active" in play(cloud, "run", "testing", "cache-failover", "--despite-alarms")[1] or "alarms already" in output
     assert "service-stopped" in play(cloud, "status", "testing")[1]
     assert play(cloud, "stop", "testing")[0] == 0 and cloud.picture() == before
 
     # Refusals: production, wrong login, not confirmed, existing alarm, asleep, release running.
     cloud = Cloud()
-    assert "not in config/emulators.tfvars" in play(cloud, "run", "production-eu", "service-crash", typed="production-eu")[1]
+    assert "not in config/chaos.tfvars" in play(cloud, "run", "production-eu", "service-crash", typed="production-eu")[1]
     assert "Not confirmed" in play(cloud, "run", "testing", "service-crash", typed="yes")[1]
     cloud.sts__get_caller_identity = lambda o: {"Account": "999999999999", "Arn": "a/b"}
     assert "logged in to account 999999999999" in play(cloud, "run", "testing", "service-crash")[1]
@@ -368,7 +368,7 @@ with tempfile.TemporaryDirectory() as folder:
     code, output = play(cloud, "run", "testing", "cache-failover")
     assert code == 1 and "Not recovered after 30 minutes" in output
 
-    # Small environments: only one cache server. Then all situations in a row.
+    # Small environments: only one cache server. Then all experiments in a row.
     cloud = Cloud()
     cloud.single = True
     assert play(cloud, "run", "testing", "cache-failover")[0] == 0
@@ -381,11 +381,11 @@ sent = []
 environment = core.Environment("testing")
 with contextlib.redirect_stdout(io.StringIO()):
     security.answer = lambda address: sent.append(address) or (429 if len(sent) > 3000 else 200)
-    security.flood_begin(environment, None, {"address": "https://example.com"})
+    security.flood_inject(environment, None, {"address": "https://example.com"})
     assert 3000 < len(sent) <= 3300
     sent.clear()
     security.answer = lambda address: sent.append(address) or 200
-    security.flood_begin(environment, None, {"address": "https://example.com"})
+    security.flood_inject(environment, None, {"address": "https://example.com"})
     assert len(sent) == security.MOST
 
 # The same names, limits and rights as in the configuration.
@@ -393,11 +393,11 @@ sizes = (ROOT / "config/environments/production.tfvars").read_text().split("serv
 assert set(re.findall(r"^\s*([\w-]+)\s*=", sizes, re.M)) == set(services.SERVICES), "services differ from config/"
 assert f"rate_limit           = optional(number, {security.LIMIT})" in (ROOT / "stacks/cell/variables.tf").read_text(), "limit of requests differs"
 runbooks = (ROOT / "claude/runbooks.md").read_text().lower()
-document = (ROOT / "claude/emulators.md").read_text()
-for situation in ALL.values():
-    assert f"\n## {situation.runbook.replace('-', ' ')}\n" in runbooks, f"no runbook {situation.runbook}"
-    assert f"`{situation.name}`" in document, f"claude/emulators.md does not explain {situation.name}"
-rights = (ROOT / "stacks/organization/people.tf").read_text().split('"aws_iam_policy_document" "emulation"')[1].split("\nresource ")[0]
+document = (ROOT / "claude/chaos-engineering.md").read_text()
+for experiment in ALL.values():
+    assert f"\n## {experiment.runbook.replace('-', ' ')}\n" in runbooks, f"no runbook {experiment.runbook}"
+    assert f"`{experiment.name}`" in document, f"claude/chaos-engineering.md does not explain {experiment.name}"
+rights = (ROOT / "stacks/organization/people.tf").read_text().split('"aws_iam_policy_document" "chaos"')[1].split("\nresource ")[0]
 permitted = {action.lower() for action in re.findall(r'"([\w-]+:\w+)"', rights)}
 used = {action.lower() for action in CHANGES}
 assert used <= permitted, f"rights are missing: {used - permitted}"
@@ -407,4 +407,4 @@ assert permitted - used <= others, f"rights without use: {permitted - used - oth
 
 if os.environ.get("SHOW_COMMANDS"):
     print(json.dumps(COMMANDS))
-print(f"All {len(ALL)} emulated situations end where they began")
+print(f"All {len(ALL)} chaos experiments end where they began")

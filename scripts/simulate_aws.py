@@ -1,4 +1,4 @@
-"""Checks emulators/ with the real program aws and moto, a simulated AWS on this computer.
+"""Checks chaos/ with the real program aws and moto, a simulated AWS on this computer.
 
 Run it with: make simulate. Explained in claude/testing.md. No AWS account, no real login.
 """
@@ -25,13 +25,13 @@ os.environ |= {
     "PATH": f"{PROGRAMS}{os.pathsep}{os.environ['PATH']}", "AWS_ACCESS_KEY_ID": "test", "AWS_SECRET_ACCESS_KEY": "test", "AWS_CONFIG_FILE": os.devnull,
     "AWS_SHARED_CREDENTIALS_FILE": os.devnull, "AWS_MAX_ATTEMPTS": "1", "AWS_ENDPOINT_URL": NOBODY, "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1",
 }
-sys.path.insert(0, str(ROOT / "emulators"))
+sys.path.insert(0, str(ROOT / "chaos"))
 import core  # noqa: E402
-from situations import ALL  # noqa: E402
+from experiments import ALL  # noqa: E402
 
 # --- 1. Does the program aws accept every command? It checks names and forms before it
 #        connects, so "could not connect" means: the command is correct.
-output = subprocess.run([sys.executable, str(ROOT / "scripts/test_emulators.py")], env=os.environ | {"SHOW_COMMANDS": "1"}, capture_output=True, text=True)
+output = subprocess.run([sys.executable, str(ROOT / "scripts/test_chaos.py")], env=os.environ | {"SHOW_COMMANDS": "1"}, capture_output=True, text=True)
 if output.returncode:
     sys.exit(output.stdout + output.stderr)
 commands = json.loads(next(line for line in output.stdout.splitlines() if line.startswith("{")))
@@ -81,17 +81,17 @@ try:
         aws("ec2 replace-network-acl-association", association_id=picture()[subnets[f"data-{zone}"]][0], network_acl_id=own)
     before = {subnet: acl for subnet, (_, acl) in picture().items()}
     for name, target, wanted in (("data-center-lost", "1", "-1"), ("data-cut", None, "data-"), ("internet-cut", None, "public-"), ("analytics-cut", None, "analytics-")):
-        situation = ALL[name]
-        notes = situation.prepare(environment, target)
+        experiment = ALL[name]
+        notes = experiment.prepare(environment, target)
         with contextlib.redirect_stdout(io.StringIO()):
-            core.remember(environment, situation, target, notes, "test")
-            situation.begin(environment, target, notes)
+            core.remember(environment, experiment, target, notes, "test")
+            experiment.inject(environment, target, notes)
         cut = {subnet for subnet, (_, acl) in picture().items() if acl != before[subnet]}
         assert cut == {subnet for part, subnet in subnets.items() if wanted in part}, f"{name} cuts off the wrong part"
         with contextlib.redirect_stdout(io.StringIO()):
-            situation.end(environment, target, core.remembered(environment)["notes"])
+            experiment.rollback(environment, target, core.remembered(environment)["notes"])
             core.forget(environment)
-        assert {subnet: acl for subnet, (_, acl) in picture().items()} == before and situation.recovered(environment, target, notes), f"{name} left something behind"
+        assert {subnet: acl for subnet, (_, acl) in picture().items()} == before and experiment.recovered(environment, target, notes), f"{name} left something behind"
         assert core.remembered(environment) is None
         print(f"{name}: {len(cut)} subnets cut off and brought back")
 finally:

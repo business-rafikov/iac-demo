@@ -31,14 +31,14 @@ run "organization" {
     error_message = "Developers change only development."
   }
   assert {
-    condition     = toset([for item in local.assignments : item.account if item.set == "emulation"]) == toset(var.emulation_accounts)
-    error_message = "Only accounts from config/emulators.tfvars permit emulated situations."
+    condition     = toset([for item in local.assignments : item.account if item.set == "chaos"]) == toset(var.chaos_accounts)
+    error_message = "Only accounts from config/chaos.tfvars permit chaos experiments."
   }
 }
-run "refuses_emulation_in_foundation_accounts" {
+run "refuses_chaos_in_foundation_accounts" {
   command = plan
   variables {
-    emulation_accounts = ["backup"]
+    chaos_accounts = ["backup"]
   }
-  expect_failures = [var.emulation_accounts]
+  expect_failures = [var.chaos_accounts]
 }

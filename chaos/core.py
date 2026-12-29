@@ -1,4 +1,4 @@
-"""Common parts of all emulated situations: safety, calls of AWS, measuring, report."""
+"""Common parts of all chaos experiments: safety, calls of AWS, measuring, report."""
 import dataclasses
 import datetime
 import fnmatch
@@ -12,13 +12,13 @@ import time
 from collections.abc import Callable
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-REPORTS = ROOT / "emulators" / "reports"
+REPORTS = ROOT / "chaos" / "reports"
 GLOBAL = "us-east-1"  # CloudFront and Route 53 report only there
 EVERY = 15  # seconds between two looks
 
 
 class Refused(Exception):
-    """The situation is not started, nothing was changed."""
+    """The experiment is not started, nothing was changed."""
 
 
 class AwsError(Exception):
@@ -35,7 +35,7 @@ def environments():
 
 
 def allowed_accounts():
-    text = re.search(r"^emulation_accounts\s*=\s*\[([^\]]*)\]", (ROOT / "config/emulators.tfvars").read_text(), re.M)
+    text = re.search(r"^chaos_accounts\s*=\s*\[([^\]]*)\]", (ROOT / "config/chaos.tfvars").read_text(), re.M)
     return re.findall(r'"([^"]+)"', text.group(1)) if text else []
 
 
@@ -51,9 +51,9 @@ def run_aws(command):
 
 @dataclasses.dataclass
 class Environment:
-    """One environment in AWS. read() looks, change() changes and only prints in a trial run."""
+    """One environment in AWS. read() looks, change() changes and only prints in a dry run."""
     account: str
-    trial: bool = False
+    dry_run: bool = False
 
     def __post_init__(self):
         folder = f"environments/{self.account}"
@@ -64,7 +64,7 @@ class Environment:
         self.number = value(self.account, "common.tfvars")
         self.website = f"{self.cell}.{value('domain', 'common.tfvars')}"
         self.prefix = f"{self.project}-{self.cell}"
-        self.parameter = f"/{self.prefix}/emulation"
+        self.parameter = f"/{self.prefix}/chaos"
 
     def _command(self, words, options, region):
         command = ["aws", *words.split(), "--region", region or self.region, "--output", "json"]
@@ -86,13 +86,13 @@ class Environment:
     def change(self, words, region=None, **options):
         command = self._command(words, options, region)
         shown = " ".join(word if len(word) < 90 else word[:87] + "..." for word in command)
-        print(f"  {'would run' if self.trial else 'runs'}: {shown}")
-        return {} if self.trial else run_aws(command)
+        print(f"  {'would run' if self.dry_run else 'runs'}: {shown}")
+        return {} if self.dry_run else run_aws(command)
 
     def script(self, *words):
         """Starts one of the scripts of this repository, as a person would do."""
-        print(f"  {'would run' if self.trial else 'runs'}: {' '.join(words)}")
-        if not self.trial:
+        print(f"  {'would run' if self.dry_run else 'runs'}: {' '.join(words)}")
+        if not self.dry_run:
             result = subprocess.run([str(ROOT / words[0]), *words[1:]], capture_output=True, text=True)
             if result.returncode:
                 raise AwsError(result.stderr.strip() or result.stdout.strip())
@@ -124,21 +124,21 @@ class Environment:
 
 
 @dataclasses.dataclass
-class Situation:
-    """What is caused, how it is ended and how to see that everything works again."""
+class Experiment:
+    """One experiment: the fault, the hypothesis, the rollback, and how to recognize the steady state again."""
     name: str
     title: str
-    look: str  # what a person checks meanwhile, because the script cannot see it
+    hypothesis: str  # what should be true; a person checks it, because the script sees only services and alarms
     runbook: str  # section in claude/runbooks.md
-    prepare: Callable  # (environment, target) -> notes that end() needs; changes nothing
-    begin: Callable  # (environment, target, notes)
-    end: Callable = None  # (environment, target, notes); None: it ends by itself
-    recovered: Callable = None  # (environment, target, notes) -> bool
+    prepare: Callable  # (environment, target) -> notes that rollback() needs; changes nothing
+    inject: Callable  # (environment, target, notes): causes the fault
+    rollback: Callable = None  # (environment, target, notes); None: the fault ends by itself
+    recovered: Callable = None  # (environment, target, notes) -> bool: a part of the steady state that services and alarms do not show
     done: Callable = None  # (environment, target, notes) -> bool: enough seen, end it before the time is over
     targets: tuple = ()
     alarms: Callable = lambda target: []  # patterns of alarms that have to be raised
-    minutes: int = 0  # how long it lasts; 0: only one blow
-    patience: int = 30  # minutes until everything has to work again
+    minutes: int = 0  # how long the fault lasts; 0: a single event
+    patience: int = 30  # minutes until the steady state has to return
 
 
 # --- Before -----------------------------------------------------------------
@@ -147,7 +147,7 @@ class Situation:
 def check(environment, despite_alarms=False):
     """Refuses wrong accounts, sleeping environments and environments that already have a problem."""
     if environment.account not in allowed_accounts():
-        raise Refused(f"{environment.account} is not in config/emulators.tfvars. Never add an account that serves customers")
+        raise Refused(f"{environment.account} is not in config/chaos.tfvars. Never add an account that serves customers")
     if environment.number is None or environment.number.startswith("1111111111"):
         raise Refused("config/common.tfvars still contains example accounts: README.md, section Setup")
     login = environment.read("sts get-caller-identity")["Account"]
@@ -174,17 +174,17 @@ def steady(environment):
 
 
 # --- State ------------------------------------------------------------------
-# The notes for the way back are in AWS and not on the computer: anybody can end the
-# situation with "stop", also if the computer that started it is gone.
+# The notes for the rollback are in AWS and not on the computer: anybody can end the
+# experiment with "stop", also if the computer that started it is gone.
 
 
-def remember(environment, situation, target, notes, starter):
-    content = {"situation": situation.name, "target": target, "notes": notes, "starter": starter, "time": now().isoformat(timespec="seconds")}
+def remember(environment, experiment, target, notes, starter):
+    content = {"experiment": experiment.name, "target": target, "notes": notes, "starter": starter, "time": now().isoformat(timespec="seconds")}
     try:
         environment.change("ssm put-parameter", name=environment.parameter, type="String", value=json.dumps(content))
     except AwsError as error:
         if "ParameterAlreadyExists" in str(error):
-            raise Refused(f"Another situation is active. Look at it with: emulators/emulate.py status {environment.account}") from None
+            raise Refused(f"Another experiment is active. Look at it with: chaos/chaos.py status {environment.account}") from None
         raise
 
 
@@ -214,13 +214,13 @@ def matching(patterns, names, prefix):
 
 @dataclasses.dataclass
 class Result:
-    situation: Situation
+    experiment: Experiment
     environment: Environment
     target: str
     started: datetime.datetime
     clock: float
     expected: set
-    already: set  # raised before the start, not a result of the situation
+    already: set  # raised before the start, not a result of the experiment
     raised: dict = dataclasses.field(default_factory=dict)  # alarm -> seconds after the start
     ended: float = None
     recovered: float = None
@@ -234,7 +234,7 @@ class Result:
         for name, alarm in current.items():
             if alarm["state"] == "ALARM" and name not in self.raised and name not in self.already:
                 self.raised[name] = self.elapsed()
-                print(f"  {clock(self.elapsed())} alarm: {name}{'' if name in self.expected else ' (not on the list of this situation)'}")
+                print(f"  {clock(self.elapsed())} alarm: {name}{'' if name in self.expected else ' (not on the list of this experiment)'}")
         return current
 
 
@@ -242,58 +242,58 @@ def clock(seconds):
     return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
 
 
-def carry_out(environment, situation, target, minutes, starter):
-    """Causes the situation, watches it, ends it in any case and waits for the recovery."""
-    notes = situation.prepare(environment, target)
+def carry_out(environment, experiment, target, minutes, starter):
+    """Injects the fault, watches, rolls back in any case and waits for the steady state."""
+    notes = experiment.prepare(environment, target)
     before = environment.alarms()
-    result = Result(situation, environment, target, now(), time.monotonic(), matching(situation.alarms(target), before, environment.prefix),
+    result = Result(experiment, environment, target, now(), time.monotonic(), matching(experiment.alarms(target), before, environment.prefix),
                     raised_now(before))
-    if environment.trial:
-        situation.begin(environment, target, notes)
+    if environment.dry_run:
+        experiment.inject(environment, target, notes)
         print(f"  Expected alarms: {', '.join(sorted(result.expected)) or 'none in CloudWatch'}")
         return result
-    remember(environment, situation, target, notes, starter)
+    remember(environment, experiment, target, notes, starter)
     try:
-        situation.begin(environment, target, notes)
+        experiment.inject(environment, target, notes)
         while result.elapsed() < minutes * 60:
             time.sleep(EVERY)
             result.look_at_alarms()
-            if situation.done and situation.done(environment, target, notes):
+            if experiment.done and experiment.done(environment, target, notes):
                 break
     except KeyboardInterrupt:
         result.problems.append("Ended early by hand")
     except AwsError as error:
         result.problems.append(f"AWS refused a call: {error}")
     finally:
-        # Also after an error in the middle: end() copes with parts that were not begun.
-        bring_back(environment, situation, target, notes, result)
+        # Also after an error in the middle: rollback() copes with parts that were not injected.
+        roll_back(environment, experiment, target, notes, result)
     return result
 
 
-def bring_back(environment, situation, target, notes, result):
+def roll_back(environment, experiment, target, notes, result):
     result.ended = result.elapsed()
-    print(f"  {clock(result.ended)} the way back begins")
-    # Pressing Ctrl+C again must not interrupt the way back.
+    print(f"  {clock(result.ended)} rollback begins")
+    # Pressing Ctrl+C again must not interrupt the rollback.
     usual = {kind: signal.signal(kind, signal.SIG_IGN) for kind in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
     try:
-        if situation.end:
-            situation.end(environment, target, notes)
+        if experiment.rollback:
+            experiment.rollback(environment, target, notes)
         # Only now are the notes no longer needed.
         forget(environment)
     finally:
         for kind, handler in usual.items():
             signal.signal(kind, handler)
-    limit = result.ended + situation.patience * 60
+    limit = result.ended + experiment.patience * 60
     while True:
         time.sleep(EVERY)
         alarms = result.look_at_alarms()
         quiet = all(alarms.get(name, {}).get("state") != "ALARM" for name in result.raised)
-        if quiet and steady(environment) and (not situation.recovered or situation.recovered(environment, target, notes)):
+        if quiet and steady(environment) and (not experiment.recovered or experiment.recovered(environment, target, notes)):
             result.recovered = result.elapsed()
-            print(f"  {clock(result.recovered)} everything works again")
+            print(f"  {clock(result.recovered)} steady state again")
             break
         if result.elapsed() > limit:
-            result.problems.append(f"Not recovered after {situation.patience} minutes. Runbook: claude/runbooks.md#{situation.runbook}")
+            result.problems.append(f"Not recovered after {experiment.patience} minutes. Runbook: claude/runbooks.md#{experiment.runbook}")
             break
     for name in sorted(result.expected - set(result.raised)):
         result.problems.append(f"The alarm {name} was not raised")
@@ -303,22 +303,22 @@ def bring_back(environment, situation, target, notes, result):
 
 
 def report(result, starter):
-    situation, target = result.situation, result.target
+    experiment, target = result.experiment, result.target
     lines = [
-        f"# {situation.title}", "",
-        f"- Environment: {result.environment.account}", f"- Situation: {situation.name} {target or ''}".rstrip(),
+        f"# {experiment.title}", "",
+        f"- Environment: {result.environment.account}", f"- Experiment: {experiment.name} {target or ''}".rstrip(),
         f"- Started: {result.started:%Y-%m-%d %H:%M} UTC by {starter}",
-        f"- Way back began after: {clock(result.ended)}",
-        f"- Everything worked again after: {clock(result.recovered) if result.recovered else 'not reached'}",
+        f"- Rollback began after: {clock(result.ended)}",
+        f"- Steady state again after: {clock(result.recovered) if result.recovered else 'not reached'}",
         f"- Result: {'passed' if not result.problems else 'NOT PASSED'}", "",
         *[f"- Problem: {problem}" for problem in result.problems], "",
         "| Alarm | Raised after | Expected |", "|---|---|---|",
         *[f"| {name} | {clock(seconds)} | {'yes' if name in result.expected else 'no'} |" for name, seconds in result.raised.items()], "",
-        "## To check by a person", "", f"- [ ] {situation.look}",
+        "## Hypothesis, to check by a person", "", f"- [ ] {experiment.hypothesis}",
         "- [ ] The alarms arrived by e-mail, in Telegram and, in production, at the on-call service",
-        f"- [ ] The runbook helped: claude/runbooks.md#{situation.runbook}", "",
+        f"- [ ] The runbook helped: claude/runbooks.md#{experiment.runbook}", "",
     ]
     REPORTS.mkdir(exist_ok=True)
-    file = REPORTS / f"{result.started:%Y-%m-%d-%H%M%S}-{result.environment.account}-{situation.name}.md"
+    file = REPORTS / f"{result.started:%Y-%m-%d-%H%M%S}-{result.environment.account}-{experiment.name}.md"
     file.write_text("\n".join(lines))
     print(f"  Report: {file.relative_to(ROOT) if file.is_relative_to(ROOT) else file}")

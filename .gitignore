@@ -21,8 +21,8 @@ terraform.rc
 *.p12
 __pycache__/
 
-# Results of emulated situations name real environments
-emulators/reports/
+# Reports of chaos experiments name real environments
+chaos/reports/
 
 # Packed by scripts/build_functions.py
 modules/*/*function*.zip

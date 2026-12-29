@@ -14,7 +14,7 @@ Who may reach what, for every part of the infrastructure. Four rules apply every
 | `developers` | development | Everything except rights of people | CRM, WordPress, Grafana; in development also data stores |
 | `developers` | testing, production | Structure and metrics, no customer data | CRM, WordPress, Grafana |
 | `operations` | all | Read everything except customer data and secret values; dashboards | All tiers |
-| `operations` | only accounts in `config/emulators.tfvars` | `emulation`: cause critical situations on purpose, see below | – |
+| `operations` | only accounts in `config/chaos.tfvars` | `chaos`: run chaos experiments, see below | – |
 | `data-science` | workloads | Read Kafka topics; login of the ClickHouse reader | Kafka, ClickHouse, Grafana (view) |
 | `support-l2` | none | None in AWS | CRM only |
 | `emergency` | workloads | Enter servers and containers, 1 hour | All tiers |
@@ -25,7 +25,7 @@ Groups, rights and accounts are described in `stacks/organization/people.tf`. Wh
 
 `emergency` should be empty or contain only the persons on call. Two people check the members of all groups every three months.
 
-**`emulation`** can restart and stop parts of an environment for [emulated situations](emulators.md). It cannot read secrets or customer data directly. But it may start containers with the roles of the services, which AWS cannot limit further, so somebody could misuse it to reach data. Therefore it exists only where there are no customers, and a production account is removed from the list before its launch.
+**`chaos`** can restart and stop parts of an environment for [chaos experiments](chaos-engineering.md). It cannot read secrets or customer data directly. But it may start containers with the roles of the services, which AWS cannot limit further, so somebody could misuse it to reach data. Therefore it exists only where there are no customers, and a production account is removed from the list before its launch.
 
 **L2 support** in the Philippines and Brazil sees personal data masked by default. This is a rule for the CRM: it shows a full value only after a reason is entered, and sends the event `platform.audit` to Kafka. The infrastructure limits support to the CRM; the masking itself has to be implemented in the CRM.
 

@@ -1,5 +1,5 @@
 """Containers fail, disappear or reach their upper limit."""
-from core import Refused, Situation
+from core import Experiment, Refused
 
 ALARMS = {  # patterns after the prefix; those of the website exist only in public environments
     "wordpress-web": ["website-unreachable", "website-5xx"],
@@ -21,7 +21,7 @@ def crash_prepare(environment, name):
 
 def crash(environment, name, notes):
     for task in notes["tasks"]:
-        environment.change("ecs stop-task", cluster=environment.prefix, task=task, reason="Emulated crash")
+        environment.change("ecs stop-task", cluster=environment.prefix, task=task, reason="Chaos experiment: crash")
 
 
 def crash_recovered(environment, name, notes):
@@ -53,7 +53,7 @@ def hold(environment, name, notes, count):
     environment.change("ecs update-service", cluster=environment.prefix, service=name, desired_count=count)
 
 
-def hold_end(environment, name, notes):
+def hold_rollback(environment, name, notes):
     environment.change("ecs update-service", cluster=environment.prefix, service=name, desired_count=notes["count"])
     if "scaling" in notes:
         scaling(environment, name, notes["scaling"])
@@ -66,22 +66,22 @@ def maximum_prepare(environment, name):
     return notes
 
 
-SITUATIONS = [
-    Situation(
+EXPERIMENTS = [
+    Experiment(
         name="service-crash", title="All containers of a service crash at once", targets=("crm-api", *[name for name in SERVICES if name != "crm-api"]),
-        look="Customers saw at most a short error; no order or job was lost", runbook="service",
-        prepare=crash_prepare, begin=crash, recovered=crash_recovered,
+        hypothesis="Customers saw at most a short error; no order or job was lost", runbook="service",
+        prepare=crash_prepare, inject=crash, recovered=crash_recovered,
     ),
-    Situation(
+    Experiment(
         name="service-stopped", title="A service is gone and does not come back by itself", targets=SERVICES, minutes=15,
-        look="The other services go on as far as possible. Alarms of Grafana arrive: SchedulerSilent for crm-scheduler, TelemetryMissing for otel-collector",
-        runbook="service", prepare=hold_prepare, begin=lambda environment, name, notes: hold(environment, name, notes, 0), end=hold_end,
+        hypothesis="The other services go on as far as possible. Alarms of Grafana arrive: SchedulerSilent for crm-scheduler, TelemetryMissing for otel-collector",
+        runbook="service", prepare=hold_prepare, inject=lambda environment, name, notes: hold(environment, name, notes, 0), rollback=hold_rollback,
         alarms=lambda name: ALARMS.get(name, []),
     ),
-    Situation(
+    Experiment(
         name="service-at-maximum", title="A service has reached its upper limit", targets=("crm-web", *[name for name in SERVICES if name not in ("crm-web", "crm-scheduler")]),
-        look="The databases have enough connections for all containers", runbook="scaling", minutes=25,
-        prepare=maximum_prepare, begin=lambda environment, name, notes: hold(environment, name, notes, notes["max"]), end=hold_end,
+        hypothesis="The databases have enough connections for all containers", runbook="scaling", minutes=25,
+        prepare=maximum_prepare, inject=lambda environment, name, notes: hold(environment, name, notes, notes["max"]), rollback=hold_rollback,
         alarms=lambda name: [f"{name}-at-maximum"],
     ),
 ]

@@ -25,7 +25,7 @@ static: ## Format, rules, security, scripts, workflows, references in documents
 	scripts/test_generated_code.sh
 	python3 scripts/test_alarm_channel.py
 	python3 scripts/test_release.py
-	python3 scripts/test_emulators.py
+	python3 scripts/test_chaos.py
 	actionlint
 	zizmor --offline .
 	checkov --config-file .checkov.yaml
@@ -42,7 +42,7 @@ test-all: ## Tests of all accounts and stacks
 		$(MAKE) --no-print-directory test ACCOUNT=$${target%%:*} STACK=$${target##*:} || exit 1; \
 	done
 
-simulate: ## Check emulators/ with the program aws and moto, a simulated AWS
+simulate: ## Check chaos/ with the program aws and moto, a simulated AWS
 	test -d .venv-simulation || python3 -m venv .venv-simulation
 	.venv-simulation/bin/pip install --quiet --requirement scripts/requirements-simulation.txt
 	.venv-simulation/bin/python scripts/simulate_aws.py
