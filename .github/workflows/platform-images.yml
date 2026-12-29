@@ -1,0 +1,38 @@
+# The images that belong to the infrastructure: toolbox, and unchanged copies of ClickHouse
+# and the OpenTelemetry collector. Needs the repository variables REGISTRY and PUSH_ROLE.
+name: Platform images
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  toolbox:
+    if: vars.REGISTRY != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/image.yml
+    with:
+      image: toolbox
+      context: containers/toolbox
+      test_command: mariadb --version && valkey-cli --version && curl --version
+      role: ${{ vars.PUSH_ROLE }}
+      registry: ${{ vars.REGISTRY }}
+  copies:
+    if: vars.REGISTRY != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGISTRY: ${{ vars.REGISTRY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.PUSH_ROLE }}
+          aws-region: eu-west-1
+      - run: scripts/copy-images.sh

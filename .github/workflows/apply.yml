@@ -1,0 +1,71 @@
+# Step 2 of a deployment: apply a plan that a person has read. The checksum proves that it
+# is the same plan. Where the GitHub plan of the owner offers it, the environment demands
+# the approval of a second person in addition.
+name: Apply
+run-name: Apply ${{ inputs.stack }} in ${{ inputs.account }}, plan ${{ inputs.plan }}
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        description: Account
+        type: choice
+        required: true
+        options: [development, testing, production-eu, production-us, production-au, shared, management, security, log-archive, backup]
+      stack:
+        description: Stack
+        type: choice
+        required: true
+        options: [cell, account, shared, organization, security, log-archive, backup]
+      plan:
+        description: Number of the plan
+        type: string
+        required: true
+      checksum:
+        description: Checksum of the plan
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: ${{ inputs.account }}-${{ inputs.stack }}
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: ${{ inputs.account }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ACCOUNT: ${{ inputs.account }}
+      STACK: ${{ inputs.stack }}
+      PLAN: ${{ inputs.plan }}
+      CHECKSUM: ${{ inputs.checksum }}
+    steps:
+      - name: Check the input
+        run: |
+          [[ "$PLAN" =~ ^[0-9]+$ && "$CHECKSUM" =~ ^[0-9a-f]{64}$ ]] || { echo "Number or checksum is malformed"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - id: settings
+        run: scripts/ci-settings.sh "$ACCOUNT" apply >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ steps.settings.outputs.role }}
+          aws-region: ${{ steps.settings.outputs.region }}
+          allowed-account-ids: ${{ steps.settings.outputs.account_id }}
+      - name: Get the plan
+        env:
+          BUCKET: ${{ steps.settings.outputs.bucket }}
+        run: |
+          aws s3 cp "s3://$BUCKET/plans/$PLAN/$STACK.tfplan" "$RUNNER_TEMP/plan" --only-show-errors
+          echo "$CHECKSUM  $RUNNER_TEMP/plan" | sha256sum --check
+      - run: scripts/tf.sh "$ACCOUNT" "$STACK" init
+      # Terraform refuses the plan if anything has changed since it was made.
+      - run: scripts/tf.sh "$ACCOUNT" "$STACK" apply -input=false "$RUNNER_TEMP/plan"

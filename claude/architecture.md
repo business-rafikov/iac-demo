@@ -1,0 +1,199 @@
+# Architecture
+
+## Idea
+
+The shop runs in three independent **cells**, each in its own AWS account and region. A visitor uses the nearest cell. A fault, a bad release or a used-up limit in one cell does not reach the others. Personal data stays in the cell where the customer lives.
+
+| Cell | Serves | Region | Second copy of backups | Account |
+|---|---|---|---|---|
+| `eu` | EU, UK, Norway, Iceland, Liechtenstein, Switzerland, all other countries | Ireland, `eu-west-1` | Frankfurt, `eu-central-1` | `production-eu` |
+| `us` | US, Canada | Virginia, `us-east-1` | Oregon, `us-west-2` | `production-us` |
+| `au` | Australia, New Zealand | Sydney, `ap-southeast-2` | Melbourne, `ap-southeast-4` | `production-au` |
+| `development` | Development team | Mumbai, `ap-south-1` | none | `development` |
+| `testing` | Acceptance before production | Ireland, `eu-west-1` | none | `testing` |
+
+Countries are assigned in `environments/shared/shared.tfvars`. Moving a country changes where its visitors are sent; it does not move their data.
+
+## One cell
+
+```mermaid
+flowchart TB
+  customers[Customers: browser and mobile app]
+  partners[Payment gateways and banks]
+  staff[Team and L2 support]
+
+  subgraph edge[CloudFront locations worldwide]
+    waf[Firewall and limits] --> cdn[Cache]
+  end
+
+  subgraph vpc[Private network of the cell]
+    lbedge[Load balancer edge]
+    lbaccess[Load balancer access]
+    subgraph app[Containers on Fargate]
+      wp[WordPress web]
+      wpw[WordPress webhooks]
+      wpa[WordPress admin]
+      api[Mobile API]
+      crmhook[CRM webhooks]
+      crmweb[CRM web]
+      crmapi[CRM API]
+      sched[CRM scheduler]
+      jobs[CRM jobs and worker]
+      rag[RAG and agent]
+      eval[Evaluation]
+      log[Logging service]
+    end
+    subgraph data[Data]
+      crmdb[(MariaDB CRM)]
+      wpdb[(MariaDB WordPress)]
+      evaldb[(MariaDB evaluation)]
+      cache[(Valkey: cache and queues)]
+      kafka[[Kafka]]
+      ch[(ClickHouse)]
+    end
+  end
+  bedrock[Two AI models in Amazon Bedrock]
+  media[(Media in S3)]
+  grafana[Grafana]
+
+  customers --> waf
+  partners -- webhooks --> waf
+  cdn --> lbedge
+  cdn --> media
+  lbedge --> wp & wpw & api & crmhook
+  staff -- VPN --> lbaccess
+  staff -- VPN --> grafana
+  lbaccess --> wpa & crmweb
+  wp & wpw & wpa & api --> crmapi
+  crmapi --> rag
+  rag --> bedrock
+  eval --> bedrock
+  wp & wpw & wpa --> wpdb
+  crmapi & crmweb & crmhook & jobs --> crmdb
+  crmweb --> evaldb
+  eval --> evaldb
+  rag -- read only --> crmdb
+  sched --> cache --> jobs
+  kafka --> log --> ch
+  ch --> grafana
+```
+
+Every service sends events to Kafka and may send records to the logging service; these lines are left out of the picture.
+
+## Services
+
+| Service | Reached from | Purpose |
+|---|---|---|
+| `wordpress-web` | Internet | Shop. Refuses `/wp-admin` |
+| `wordpress-admin` | VPN | The same image with the administration switched on |
+| `wordpress-webhooks` | Payment gateways | Own containers, so that load on the shop cannot delay confirmations of payments |
+| `mobile-api` | Internet | REST API of the app; calls the CRM API |
+| `crm-web` | VPN | CRM for the team and L2 support, with the module for evaluation results |
+| `crm-api` | Inside only | REST API for WordPress, mobile API and RAG |
+| `crm-webhooks` | Banks | Confirmations of banks |
+| `crm-scheduler` | Nobody | Exactly one container. Puts due jobs into the queue and does nothing else |
+| `crm-jobs` | Nobody | Works on scheduled jobs; grows with the queue |
+| `crm-worker` | Nobody | Jobs caused by requests: e-mails, synchronization |
+| `rag-agent` | Inside only | L1 helpdesk and customer workflows |
+| `evaluation` | Nobody | Compares the two AI models |
+| `logging` | Inside only | Writes records and Kafka events to ClickHouse |
+| `otel-collector` | Inside only | Receives metrics and traces |
+
+The list, the permitted calls and the secrets of each service are one table: `stacks/cell/services.tf`. Sizes are in `environments/`.
+
+## CRM scheduler
+
+The scheduler is separated twice from the servers that answer requests:
+
+1. `crm-scheduler` decides *what is due* and writes it into the queue `scheduled`. One container is enough for any number of jobs. A new version starts only after the old one has stopped, so a job is not queued twice.
+2. `crm-jobs` *does the work*. Production starts with 2 containers and grows to 12, one for about every 100 waiting jobs.
+
+50,000 jobs per day are 0.6 per second on average. With 10 seconds per job this needs 6 parallel jobs; the starting size has to be confirmed with the real duration of jobs. Part of these containers is cheaper Spot capacity, which AWS may take back with two minutes' notice. Requirements for the application: jobs can be repeated without harm, a job is returned to the queue when the container stops, and long jobs are divided into parts below one minute (the time a container gets to finish) or run in `crm-worker`.
+
+## Paths of data
+
+**Purchase in the browser**
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant W as WordPress
+  participant G as Payment gateway
+  participant H as WordPress webhooks
+  participant C as CRM API
+  participant K as Kafka
+  B->>W: Order
+  W->>C: Create order
+  W-->>B: Payment form of the gateway
+  B->>G: Card data
+  G->>H: Webhook: paid
+  H->>H: Check signature, refuse repetition
+  H->>C: Order is paid
+  C->>K: Event
+```
+
+Card data goes from the browser to the fields of the gateway and never reaches our servers. This is a decision on scope, see [decisions.md](decisions.md).
+
+**Question to the AI helpdesk**
+
+```mermaid
+sequenceDiagram
+  participant A as App or website
+  participant C as CRM API
+  participant R as RAG and agent
+  participant D as CRM replica and index
+  participant M as AI model A or B
+  participant E as Evaluation
+  A->>C: Question
+  C->>R: Question and rights of the customer
+  R->>D: Relevant data
+  R->>M: Question with data
+  M-->>R: Answer
+  R-->>C: Answer
+  C-->>A: Answer
+  R->>E: Conversation, through Kafka
+  E->>E: Score of the model
+```
+
+If `replica_count` is 0 (Australia, development, testing), RAG reads from the primary server.
+
+**Catalog.** Suppliers and catalog are maintained in the CRM of the cell `eu`. Its jobs write an export into a bucket of the shared account; the jobs of the other cells read it. The export contains products only, never personal data.
+
+## Accounts
+
+| Account | Contents |
+|---|---|
+| `management` | Organization, accounts, people and their rights. No servers |
+| `security` | GuardDuty, Security Hub, Access Analyzer for all accounts |
+| `log-archive` | Record of all actions, locked for a year |
+| `backup` | Copies of production backups that nobody can delete |
+| `shared` | Public DNS, routing by country, images, catalog exchange |
+| `development`, `testing`, `production-*` | One cell each |
+
+## Availability
+
+The goal is 99.99 %: at most 4.4 minutes of failure per month. What the configuration does for it:
+
+- production services run in three data centers, databases and cache in two with automatic change-over, Kafka and the ClickHouse coordination in three;
+- releases go to 10 % of visitors first and return by themselves on errors;
+- cells are independent.
+
+**This is a goal and not a guarantee.** AWS itself commits to 99.95 % for MariaDB with two data centers, and a change-over takes one to two minutes. The website shows cached pages during that time only as far as the application permits caching. There is no automatic change of a whole cell to another region: it would copy personal data between legal areas or need a second set of servers at almost double the price.
+
+| Event | Data lost at most | Time until work continues |
+|---|---|---|
+| A container or data center fails | none | up to 2 minutes |
+| Wrong deletion in a database | about 5 minutes | 1–2 hours, restore to a moment |
+| Whole region is lost | up to 24 hours, last daily copy | several hours, new cell from code and backups |
+
+The last two rows are design values. They become facts after a rehearsal: [runbooks.md](runbooks.md#backup).
+
+## Layout of the code
+
+| Folder | Contents |
+|---|---|
+| `modules/` | Reusable parts, for example one MariaDB server |
+| `stacks/` | What is deployed together; each has its own state |
+| `environments/` | Only values: sizes, addresses, limits |
+| `scripts/`, `.github/workflows/` | Checks and delivery |
+| `containers/` | Images that belong to the infrastructure |

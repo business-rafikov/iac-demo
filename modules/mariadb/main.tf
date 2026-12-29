@@ -133,6 +133,7 @@ resource "aws_db_instance" "replica" {
   auto_minor_version_upgrade = true
   monitoring_interval        = 60
   monitoring_role_arn        = aws_iam_role.monitoring.arn
+  copy_tags_to_snapshot      = true
   tags                       = { Backup = "none" }
 }
 

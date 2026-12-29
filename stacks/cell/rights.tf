@@ -1,19 +1,84 @@
 # IAM policies of programs. Services pick them by name in the table of services.
+locals {
+  # Topics by service. A service that is not named here only records audit events.
+  topics_written = {
+    wordpress-web      = ["shop.*"]
+    wordpress-admin    = ["shop.*"]
+    wordpress-webhooks = ["shop.payments"]
+    crm-web            = ["crm.*"]
+    crm-api            = ["crm.*", "shop.*"]
+    crm-webhooks       = ["shop.payments", "crm.changes"]
+    crm-worker         = ["crm.*", "shop.*"]
+    crm-scheduler      = ["crm.jobs"]
+    crm-jobs           = ["crm.*", "shop.*"]
+    mobile-api         = ["shop.*"]
+    rag-agent          = ["ai.conversations"]
+    evaluation         = ["ai.evaluations"]
+  }
+  topics_read = {
+    crm-worker = ["shop.*", "crm.*", "ai.*"]
+    rag-agent  = ["shop.customer-events", "crm.changes"]
+    evaluation = ["ai.conversations"]
+    logging    = ["*"]
+  }
+}
+
 data "aws_iam_policy_document" "kafka" {
+  for_each = toset([for name in local.service_names : name if name != "otel-collector"])
   statement {
     sid       = "Connect"
-    actions   = ["kafka-cluster:Connect", "kafka-cluster:DescribeCluster"]
+    actions   = ["kafka-cluster:Connect", "kafka-cluster:DescribeCluster", "kafka-cluster:WriteDataIdempotently"]
     resources = [module.kafka.arn]
   }
   statement {
-    sid       = "Topics"
-    actions   = ["kafka-cluster:DescribeTopic", "kafka-cluster:ReadData", "kafka-cluster:WriteData", "kafka-cluster:WriteDataIdempotently"]
-    resources = ["${module.kafka.topic_arn_prefix}/*", module.kafka.arn]
+    sid       = "Write"
+    actions   = ["kafka-cluster:DescribeTopic", "kafka-cluster:WriteData"]
+    resources = [for topic in concat(lookup(local.topics_written, each.key, []), ["platform.audit"]) : "${module.kafka.topic_arn_prefix}/${topic}"]
+  }
+  dynamic "statement" {
+    for_each = contains(keys(local.topics_read), each.key) ? [1] : []
+    content {
+      sid       = "Read"
+      actions   = ["kafka-cluster:DescribeTopic", "kafka-cluster:ReadData"]
+      resources = [for topic in local.topics_read[each.key] : "${module.kafka.topic_arn_prefix}/${topic}"]
+    }
+  }
+  dynamic "statement" {
+    for_each = contains(keys(local.topics_read), each.key) ? [1] : []
+    content {
+      sid       = "OwnConsumerGroups"
+      actions   = ["kafka-cluster:AlterGroup", "kafka-cluster:DescribeGroup"]
+      resources = ["${module.kafka.group_arn_prefix}/${each.key}*"]
+    }
+  }
+}
+
+# Emergency toolbox: look at events, never write them.
+data "aws_iam_policy_document" "kafka_toolbox" {
+  statement {
+    sid       = "Look"
+    actions   = ["kafka-cluster:Connect", "kafka-cluster:DescribeCluster", "kafka-cluster:DescribeTopic", "kafka-cluster:ReadData"]
+    resources = [module.kafka.arn, "${module.kafka.topic_arn_prefix}/*"]
   }
   statement {
-    sid       = "ConsumerGroups"
-    actions   = ["kafka-cluster:AlterGroup", "kafka-cluster:DescribeGroup"]
+    sid       = "LookAtGroups"
+    actions   = ["kafka-cluster:DescribeGroup"]
     resources = ["${module.kafka.group_arn_prefix}/*"]
+  }
+  statement {
+    sid       = "OwnConsumerGroups"
+    actions   = ["kafka-cluster:AlterGroup"]
+    resources = ["${module.kafka.group_arn_prefix}/toolbox-*"]
+  }
+}
+
+# Catalog exports between cells. The policy of the bucket permits writing only to the cell
+# that owns the catalog.
+data "aws_iam_policy_document" "exchange" {
+  statement {
+    sid       = "CatalogExchange"
+    actions   = ["s3:GetObject", "s3:PutObject"]
+    resources = ["arn:aws:s3:::${local.exchange_bucket}/*"]
   }
 }
 
@@ -63,8 +128,9 @@ data "aws_iam_policy_document" "telemetry" {
 }
 
 locals {
+  exchange_bucket = "${var.common.project}-catalog-exchange-${local.shared_id}"
   policies = {
-    kafka     = data.aws_iam_policy_document.kafka.json
+    exchange  = data.aws_iam_policy_document.exchange.json
     flags     = data.aws_iam_policy_document.flags.json
     media     = data.aws_iam_policy_document.bucket["media"].json
     files     = data.aws_iam_policy_document.bucket["files"].json

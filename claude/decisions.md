@@ -1,0 +1,34 @@
+# Decisions
+
+| # | Decision | Reason | Price or limit |
+|---|---|---|---|
+| 1 | Three production cells: Ireland, Virginia, Sydney | Close to customers; a fault stays in one cell; personal data stays in its area | Almost three times the fixed costs |
+| 2 | One AWS account per production cell, plus accounts for security, records, backups, shared parts | A mistake or stolen login reaches one part only | More setup once |
+| 3 | Containers on ECS Fargate | No servers to maintain; simpler than Kubernetes for this number of services | Fargate runs the containers with its own runtime, see 12 |
+| 4 | MariaDB on RDS, three separate servers per cell | Same database as today; change-over and backups by AWS; evaluation is separate as required | AWS commits to 99.95 % |
+| 5 | Kafka as Amazon MSK | Operated by AWS; login through roles | One of the larger fixed costs |
+| 6 | ClickHouse on own servers | No AWS service; data stays in the region | We maintain two servers and three small coordinators |
+| 7 | Card data only in fields of the payment gateway | Our servers never see card numbers; far smaller PCI DSS scope | The existing WordPress integration must support it |
+| 8 | Two AI models in Amazon Bedrock: Claude Sonnet 4.6 and Claude Haiku 4.5 | No keys; data stays in the area of the cell. On the date of the check, newer models had no price for processing inside the EU and Australian areas in the AWS price list | Check again before going live: `scripts/check-models.sh` |
+| 9 | RAG index in MariaDB (vector search) | No additional database | For many millions of texts a special database is faster |
+| 10 | Valkey added | Page and object cache, sessions, job queues | Not in the original description |
+| 11 | Private certificate authority added | Encrypted connections between services | $50 per month and cell |
+| 12 | Podman first | Requirement | Used for building, testing and own servers. Fargate offers no choice of runtime, but runs the same OCI images |
+| 13 | AWS Client VPN in each cell | Single sign-on, records, no server to maintain | Paid per connection and hour |
+| 14 | Scheduler and scheduled jobs apart from the web servers | Tens of thousands of jobs must not slow down the CRM | Two more services |
+| 15 | GitHub Actions with a plan that is applied by number and checksum | What is applied is exactly what was read | Two steps for each change |
+| 16 | Direct commits to `main` | Decision of the owner | No review before the commit; the control is at *Apply* |
+| 17 | 99.99 % is a goal | No AWS service in the path of an order promises it together | See [architecture.md](architecture.md#availability) |
+| 18 | No second region ready to take over | Would nearly double costs or move personal data | A lost region means hours, up to 24 hours of data |
+| 19 | Personal data masked by default for L2 support | People outside the area of the customer see it | Has to be implemented in the CRM |
+| 20 | Limits: $5,000 per production cell, $1,000 for development and testing each | Decision of the owner | A busy month exceeds the production limit, see [costs.md](costs.md) |
+| 21 | Australia starts without a read replica and with half the log storage | Smaller market; stays within the limit | RAG reads from the primary database |
+| 22 | Development and testing: stopped at night, one data center for most parts, fewer private endpoints | Stay within the limit | Do not measure performance there |
+
+## Open points for the owner
+
+- Domain name, AWS account numbers, receivers of alarms, second factor policy.
+- Names of payment gateways and banks, their addresses and rules for changing keys.
+- Legal check of transfers of personal data to support in the Philippines and Brazil and to developers.
+- Real duration of scheduled jobs, number of visits, number of helpdesk questions.
+- Which CRM tables RAG needs.

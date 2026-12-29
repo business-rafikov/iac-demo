@@ -1,0 +1,5 @@
+actionlint-py==1.7.12.25
+bc-python-hcl2==0.4.5
+checkov==3.4.20
+shellcheck-py==0.12.0.1
+zizmor==1.33.1

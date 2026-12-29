@@ -10,3 +10,8 @@ variable "security_regions" {
   description = "Regions with detection of attacks."
   type        = list(string)
 }
+variable "archive_ready" {
+  description = "The stack log-archive exists. False only in the first run (README.md, Setup)."
+  type        = bool
+  default     = true
+}

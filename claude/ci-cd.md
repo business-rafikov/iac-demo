@@ -1,0 +1,93 @@
+# CI/CD with GitHub
+
+All repositories are hosted on GitHub; every check and delivery runs in GitHub Actions. No AWS key is stored in GitHub: AWS recognizes the workflow and gives it a login for up to an hour.
+
+## Workflows of this repository
+
+| Workflow | Starts | Does |
+|---|---|---|
+| **Check** | Every push | Format, rules, security, scripts, tests of all stacks with simulated AWS |
+| **Plan** | By hand | Calculates changes, stores the plan, prints its number and checksum |
+| **Apply** | By hand | Applies exactly this plan |
+| **Migrate** | By hand | Changes a database schema |
+| **Drift** | Every night | Reports differences between code and reality |
+| **Platform images** | By hand | Builds the toolbox, copies ClickHouse and the collector |
+| **Image** | Called by application repositories | Builds, tests and stores an image with Podman |
+
+## Change of the infrastructure
+
+```mermaid
+flowchart LR
+  push[Commit to main] --> check[Check] --> plan[Plan] --> read{A person reads it}
+  read -- number and checksum --> apply[Apply] --> watch[Watch alarms]
+```
+
+Order: `development` → `testing` → one production cell → the others. A plan becomes invalid as soon as something else has changed.
+
+The commit goes directly to `main`, so the control takes place before **Apply**. Each account is a GitHub environment. **Approval by a second person** is a setting of the environment ("Required reviewers"); for private repositories GitHub offers it only in the Enterprise plan. Without it, agree that the person who reads the plan is not the one who wrote the change; GitHub does not enforce this.
+
+## Release of an application
+
+```mermaid
+sequenceDiagram
+  participant A as Application repository
+  participant R as Image registry
+  participant I as This repository
+  participant C as Cell
+  A->>A: Build and test with Podman
+  A->>R: Push image, print digest
+  I->>I: Digest into releases.tfvars.json
+  I->>C: Migrate, if the schema changes
+  I->>C: Plan, Apply
+  C->>C: 10 % of visitors, wait 15 minutes
+  C->>C: 100 %, or return on errors
+```
+
+1. The application repository calls the shared workflow:
+
+   ```yaml
+   jobs:
+     image:
+       permissions: { contents: read, id-token: write }
+       uses: business-rafikov/iac-demo/.github/workflows/image.yml@main
+       with:
+         image: crm
+         test_command: php artisan --version
+         role: <output push_role_arns of the stack shared>
+         registry: <account shared>.dkr.ecr.eu-west-1.amazonaws.com/shop
+   ```
+
+   If this repository is private, permit its use under *Settings → Actions → General → Access*.
+2. Its number is entered in `pushers` in `environments/shared/shared.tfvars`. The numbers there are examples.
+3. Enter the printed digest in `environments/<account>/releases.tfvars.json`. A digest is the exact image, a name such as `latest` is refused.
+4. If tables change: enter the new digest in `migration_images` first, apply, run **Migrate**, then release the service. A migration must fit the old and the new version, because both run at the same time.
+
+`wordpress-web` and `mobile-api` get the canary step of 10 %. Other services are replaced one after another; a version that does not become healthy is returned.
+
+**Return to the previous version:** restore the old digest, Plan, Apply. In an emergency: [runbooks.md](runbooks.md#service).
+
+## Features by region and country
+
+A release brings code to the servers; a **feature flag** switches it on. Flags are in `feature_flags` of each cell:
+
+```hcl
+new-checkout = {
+  description = "New checkout"
+  owner       = "shop-team"
+  remove_by   = "2027-06-30"
+  enabled     = true
+  countries   = ["NZ"]
+  percent     = 10
+}
+```
+
+An empty list means all countries of the cell. Suggested order: New Zealand 10 % → 100 % → Australia → the other cells. New values spread over 20 minutes in production and return by themselves if customers see errors. The application reads flags through AWS AppConfig and evaluates country and percentage; the country arrives in the header `CloudFront-Viewer-Country`.
+
+Mobile apps can be released step by step in Google Play and the App Store as well; that happens in the repositories of the apps.
+
+## Settings in GitHub
+
+1. Environments: one for each account, with the same name (`development`, `testing`, `production-eu`, …). Permit only the branch `main`. Add required reviewers where the plan of GitHub offers it.
+2. Variables: `REGISTRY` and `PUSH_ROLE` for platform images; `DRIFT_TARGETS`, for example `[{"account":"production-eu","stack":"cell"}]`.
+3. No secrets are needed.
+4. Everybody with write access uses a second factor.

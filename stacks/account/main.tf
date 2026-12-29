@@ -30,10 +30,12 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
-  # The plan runs on main only. Applying needs the GitHub environment of this account.
+  # Two locks for each role: the subject (this repository, branch main or the GitHub
+  # environment of this account) and the workflow file as it stands on main.
   pipeline_roles = {
-    plan  = "${var.github_repository_subject}:ref:refs/heads/main"
-    apply = "${var.github_repository_subject}:environment:${var.account}"
+    plan  = { subject = "${var.github_repository_subject}:ref:refs/heads/main", workflows = ["plan.yml", "drift.yml"] }
+    apply = { subject = "${var.github_repository_subject}:environment:${var.account}", workflows = ["apply.yml"] }
+    task  = { subject = "${var.github_repository_subject}:environment:${var.account}", workflows = ["migrate.yml"] }
   }
 }
 
@@ -53,7 +55,12 @@ data "aws_iam_policy_document" "pipeline_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [each.value]
+      values   = [each.value.subject]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:job_workflow_ref"
+      values   = [for file in each.value.workflows : "${var.common.github_owner}/iac-demo/.github/workflows/${file}@refs/heads/main"]
     }
   }
 }
@@ -93,6 +100,12 @@ data "aws_iam_policy_document" "plan" {
     actions   = ["s3:PutObject", "s3:DeleteObject"]
     resources = ["${module.state.arn}/*.tflock"]
   }
+  # The plan is kept next to the state and not in GitHub, because it can contain settings.
+  statement {
+    sid       = "KeepPlans"
+    actions   = ["s3:PutObject"]
+    resources = ["${module.state.arn}/plans/*"]
+  }
   statement {
     sid       = "StateKey"
     actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
@@ -131,6 +144,37 @@ resource "aws_iam_role_policy" "apply" {
   policy = data.aws_iam_policy_document.apply.json
 }
 
+# Database migrations: start one of the prepared tasks and wait for it, nothing else.
+data "aws_iam_policy_document" "task" {
+  statement {
+    actions   = ["ecs:RunTask"]
+    resources = ["arn:aws:ecs:${var.region}:${local.account_id}:task-definition/${var.common.project}-*-migrate-*:*"]
+  }
+  statement {
+    actions   = ["ecs:DescribeTasks"]
+    resources = ["arn:aws:ecs:${var.region}:${local.account_id}:task/${var.common.project}-*/*"]
+  }
+  statement {
+    actions   = ["ec2:DescribeSubnets", "ec2:DescribeSecurityGroups"]
+    resources = ["*"]
+  }
+  statement {
+    actions   = ["iam:PassRole"]
+    resources = ["arn:aws:iam::${local.account_id}:role/${var.common.project}-*-tasks-execution"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "task" {
+  name   = "migrations"
+  role   = aws_iam_role.pipeline["task"].id
+  policy = data.aws_iam_policy_document.task.json
+}
+
 # --- Safe defaults in every used region --------------------------------------
 
 resource "aws_s3_account_public_access_block" "this" {
@@ -161,12 +205,16 @@ resource "aws_ebs_snapshot_block_public_access" "this" {
 
 # --- Record of every change of configuration ---------------------------------
 
+locals {
+  recorded_regions = var.archive_ready ? toset(var.regions) : toset([])
+}
+
 resource "aws_iam_service_linked_role" "config" {
   aws_service_name = "config.amazonaws.com"
 }
 
 resource "aws_config_configuration_recorder" "this" {
-  for_each = toset(var.regions)
+  for_each = local.recorded_regions
   region   = each.key
   name     = "default"
   role_arn = aws_iam_service_linked_role.config.arn
@@ -180,7 +228,7 @@ resource "aws_config_configuration_recorder" "this" {
 }
 
 resource "aws_config_delivery_channel" "this" {
-  for_each       = toset(var.regions)
+  for_each       = local.recorded_regions
   region         = each.key
   name           = "default"
   s3_bucket_name = "${var.common.project}-config-${var.common.account_ids["log-archive"]}"
@@ -188,7 +236,7 @@ resource "aws_config_delivery_channel" "this" {
 }
 
 resource "aws_config_configuration_recorder_status" "this" {
-  for_each   = toset(var.regions)
+  for_each   = local.recorded_regions
   region     = each.key
   name       = aws_config_configuration_recorder.this[each.key].name
   is_enabled = true

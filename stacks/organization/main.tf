@@ -162,8 +162,9 @@ resource "aws_organizations_policy_attachment" "small" {
 # --- Record of all actions in all accounts and regions -----------------------
 
 resource "aws_cloudtrail" "this" {
+  count                         = var.archive_ready ? 1 : 0
   name                          = "${var.common.project}-organization"
-  s3_bucket_name                = "${var.common.project}-trail-${var.common.account_ids["log-archive"]}"
+  s3_bucket_name                = "${var.common.project}-trail-${aws_organizations_account.this["log-archive"].id}"
   is_organization_trail         = true
   is_multi_region_trail         = true
   include_global_service_events = true
@@ -176,19 +177,19 @@ resource "aws_cloudtrail" "this" {
 resource "aws_guardduty_organization_admin_account" "this" {
   for_each         = toset(var.security_regions)
   region           = each.key
-  admin_account_id = var.common.account_ids["security"]
+  admin_account_id = aws_organizations_account.this["security"].id
   depends_on       = [aws_organizations_account.this]
 }
 
 resource "aws_securityhub_organization_admin_account" "this" {
   for_each         = toset(var.security_regions)
   region           = each.key
-  admin_account_id = var.common.account_ids["security"]
+  admin_account_id = aws_organizations_account.this["security"].id
   depends_on       = [aws_organizations_account.this]
 }
 
 resource "aws_organizations_delegated_administrator" "access_analyzer" {
-  account_id        = var.common.account_ids["security"]
+  account_id        = aws_organizations_account.this["security"].id
   service_principal = "access-analyzer.amazonaws.com"
   depends_on        = [aws_organizations_account.this]
 }

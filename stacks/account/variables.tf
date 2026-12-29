@@ -40,3 +40,8 @@ variable "cost_receivers" {
     error_message = "Cost alarms must reach at least two receivers."
   }
 }
+variable "archive_ready" {
+  description = "The stack log-archive exists. False only in the first run (README.md, Setup)."
+  type        = bool
+  default     = true
+}

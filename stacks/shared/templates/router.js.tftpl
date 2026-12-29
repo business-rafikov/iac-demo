@@ -1,5 +1,6 @@
 var COUNTRIES = ${countries};
 var DEFAULT_CELL = '${default_cell}';
+var HSTS = { value: 'max-age=31536000' };
 var DOMAIN = '${domain}';
 
 function queryOf(querystring) {
@@ -17,7 +18,8 @@ function queryOf(querystring) {
 function handler(event) {
   var request = event.request;
   var country = request.headers['cloudfront-viewer-country'];
-  var cell = (country && COUNTRIES[country.value]) || DEFAULT_CELL;
+  var known = country && Object.prototype.hasOwnProperty.call(COUNTRIES, country.value);
+  var cell = known ? COUNTRIES[country.value] : DEFAULT_CELL;
   var host = request.headers.host ? request.headers.host.value : DOMAIN;
 
   // The mobile app asks once where its cell is and remembers the answer.
@@ -26,6 +28,7 @@ function handler(event) {
       statusCode: 200,
       statusDescription: 'OK',
       headers: {
+        'strict-transport-security': HSTS,
         'content-type': { value: 'application/json' },
         'cache-control': { value: 'private, max-age=3600' }
       },
@@ -39,6 +42,7 @@ function handler(event) {
     statusCode: 302,
     statusDescription: 'Found',
     headers: {
+      'strict-transport-security': HSTS,
       location: { value: 'https://' + cell + '.' + DOMAIN + path + queryOf(request.querystring) },
       'cache-control': { value: 'private, max-age=300' }
     }

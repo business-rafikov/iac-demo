@@ -1,0 +1,42 @@
+# The same checks as in GitHub Actions. No AWS account is needed.
+ACCOUNT ?= production-eu
+STACK ?= cell
+TARGETS = management:organization security:security log-archive:log-archive backup:backup shared:shared \
+	production-eu:account development:account production-eu:cell production-us:cell production-au:cell \
+	testing:cell development:cell production-eu:grafana
+
+.PHONY: help check static test test-all costs setup
+
+help: ## Show all commands
+	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 14
+
+setup: ## Install the check tools into .venv
+	python3 -m venv .venv
+	.venv/bin/pip install --quiet --requirement scripts/requirements.txt
+	@echo "Now run: source .venv/bin/activate"
+
+check: static test-all ## Everything
+
+static: ## Format, rules, security, scripts, workflows, references in documents
+	terraform fmt -check -recursive -diff
+	python3 scripts/check_common.py
+	python3 scripts/check_docs.py
+	shellcheck scripts/*.sh
+	scripts/test_generated_code.sh
+	actionlint
+	zizmor --offline .
+	checkov --config-file .checkov.yaml
+
+test: ## Plan with simulated AWS: make test ACCOUNT=testing STACK=cell
+	terraform -chdir=stacks/$(STACK) init -backend=false -input=false -lockfile=readonly > /dev/null
+	terraform -chdir=stacks/$(STACK) validate
+	scripts/tf.sh $(ACCOUNT) $(STACK) test
+
+test-all: ## Tests of all accounts and stacks
+	@for target in $(TARGETS); do \
+		echo "== $$target"; \
+		$(MAKE) --no-print-directory test ACCOUNT=$${target%%:*} STACK=$${target##*:} || exit 1; \
+	done
+
+costs: ## Calculate claude/costs-calculated.md from the public price list of AWS
+	python3 scripts/costs.py

@@ -42,6 +42,7 @@ variable "network" {
     cidr                   = string
     nat_gateway_per_zone   = bool
     endpoint_zones         = number
+    all_private_endpoints  = bool
     block_unlisted_domains = bool
     allowed_egress_domains = list(string)
   })

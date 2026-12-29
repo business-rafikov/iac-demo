@@ -1,0 +1,50 @@
+# Security rules of Checkov. Every exception has its reason here.
+directory: [.]
+framework: [terraform, github_actions]
+skip-path: ['/\.terraform/']
+compact: true
+quiet: true
+skip-check:
+  # --- Wrong alarm: Checkov does not see the connection across modules or for_each
+  - CKV2_AWS_1    # the NACL is attached through subnet_ids
+  - CKV2_AWS_5    # the security groups are used in modules
+  - CKV2_AWS_9    # disks are chosen for backup by the tag Backup
+  - CKV2_AWS_47   # the rule group for known bad inputs is in modules/edge/waf.tf and router.tf
+  - CKV2_AWS_48   # everything is recorded, global types once per account
+  - CKV2_AWS_64   # the default key policy (rights only through IAM of this account) is wanted
+  - CKV2_AWS_69   # require_secure_transport is on in the parameter group
+  - CKV_AWS_31    # token and TLS are on; the token is a write-only argument
+  - CKV2_AWS_50   # depends on the number of nodes: on with two or more
+  # --- Policies of keys: "*" means the key itself; the account needs administration
+  - CKV_AWS_109
+  - CKV_AWS_111
+  - CKV_AWS_356   # remaining cases: actions without a resource in AWS, or limited by a condition
+  # --- Decisions (claude/decisions.md)
+  - CKV_AWS_274   # apply creates roles and keys; limited by organization rules and two locks at login
+  - CKV2_AWS_57   # external secrets are changed at the provider; own database passwords rotate
+  - CKV_AWS_374   # sales in many countries; blocking whole countries is not wanted
+  - CKV_AWS_310   # each cell has one entry with three zones; S3 and the load balancer have no twin
+  - CKV_AWS_144   # media can be exported again; databases have copies in two places
+  - CKV_AWS_157   # a replica is an additional server, the primary has a standby
+  - CKV_AWS_129   # logs of the replica stay on the server
+  - CKV_AWS_353   # not offered for the small server sizes; Enhanced Monitoring is on
+  - CKV_AWS_378   # behind the load balancer, inside the network: claude/security.md
+  - CKV_AWS_112   # sessions use TLS; ECS Exec also uses a key of its own
+  - CKV_AWS_394   # the number of zones is fixed at three
+  - CKV_AWS_305   # the application answers "/"
+  - CKV2_AWS_32   # the router answers only from its function, which sets the header itself
+  - CKV_AWS_259   # one year of HSTS without the final entry in browsers' preload lists
+  # --- Logs: chosen for costs and privacy
+  - CKV_AWS_86    # requests are recorded by the load balancer, attacks by the firewall
+  - CKV_AWS_91    # ClickHouse records its own queries
+  - CKV_AWS_18    # CloudTrail records changes of buckets
+  - CKV2_AWS_31   # the router has no data; its firewall metrics are enough
+  - CKV2_AWS_39   # public DNS queries contain nothing about our systems
+  - CKV2_AWS_10   # GuardDuty evaluates CloudTrail directly
+  - CKV2_AWS_62   # nothing reacts to new files
+  - CKV_AWS_252   # nothing reacts to new trail files
+  - CKV_AWS_35    # locked bucket with encryption by S3 in a separate account
+  - CKV_AWS_158   # the firewall log group is in us-east-1 and encrypted by AWS
+  - CKV_AWS_297   # the schedule contains only the name of a server
+  # --- GitHub
+  - CKV_GHA_7     # inputs are fixed lists or checked by a pattern

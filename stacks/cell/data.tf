@@ -214,6 +214,7 @@ module "media" {
   name                = "${local.prefix}-media-${local.account_id}"
   kms_key_arn         = module.key["data"].arn
   intelligent_tiering = true
+  backup_tag          = var.protected ? "daily" : "none"
   policy_documents    = [data.aws_iam_policy_document.media.json]
 }
 
@@ -223,6 +224,7 @@ module "files" {
   name                = "${local.prefix}-files-${local.account_id}"
   kms_key_arn         = module.key["data"].arn
   intelligent_tiering = true
+  backup_tag          = var.protected ? "daily" : "none"
 }
 
 data "aws_iam_policy_document" "access_logs" {

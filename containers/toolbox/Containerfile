@@ -1,0 +1,14 @@
+# Clients for all data stores. Used for creating database users and, during incidents, for
+# recorded emergency access. Contains no secrets.
+FROM docker.io/library/debian:13-slim
+RUN apt-get update \
+ && apt-get install --yes --no-install-recommends \
+      bind9-dnsutils ca-certificates curl jq less mariadb-client netcat-openbsd valkey-tools \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --uid 10001 --create-home --shell /bin/sh toolbox \
+ && chmod 1777 /tmp
+# Fargate takes the rights of a mounted folder from here.
+VOLUME ["/tmp"]
+USER 10001:10001
+WORKDIR /home/toolbox
+CMD ["/bin/sh"]

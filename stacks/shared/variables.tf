@@ -2,17 +2,16 @@ variable "organization_id" {
   description = "Only this organization may pull images."
   type        = string
 }
-variable "application_repositories" {
-  description = "Image name to the subject of its GitHub repository: repo:<owner>@<number>/<repository>@<number>."
-  type        = map(string)
+variable "pushers" {
+  description = "GitHub repositories that may push images: subject repo:<owner>@<number>/<repository>@<number> and image names."
+  type = map(object({
+    subject = string
+    images  = list(string)
+  }))
   validation {
-    condition     = alltrue([for subject in values(var.application_repositories) : can(regex("^repo:[^*@]+@[0-9]+/[^*@]+@[0-9]+$", subject))])
+    condition     = alltrue([for pusher in values(var.pushers) : can(regex("^repo:[^*@]+@[0-9]+/[^*@]+@[0-9]+$", pusher.subject))])
     error_message = "Expected repo:<owner>@<owner number>/<repository>@<repository number> without wildcards."
   }
-}
-variable "mirrored_images" {
-  description = "Foreign images copied into our registry."
-  type        = list(string)
 }
 variable "cell_regions" {
   description = "Regions that receive copies of images."

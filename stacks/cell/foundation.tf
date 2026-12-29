@@ -52,11 +52,15 @@ module "network" {
     ["*.ubuntu.com", "api.snapcraft.io", "*.snapcraftcontent.com"],
     var.network.allowed_egress_domains,
   )
-  interface_endpoints = [
-    "acm-pca", "appconfigdata", "aps-workspaces", "bedrock-runtime", "ec2messages",
-    "ecr.api", "ecr.dkr", "ecs", "kms", "logs", "monitoring", "secretsmanager",
-    "ssm", "ssmmessages", "sts", "xray",
-  ]
+  # The first list is needed everywhere: emergency access and secrets are permitted only
+  # through these private ways. The others may use the NAT gateway outside production.
+  interface_endpoints = concat(
+    ["ec2messages", "ecs", "secretsmanager", "ssm", "ssmmessages"],
+    var.network.all_private_endpoints ? [
+      "acm-pca", "appconfigdata", "aps-workspaces", "bedrock-runtime", "ecr.api", "ecr.dkr",
+      "kms", "logs", "monitoring", "sts", "xray",
+    ] : [],
+  )
 }
 
 # --- Names and certificates --------------------------------------------------

@@ -253,7 +253,7 @@ resource "aws_iam_role_policy" "tasks_execution" {
 }
 
 data "aws_iam_policy_document" "toolbox" {
-  source_policy_documents = [data.aws_iam_policy_document.kafka.json]
+  source_policy_documents = [data.aws_iam_policy_document.kafka_toolbox.json]
   statement {
     sid = "RecordedSession"
     actions = [
@@ -387,7 +387,11 @@ resource "aws_cloudwatch_event_rule" "direct_access" {
   event_pattern = jsonencode({
     source      = ["aws.ssm", "aws.ecs"]
     detail-type = ["AWS API Call via CloudTrail"]
-    detail      = { eventName = ["StartSession", "ExecuteCommand", "RunTask"] }
+    detail = {
+      eventName = ["StartSession", "ExecuteCommand", "RunTask"]
+      # Migrations of the pipeline are expected.
+      userIdentity = { arn = [{ "anything-but" = { wildcard = "*-pipeline-task/*" } }] }
+    }
   })
 }
 
@@ -401,6 +405,6 @@ resource "aws_cloudwatch_event_target" "direct_access" {
       time  = "$.time"
       event = "$.detail.eventID"
     }
-    input_template = "\"Direct access in ${local.prefix}: <what> by <who> at <time>, event <event>. Expected only during an incident or a migration.\""
+    input_template = "\"Direct access in ${local.prefix}: <what> by <who> at <time>, event <event>. Expected only during an incident.\""
   }
 }

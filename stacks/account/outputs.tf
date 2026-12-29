@@ -1,5 +1,5 @@
 output "state_bucket" {
-  description = "Bucket for environments/<account>/backend.hcl."
+  description = "Bucket with the Terraform state of this account."
   value       = module.state.id
 }
 output "pipeline_role_arns" {

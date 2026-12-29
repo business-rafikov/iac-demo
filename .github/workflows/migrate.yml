@@ -1,0 +1,45 @@
+# Changes a database schema before the services that need it are released.
+name: Migrate
+run-name: Migrate ${{ inputs.database }} in ${{ inputs.account }}
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        description: Account
+        type: choice
+        required: true
+        options: [development, testing, production-eu, production-us, production-au]
+      database:
+        description: Database
+        type: choice
+        required: true
+        options: [crm, wordpress, evaluation]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ inputs.account }}-cell
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    environment: ${{ inputs.account }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ACCOUNT: ${{ inputs.account }}
+      DATABASE: ${{ inputs.database }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: settings
+        run: scripts/ci-settings.sh "$ACCOUNT" task >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ steps.settings.outputs.role }}
+          aws-region: ${{ steps.settings.outputs.region }}
+          allowed-account-ids: ${{ steps.settings.outputs.account_id }}
+          role-duration-seconds: 3600
+      - run: scripts/run-task.sh "$ACCOUNT" "migrate-$DATABASE"

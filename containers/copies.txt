@@ -1,0 +1,5 @@
+# Foreign images that are copied unchanged into our registry: name, source, version.
+# A new version: change it here, run the workflow "Platform images", put the printed digest
+# into environments/<account>/releases.tfvars.json.
+clickhouse docker.io/clickhouse/clickhouse-server 26.8.80.15
+otel-collector ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib 0.167.0

@@ -1,0 +1,71 @@
+# Potential expenses
+
+Calculated tables: [costs-calculated.md](costs-calculated.md). They are written by `make costs` from the sizes in `environments/` and the public price list of AWS, so they follow every change of size.
+
+## Summary
+
+| | Quiet start | Busy month | Limit |
+|---|---:|---:|---:|
+| Production `eu` | $4,600 | $6,700 | $5,000 |
+| Production `us` | $4,300 | $6,400 | $5,000 |
+| Production `au` | $4,800 | $7,200 | $5,000 |
+| Development | $900 | $900 | $1,000 |
+| Testing | $1,000 | $1,000 | $1,000 |
+| **All cells** | **$15,600** | **$22,200** | **$17,000** |
+| Accounts `shared`, `security`, `log-archive`, `backup`, `management` | $50–200 | $100–300 | own limits |
+
+Rounded, per month, without tax and without discounts.
+
+**A busy month exceeds the approved limit of $5,000 per production cell.** The limit only raises alarms; production is never stopped. The cause is AI and delivery, both of which grow with sales. Either raise the limit when sales grow, or use the savings below.
+
+"Quiet start" means 100,000 visits and 10,000 AI requests per cell and month, "busy" ten times as much. All assumptions are at the end of the calculated page. They are guesses until real numbers exist: change them in `scripts/costs.py`.
+
+## Accuracy
+
+| Part | Source |
+|---|---|
+| Containers, MariaDB, Kafka, Valkey, ClickHouse servers, network, VPN, certificates, secrets, Grafana | Downloaded price list; sizes from the code |
+| AI models | Price list, entered by hand for the EU, US and AU areas. Development uses worldwide processing, which costs slightly less |
+| CloudFront, firewall, S3, logs, metrics, detection of attacks, backups | **Estimates with rounded prices.** Compare with the first real bill |
+
+Not contained: AWS support plan (Business costs a share of the bill), tax, domain, GitHub plan and minutes, payment gateways, data transfer between data centers, app stores, people.
+
+## What costs most
+
+1. **MariaDB**, $1,000–1,250 per production cell: two data centers double the price.
+2. **AI models**, $110 to $1,100: 3,000 tokens of input and 400 of output cost 1.7 cents with model A and 0.6 cents with model B.
+3. **Containers**, $700–1,100.
+4. **Kafka**, $500–630, almost independent of use.
+5. **Network**, $500–700: NAT gateways in three data centers and private endpoints.
+
+Fixed costs without a single visitor are about $4,000 per production cell. This is the price of three separate cells in several data centers.
+
+## Ways to save
+
+| Measure | Saves about | Consequence |
+|---|---:|---|
+| Commit for 1 year to MariaDB, Valkey and Fargate, after 2–3 months of measuring | 20–35 % of these parts | Payment even without use |
+| Start with one or two production cells | $4,300–4,800 per cell | Longer response times for distant customers; personal data in a foreign area |
+| Send simple AI questions to model B | up to 65 % of model A | Quality has to be proved by the evaluation service |
+| Reuse the fixed part of AI prompts (prompt caching) | depends on the length of the prompt | Change in the application |
+| Smaller Kafka brokers `kafka.t3.small` in a small cell | $400 | Less throughput; not recommended by AWS for heavy load |
+| Fewer private endpoints in production | $150–250 | Calls to AWS run through NAT |
+| Stop testing when nothing is tested | up to $500 | Has to be started again |
+
+## Protection against unexpected bills
+
+```mermaid
+flowchart LR
+  a[1 Hard limits] --> b[2 Alarms on use] --> c[3 Unusual costs] --> d[4 Monthly limit]
+```
+
+| Level | What | Reacts within |
+|---|---|---|
+| 1 | Upper limits of scaling; only small servers in development and testing; only permitted regions; limits per address; model limits | at once |
+| 2 | Alarms for tokens, requests, outgoing traffic, logs, share of quotas | minutes |
+| 3 | AWS recognizes unusual costs | about a day |
+| 4 | Alarms at 50, 80, 100 % of the month, on the forecast, and on a day of 1.5 times the average; own limits for AI and CloudFront | hours |
+
+At 100 % in **development and testing**, new servers, databases, tasks and AI calls are forbidden automatically. **Production** only raises alarms: a stopped shop costs more than a bill.
+
+AWS reports costs with a delay of up to a day. Only levels 1 and 2 stop a fast mistake.

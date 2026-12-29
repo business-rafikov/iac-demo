@@ -39,6 +39,10 @@ locals {
       text    = "Enters servers, containers and the toolbox, only through the VPN", hours = 1
       managed = ["ReadOnlyAccess"], inline = data.aws_iam_policy_document.emergency.json
     }
+    dashboards = {
+      text    = "Applies the stack grafana from a computer on the VPN", hours = 2
+      managed = [], inline = data.aws_iam_policy_document.dashboards.json
+    }
     break-glass = {
       text    = "Administrator, every use is an incident", hours = 1
       managed = ["AdministratorAccess"], inline = null
@@ -58,6 +62,7 @@ locals {
     [for account in local.workloads : { group = "developers", set = "viewer", account = account } if account != "development"],
     [for account in local.all : { group = "operations", set = "operator", account = account }],
     [for account in local.workloads : { group = "data-science", set = "data-reader", account = account }],
+    [for account in local.workloads : { group = "operations", set = "dashboards", account = account }],
     [for account in local.workloads : { group = "emergency", set = "emergency", account = account }],
     [for account in local.all : { group = "break-glass", set = "break-glass", account = account }],
     [for account in local.all : { group = "billing", set = "billing", account = account }],
@@ -125,6 +130,42 @@ data "aws_iam_policy_document" "data_reader" {
       variable = "aws:SourceVpc"
       values   = ["true"]
     }
+  }
+}
+
+data "aws_iam_policy_document" "dashboards" {
+  statement {
+    sid       = "OwnStateOnly"
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = ["arn:aws:s3:::${var.common.project}-tfstate-*/grafana.tfstate*"]
+  }
+  statement {
+    sid       = "FindState"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::${var.common.project}-tfstate-*"]
+  }
+  statement {
+    sid       = "StateKey"
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
+    resources = ["*"]
+    condition {
+      test     = "StringLike"
+      variable = "kms:ViaService"
+      values   = ["s3.*.amazonaws.com"]
+    }
+  }
+  statement {
+    sid = "ShortLivedGrafanaToken"
+    actions = [
+      "grafana:DescribeWorkspace", "grafana:ListWorkspaces", "grafana:CreateWorkspaceServiceAccount", "grafana:DeleteWorkspaceServiceAccount",
+      "grafana:ListWorkspaceServiceAccounts", "grafana:CreateWorkspaceServiceAccountToken", "grafana:DeleteWorkspaceServiceAccountToken",
+    ]
+    resources = ["*"]
+  }
+  statement {
+    sid       = "FindMetrics"
+    actions   = ["aps:ListWorkspaces", "aps:DescribeWorkspace", "aps:ListTagsForResource"]
+    resources = ["*"]
   }
 }
 
@@ -201,7 +242,7 @@ resource "aws_ssoadmin_managed_policy_attachment" "this" {
 }
 
 resource "aws_ssoadmin_permission_set_inline_policy" "this" {
-  for_each           = toset(["viewer", "operator", "data-reader", "emergency"])
+  for_each           = toset(["viewer", "operator", "data-reader", "dashboards", "emergency"])
   instance_arn       = local.instance_arn
   permission_set_arn = aws_ssoadmin_permission_set.this[each.key].arn
   inline_policy      = local.permission_sets[each.key].inline

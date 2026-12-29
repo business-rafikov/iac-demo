@@ -1,0 +1,4 @@
+rules:
+  # The usual form ./.github/workflows/... is understood by all tools, actionlint included.
+  self-repository:
+    disable: true

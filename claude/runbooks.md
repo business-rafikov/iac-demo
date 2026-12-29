@@ -1,0 +1,130 @@
+# Runbooks
+
+First steps for alarms. The titles are linked from the alarms, do not rename them.
+
+For every critical alarm: say in the team channel that you are working on it; look at which cell is concerned; look at the latest release and flag change, because most faults follow a change; write down times.
+
+## Service
+
+*Errors, slow responses, failed release.*
+
+1. Dashboard "Services": one service or all? If all, continue with [Database](#database) and [Kafka](#kafka).
+2. Was something released in the last hour? Return it: put the old digest into `releases.tfvars.json`, Plan, Apply. A running release stops at once with *ECS → service → Deployments → Roll back*.
+3. Was a flag changed? Switch it off in `feature_flags`, Plan, Apply.
+4. No change: look at the logs of the service (`/<project>-<cell>/…`) and at traces in X-Ray.
+
+## Business
+
+*Orders fell, operations fail, payments differ.*
+
+1. Buy something yourself, in the browser and in the app.
+2. Orders fell without errors: ask marketing for campaigns, look at a holiday, look at cached pages and at the payment page.
+3. **Payments differ:** do not correct anything by hand. Stop the job that compares or books payments, export the affected payments from the gateway and the CRM, inform finance.
+4. Look at the status page of the payment gateway.
+
+## Webhooks
+
+1. Which provider? Look at `webhook_received_total` by result.
+2. Refused signature: was the key changed at the provider? Compare it with the secret `…/external/payment-gateways` or `…/external/banking-api`.
+3. Blocked before the service: look at blocked requests in WAF, rules `webhook-paths` and `webhook-sources`. The provider may have new addresses.
+4. After the repair, ask the provider to repeat the messages. The application must ignore those it already knows.
+
+## Scheduler
+
+1. *Silent or not measured:* does `crm-scheduler` run? Look at its log. `aws ecs update-service --force-new-deployment` starts it again. Never set it to two.
+2. *Jobs wait:* is `crm-jobs` at its maximum? Then see [Scaling](#scaling). If not, look for one slow kind of job and at the database.
+3. *Jobs fail:* look at the errors by kind of job. A foreign API that does not answer is the usual cause.
+4. After an outage check which jobs were missed. The scheduler does not add them by itself unless the application does.
+
+## AI
+
+1. *A model fails:* look at quotas of Bedrock and the AWS status. Send all requests to the other model with a flag. If both fail, hand customers over to L2.
+2. *Tokens:* which workflow or customer? Limit it in the application. Typical causes are an endless loop of the agent and very long inputs.
+3. *One customer:* limit or block the account; look for automated questions.
+
+## Monitoring
+
+*No metrics.* Alarms based on metrics are blind now.
+
+1. Does `otel-collector` run? Look at its log for refused writes.
+2. Watch CloudWatch and the website by hand until metrics return.
+
+## Edge
+
+*Not reachable from outside, server errors, few cached pages.*
+
+1. Open the site from a phone without VPN. Look at the AWS status for CloudFront and Route 53.
+2. Errors from the servers: [Service](#service).
+3. Many blocked customers: look at the WAF rule that blocks them. Set only this rule to count, never switch off the whole firewall.
+4. Few cached pages: did a release change `Cache-Control` or add a cookie? See [performance.md](performance.md).
+
+## Overuse
+
+*Unusual requests, traffic, logs, quotas or costs.*
+
+1. Find out what grows: requests (WAF), outgoing traffic (flow log), logs (log groups by size), costs (Cost Explorer by service).
+2. Attack: lower `edge.rate_limit` or block the country or address in WAF.
+3. Loop in a service: return the release or lower its `max`.
+4. **Unknown outgoing traffic can be data theft.** Do not delete the container. Follow "Suspicion of an attack" below.
+5. A quota at 80 %: ask AWS for more now; it can take days.
+
+## Database
+
+1. CPU or slow reading: find the query in Performance Insights. Stop it or the job that starts it.
+2. Connections: which service opened them? A new number of containers times connections, or connections that are not closed.
+3. Storage: it grows by itself until `max_storage_gb`; then raise this value.
+4. Replica behind: a long change on the primary. RAG gives older answers, nothing else is affected.
+5. The primary failed: the change-over is automatic and takes 1–2 minutes. Check afterwards that services have connected again.
+
+## Cache
+
+1. Memory above 85 %: which keys grow? Queues are stored here too; many waiting jobs fill it, see [Scheduler](#scheduler).
+2. A larger node: `cache.node_type` in `cell.tfvars`. Queues keep their contents; expect a short interruption.
+3. **Do not empty the cache:** sessions and waiting jobs would be lost.
+
+## Kafka
+
+1. Parts offline: look at the state of the brokers in MSK. AWS replaces a broken broker by itself.
+2. Disk above 85 %: raise `max_storage_gb`, or shorten the time that events are kept.
+3. Sales continue without Kafka only if applications keep events and send them later. Check this.
+
+## ClickHouse
+
+1. Server down: *EC2 → server → status*. The second server continues to answer. Start it again, or let Terraform create a new one.
+2. Setup failed: look at `/var/log/cloud-init-output.log` in a recorded session, see [Emergency access](#emergency-access).
+3. Disk above 80 %: raise `data_storage_gb`, or lower `data_retention_days`.
+4. After a long outage, events are written from Kafka again, up to its 7 days.
+
+## Scaling
+
+1. *Service at its maximum:* real customers or an attack? For customers raise `max` in `cell.tfvars`. First check that connections of the database are sufficient: [autoscaling.md](autoscaling.md#data).
+2. *Larger database:* change `instance_class`. In production the change-over takes 1–2 minutes; do it in the quiet hours.
+3. *More brokers or larger ones:* `kafka.instance_type`; brokers are replaced one after another.
+
+## Backup
+
+1. A failure: read the message in AWS Backup, then start the backup by hand.
+2. **Restore one database to a moment:** *RDS → Restore to point in time* creates a new server. Check the data there, then copy the missing rows, or make it the main server. Never overwrite the old one.
+3. **Region is lost:** decide with the owner. Create a cell in the second region from this repository with new values, restore the databases from the copy there, then change the country table in `shared`.
+4. **Rehearse** both every six months and enter the real times in [architecture.md](architecture.md#availability).
+
+## VPN
+
+1. Many refused logins: one user or many? One: ask. Many unknown names: an attack on the login, inform the owner.
+2. Nobody can connect: is the certificate of the endpoint valid, did the metadata in `vpn-saml-metadata.xml` change, does the login work in the AWS portal?
+3. The VPN stays down during an incident: use `break-glass`.
+
+## Emergency access
+
+Only if dashboards and logs are not enough.
+
+1. Open an incident and write down the reason. Connect to the VPN. Log in with the right `emergency` of the account.
+2. **ClickHouse server:** `aws ssm start-session --region <region> --target <server>`
+3. **Data stores:** `scripts/run-task.sh <account> toolbox`, then the printed command. Read a password directly before using it: `aws secretsmanager get-secret-value --secret-id <project>-<cell>/db/<user>`. Type it at the hidden prompt and never into the command line, because the session is recorded.
+4. **Container of a service:** add its name to `emergency_access_services`, Plan, Apply, then `aws ecs execute-command`.
+5. Prefer reading. A second person watches every change of data. Take a snapshot of the database first.
+6. Afterwards: end the session, stop the toolbox, remove the name from `emergency_access_services`, bring manual changes into the code (**Drift** shows them), change the passwords that were read.
+
+**`break-glass`** gives all rights without the VPN and is only for the case that the normal way fails. Each use is examined afterwards by the other owner.
+
+**Suspicion of an attack:** keep evidence, do not delete servers or logs. Remove the network connection of the affected service through its security group, end sessions of affected people, change affected secrets, inform the owner. Reports about personal data have legal deadlines, in the EU and the UK 72 hours.

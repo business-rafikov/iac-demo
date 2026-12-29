@@ -1,7 +1,7 @@
 # Images: one registry for all environments, copied to the regions of the cells. The tested
 # image goes unchanged from development to production.
 locals {
-  repositories = toset(concat(keys(var.application_repositories), var.mirrored_images))
+  repositories = toset(flatten([for pusher in values(var.pushers) : pusher.images]))
 }
 
 data "aws_iam_policy_document" "pull" {
@@ -99,7 +99,7 @@ data "aws_iam_openid_connect_provider" "github" {
 }
 
 data "aws_iam_policy_document" "push_assume" {
-  for_each = var.application_repositories
+  for_each = var.pushers
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
@@ -114,13 +114,13 @@ data "aws_iam_policy_document" "push_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["${each.value}:ref:refs/heads/main"]
+      values   = ["${each.value.subject}:ref:refs/heads/main"]
     }
   }
 }
 
 data "aws_iam_policy_document" "push" {
-  for_each = var.application_repositories
+  for_each = var.pushers
   statement {
     sid       = "Login"
     actions   = ["ecr:GetAuthorizationToken"]
@@ -132,12 +132,12 @@ data "aws_iam_policy_document" "push" {
       "ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload", "ecr:DescribeImages",
       "ecr:DescribeImageScanFindings", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart",
     ]
-    resources = [aws_ecr_repository.this[each.key].arn]
+    resources = [for image in each.value.images : aws_ecr_repository.this[image].arn]
   }
 }
 
 resource "aws_iam_role" "push" {
-  for_each             = var.application_repositories
+  for_each             = var.pushers
   name                 = "${var.common.project}-push-${each.key}"
   description          = "GitHub Actions of ${each.key}: push images"
   assume_role_policy   = data.aws_iam_policy_document.push_assume[each.key].json
@@ -145,7 +145,7 @@ resource "aws_iam_role" "push" {
 }
 
 resource "aws_iam_role_policy" "push" {
-  for_each = var.application_repositories
+  for_each = var.pushers
   name     = "push"
   role     = aws_iam_role.push[each.key].id
   policy   = data.aws_iam_policy_document.push[each.key].json

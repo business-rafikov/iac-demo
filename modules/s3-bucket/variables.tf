@@ -38,3 +38,9 @@ variable "policy_documents" {
   type        = list(string)
   default     = []
 }
+
+variable "backup_tag" {
+  description = "Value of the tag Backup: daily or none."
+  type        = string
+  default     = "none"
+}

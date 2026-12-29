@@ -141,9 +141,9 @@ locals {
     crm-jobs = {
       image    = "crm", command = ["/app/start", "worker", "--queue=scheduled"], backlog = 100, spot = 50
       calls    = ["rag-agent"], internet = true
-      env      = merge(local.cache_environment, { FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
+      env      = merge(local.cache_environment, { CATALOG_EXCHANGE_BUCKET = local.exchange_bucket, FILES_BUCKET = module.files.id, MEDIA_BUCKET = module.media.id })
       secrets  = { DATABASE_CREDENTIALS = local.db_secret["crm_app"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], BANKING_API = local.external["banking-api"] }
-      policies = ["kafka", "flags", "media", "files"]
+      policies = ["kafka", "flags", "media", "files", "exchange"]
     }
 
     # --- Mobile app
@@ -254,9 +254,12 @@ module "service" {
     { OTEL_SERVICE_NAME = each.key },
     try(each.value.env, {}),
   )
-  secrets               = try(each.value.secrets, {})
-  task_policy_documents = [for name in each.value.policies : local.policies[name]]
-  internet_egress       = try(each.value.internet, false)
+  secrets = try(each.value.secrets, {})
+  task_policy_documents = [
+    for name in each.value.policies :
+    name == "kafka" ? data.aws_iam_policy_document.kafka[each.key].json : local.policies[name]
+  ]
+  internet_egress = try(each.value.internet, false)
   # Every own image contains this small program; it asks the service on its local port.
   health_command = try(each.value.own_health, true) ? ["CMD", "/app/healthcheck"] : null
 

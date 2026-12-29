@@ -2,6 +2,7 @@
 resource "aws_s3_bucket" "this" {
   bucket              = var.name
   object_lock_enabled = var.object_lock_days > 0
+  tags                = { Backup = var.backup_tag }
 
   lifecycle {
     prevent_destroy = true

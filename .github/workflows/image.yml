@@ -1,0 +1,88 @@
+# Builds, tests and stores an image with rootless Podman. Called by the workflows of the
+# application repositories (claude/containers.md) and by platform-images.yml here.
+name: Image
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Name of the image, for example crm
+        type: string
+        required: true
+      context:
+        description: Folder with the Containerfile
+        type: string
+        default: "."
+      test_command:
+        description: Command that runs inside the new image as a test
+        type: string
+        required: true
+      role:
+        description: Role that may push this image (output push_role_arns of the stack shared)
+        type: string
+        required: true
+      registry:
+        description: <account>.dkr.ecr.<region>.amazonaws.com/<project>
+        type: string
+        required: true
+      region:
+        description: Region of the registry
+        type: string
+        default: eu-west-1
+    outputs:
+      digest:
+        description: Digest for environments/<account>/releases.tfvars.json
+        value: ${{ jobs.image.outputs.digest }}
+permissions:
+  contents: read
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    # All servers use ARM; building on ARM needs no emulation.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    env:
+      IMAGE: ${{ inputs.registry }}/${{ inputs.image }}:${{ github.sha }}
+      CONTEXT: ${{ inputs.context }}
+      TEST_COMMAND: ${{ inputs.test_command }}
+      REGISTRY: ${{ inputs.registry }}
+      REGION: ${{ inputs.region }}
+      NAME: ${{ inputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          podman info --format 'rootless: {{.Host.Security.Rootless}}'
+          podman build --pull=always --format oci --tag "$IMAGE" "$CONTEXT"
+      - name: Test with the limits of production
+        run: |
+          user="$(podman image inspect "$IMAGE" --format '{{.Config.User}}')"
+          [[ -n "$user" && "$user" != root && "$user" != 0 && "$user" != 0:* ]] || { echo "The image runs as root"; exit 1; }
+          podman run --rm --read-only --tmpfs /tmp --cap-drop=all --security-opt=no-new-privileges "$IMAGE" /bin/sh -c "$TEST_COMMAND"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ inputs.role }}
+          aws-region: ${{ inputs.region }}
+      - name: Push
+        id: push
+        run: |
+          aws ecr get-login-password --region "$REGION" | podman login --username AWS --password-stdin "${REGISTRY%%/*}"
+          podman push --digestfile digest "$IMAGE"
+          echo "digest=$(cat digest)" >> "$GITHUB_OUTPUT"
+          echo "\`$NAME\`: \`$(cat digest)\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Wait for the scan and refuse critical weaknesses
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          repository="${REGISTRY#*/}/$NAME"
+          aws ecr wait image-scan-complete --region "$REGION" --repository-name "$repository" --image-id "imageDigest=$DIGEST"
+          # shellcheck disable=SC2016 # backquotes belong to the query
+          critical="$(aws ecr describe-image-scan-findings --region "$REGION" --repository-name "$repository" --image-id "imageDigest=$DIGEST" --query 'imageScanFindings.findingSeverityCounts.CRITICAL || `0`' --output text)"
+          echo "Critical weaknesses: $critical"
+          [[ "$critical" == 0 ]]
