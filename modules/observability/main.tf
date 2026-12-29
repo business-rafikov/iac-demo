@@ -60,9 +60,10 @@ resource "aws_sns_topic_subscription" "this" {
 
 # CloudFront and Route 53 report only in us-east-1.
 resource "aws_sns_topic" "global" {
+  for_each          = toset(["critical", "warning"])
   region            = "us-east-1"
-  name              = "${var.name}-critical-global"
-  display_name      = local.senders["critical"]
+  name              = "${var.name}-${each.key}-global"
+  display_name      = local.senders[each.key]
   kms_master_key_id = "alias/${var.name}-alarms-global"
   depends_on        = [aws_kms_alias.global]
 }
@@ -100,11 +101,11 @@ resource "aws_kms_alias" "global" {
 }
 
 resource "aws_sns_topic_subscription" "global" {
-  for_each  = toset(lookup(var.subscriptions, "critical", []))
+  for_each  = { for key, subscription in local.subscriptions : key => subscription if contains(["critical", "warning"], subscription.level) }
   region    = "us-east-1"
-  topic_arn = aws_sns_topic.global.arn
-  protocol  = startswith(each.key, "https://") ? "https" : "email"
-  endpoint  = each.key
+  topic_arn = aws_sns_topic.global[each.value.level].arn
+  protocol  = startswith(each.value.target, "https://") ? "https" : "email"
+  endpoint  = each.value.target
 }
 
 # --- Metrics of applications (OpenTelemetry -> Prometheus) -------------------

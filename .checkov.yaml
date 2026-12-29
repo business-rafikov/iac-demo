@@ -46,5 +46,12 @@ skip-check:
   - CKV_AWS_35    # locked bucket with encryption by S3 in a separate account
   - CKV_AWS_158   # the firewall log group is in us-east-1 and encrypted by AWS
   - CKV_AWS_297   # the schedule contains only the name of a server
+  # --- The function that forwards alarms (modules/alarm-channel)
+  - CKV_AWS_117   # outside the network on purpose: reaches no server and works when the network fails
+  - CKV_AWS_116   # a failed message is still in the e-mail, and the failure raises an alarm
+  - CKV_AWS_115   # new accounts have too few parallel functions to reserve some
+  - CKV_AWS_272   # the code comes from this repository and is checked by checksum
+  - CKV_AWS_50    # one step, a trace shows nothing more than the log
+  - CKV_AWS_173   # variables contain no secrets
   # --- GitHub
   - CKV_GHA_7     # inputs are fixed lists or checked by a pattern

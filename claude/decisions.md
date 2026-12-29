@@ -24,10 +24,12 @@
 | 20 | Limits: $5,000 per production cell, $1,000 for development and testing each | Decision of the owner | A busy month exceeds the production limit; alarms have steps up to 150 % and can follow past costs, see [costs.md](costs.md#flexible-alarms) |
 | 21 | Australia starts without a read replica and with half the log storage | Smaller market; stays within the limit | RAG reads from the primary database |
 | 22 | Development and testing: stopped at night, one data center for most parts, fewer private endpoints | Stay within the limit | Do not measure performance there |
+| 23 | Alarms by e-mail, Telegram and on-call service; the service only for critical alarms of production and critical security findings | E-mail alone is noticed too late | Two outside companies see the names of alarms |
+| 24 | No SMS from AWS | Senders must be registered in the UAE, India and the Philippines; the on-call service sends SMS itself | Without the on-call service there is no SMS |
 
 ## Open points for the owner
 
-- Domain name, AWS account numbers, GitHub repositories, receivers of alarms, second factor policy.
+- Domain name, AWS account numbers, GitHub repositories, receivers of alarms, on-call schedule, second factor policy.
 - Names of payment gateways and banks, their addresses and rules for changing keys.
 - Legal check of transfers of personal data to support in the Philippines and Brazil and to developers.
 - Real duration of scheduled jobs, number of visits, number of helpdesk questions.

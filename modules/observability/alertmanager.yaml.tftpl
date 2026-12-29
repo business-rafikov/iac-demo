@@ -19,7 +19,7 @@ alertmanager_config: |
     - name: ${level}
       sns_configs:
         - topic_arn: ${topic}
-          subject: '${label} ${level}: {{ .CommonLabels.alertname }}'
+          subject: '${label} ${level} {{ .Status }}: {{ .CommonLabels.alertname }} {{ .CommonLabels.service_name }}'
           sigv4:
             region: ${region}
 %{ endfor ~}

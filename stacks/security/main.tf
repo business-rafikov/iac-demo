@@ -63,10 +63,11 @@ resource "aws_accessanalyzer_analyzer" "this" {
 # --- Alarms ------------------------------------------------------------------
 
 module "key" {
-  source             = "../../modules/kms"
-  name               = "${var.common.project}-security-alarms"
-  description        = "Security alarms"
-  service_principals = ["events.amazonaws.com"]
+  source                = "../../modules/kms"
+  name                  = "${var.common.project}-security-alarms"
+  description           = "Security alarms"
+  service_principals    = ["events.amazonaws.com", "cloudwatch.amazonaws.com"]
+  allow_cloudwatch_logs = true
 }
 
 resource "aws_sns_topic" "this" {
@@ -81,7 +82,7 @@ data "aws_iam_policy_document" "topic" {
     resources = [aws_sns_topic.this.arn]
     principals {
       type        = "Service"
-      identifiers = ["events.amazonaws.com"]
+      identifiers = ["events.amazonaws.com", "cloudwatch.amazonaws.com"]
     }
   }
 }

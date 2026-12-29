@@ -37,6 +37,8 @@ variable "contacts" {
       security = list(string)
     })
     aws_accounts = string
+    telegram     = optional(object({ chats = object({ production = string, other = string }) }))
+    on_call      = optional(object({ url = string }))
   })
   validation {
     condition     = alltrue([for role in flatten(values(var.contacts.alarms)) : contains(keys(var.contacts.addresses), role)])
@@ -57,6 +59,14 @@ variable "contacts" {
   validation {
     condition     = length(split("%s", var.contacts.aws_accounts)) == 2
     error_message = "contacts.aws_accounts must contain %s once."
+  }
+  validation {
+    condition     = var.contacts.telegram == null || alltrue([for chat in values(try(var.contacts.telegram.chats, {})) : can(regex("^-[0-9]+$", chat))])
+    error_message = "The number of a Telegram group is negative, for example -1001234567890."
+  }
+  validation {
+    condition     = var.contacts.on_call == null || can(regex("^https://", try(var.contacts.on_call.url, "")))
+    error_message = "contacts.on_call.url must begin with https://."
   }
 }
 

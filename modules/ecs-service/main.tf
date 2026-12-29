@@ -576,4 +576,5 @@ resource "aws_cloudwatch_metric_alarm" "at_maximum" {
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "breaching"
   alarm_actions       = [var.alarm_topic_arn]
+  ok_actions          = [var.alarm_topic_arn]
 }

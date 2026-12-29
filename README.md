@@ -43,7 +43,7 @@ The rest of this page has two parts: [for business users](#for-business-users) a
 - **Gradual launches.** A new feature can be switched on for one country or a share of customers first, and switched off again without a new release.
 - **Grows with sales.** Capacity is added automatically when more customers arrive, up to a set limit.
 - **Protected.** Customers reach only the website, the mobile app service and media. Staff work through a protected connection (VPN). Card numbers are entered directly at the payment provider and never reach our servers; the payment form on the website has to support this.
-- **Watched.** Alarms are raised when orders drop, payments do not match, a service fails or costs rise.
+- **Watched.** Alarms are raised when orders drop, payments do not match, a service fails or costs rise. They arrive by e-mail and Telegram; critical ones in production also call the on-call person.
 
 ### What it costs
 
@@ -55,7 +55,7 @@ Estimated cloud costs per month in US dollars, without tax:
 | Development and testing together | about $1,900 | about $1,900 |
 | **All environments** | **about $15,600** | **about $22,200** |
 
-"Quiet start" assumes 100,000 visits per market and month, "busy" 1,000,000. The visits are assumptions and some prices are estimates. Shared accounts (backups, records, security) add about $50–300; support contracts, payment fees and staff are not included. Most of the cost is fixed, so starting with one market is the largest saving. Cost alarms warn in several steps; sales are never stopped because of costs. Details and ways to save: [claude/costs.md](claude/costs.md).
+"Quiet start" assumes 100,000 visits per market and month, "busy" 1,000,000. The visits are assumptions and some prices are estimates. Shared accounts (backups, records, security) add about $50–300; support contracts, payment fees, the on-call service (paid per person) and staff are not included. Most of the cost is fixed, so starting with one market is the largest saving. Cost alarms warn in several steps; sales are never stopped because of costs. Details and ways to save: [claude/costs.md](claude/costs.md).
 
 ### What to know before relying on it
 
@@ -130,7 +130,7 @@ Expect several days: AWS has to approve quotas, and people have to decide names 
 
 1. Create the management account. Secure its root user with a hardware key.
 2. In its region `eu-west-1` switch on IAM Identity Center, demand a second factor, and create your own user with administrator rights.
-3. Enter domain, project name and the number of the management account in `environments/common.tfvars`. Enter all e-mail addresses in `environments/contacts.tfvars`; they are needed nowhere else.
+3. Enter domain, project name and the number of the management account in `environments/common.tfvars`. Enter all e-mail addresses and the Telegram groups in `environments/contacts.tfvars`; they are needed nowhere else.
 4. Enter your GitHub repository under `github` in the same file. AWS accepts only workflows of exactly this repository, recognized by names and permanent numbers. Show the numbers of owner and repository:
 
    ```bash
@@ -197,7 +197,7 @@ Then run **Platform images** and enter the printed digests in `releases.tfvars.j
 
    Repeat with `db-bootstrap-wordpress` and `db-bootstrap-evaluation`.
 7. Set `database_users_created = true` in `cell.tfvars`, **Plan**, **Apply**. This switches on the change of passwords.
-8. Confirm the e-mails for alarms.
+8. Confirm the e-mails for alarms. Set up Telegram and, for production, the on-call service, then test them: [claude/monitoring.md](claude/monitoring.md#channels).
 9. Not in development: from the VPN run `scripts/grafana.sh <account> apply` and enter the password of the ClickHouse user `grafana` once in the data source.
 
 #### 7. Testing, then production

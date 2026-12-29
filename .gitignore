@@ -19,3 +19,6 @@ terraform.rc
 *.key
 *.p12
 __pycache__/
+
+# Packed by scripts/build_functions.py
+modules/*/*function*.zip

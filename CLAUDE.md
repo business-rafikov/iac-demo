@@ -30,7 +30,7 @@ A cloud-based ecommerce system with several components:
 
 - **Availability:** 99.99% uptime.
 - **Releases:** new features are released gradually to particular regions and countries.
-- **Alerts** on every overuse of resources.
+- **Alerts** on every overuse of resources. Alerts go to e-mail and Telegram and always name their environment; only critical ones of production also go to the on-call service.
 - **Monitoring** of all processes and workflows across the infrastructure.
 - **CI/CD:** all repositories (infrastructure and applications) are hosted on GitHub, so CI/CD is based on GitHub Actions.
 - **VPN** protects access to all UIs and servers. The only exceptions are customer-facing entries (website, mobile API, media) and webhooks for external services (payment gateways, banks).

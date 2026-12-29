@@ -51,6 +51,7 @@ resource "aws_cloudwatch_metric_alarm" "replica_lag" {
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "breaching"
   alarm_actions       = local.critical
+  ok_actions          = local.critical
 }
 
 resource "aws_cloudwatch_metric_alarm" "cache" {
@@ -72,6 +73,7 @@ resource "aws_cloudwatch_metric_alarm" "cache" {
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "breaching"
   alarm_actions       = local.warning
+  ok_actions          = local.warning
 }
 
 resource "aws_cloudwatch_metric_alarm" "kafka_offline" {
@@ -87,6 +89,7 @@ resource "aws_cloudwatch_metric_alarm" "kafka_offline" {
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "breaching"
   alarm_actions       = local.critical
+  ok_actions          = local.critical
 }
 
 resource "aws_cloudwatch_metric_alarm" "kafka_disk" {
@@ -103,6 +106,7 @@ resource "aws_cloudwatch_metric_alarm" "kafka_disk" {
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "breaching"
   alarm_actions       = local.critical
+  ok_actions          = local.critical
 }
 
 # --- Edge: what customers see ------------------------------------------------
@@ -122,8 +126,8 @@ resource "aws_cloudwatch_metric_alarm" "edge_errors" {
   threshold           = 1
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
-  alarm_actions       = [aws_sns_topic.global.arn]
-  ok_actions          = [aws_sns_topic.global.arn]
+  alarm_actions       = [aws_sns_topic.global["critical"].arn]
+  ok_actions          = [aws_sns_topic.global["critical"].arn]
 }
 
 resource "aws_cloudwatch_metric_alarm" "cache_hit_ratio" {
@@ -139,7 +143,8 @@ resource "aws_cloudwatch_metric_alarm" "cache_hit_ratio" {
   threshold           = 50
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "notBreaching"
-  alarm_actions       = [aws_sns_topic.global.arn]
+  alarm_actions       = [aws_sns_topic.global["warning"].arn]
+  ok_actions          = [aws_sns_topic.global["warning"].arn]
 }
 
 # Sudden growth of requests: an attack or an endless loop.
@@ -152,7 +157,8 @@ resource "aws_cloudwatch_metric_alarm" "request_anomaly" {
   evaluation_periods  = 3
   threshold_metric_id = "usual"
   treat_missing_data  = "notBreaching"
-  alarm_actions       = [aws_sns_topic.global.arn]
+  alarm_actions       = [aws_sns_topic.global["critical"].arn]
+  ok_actions          = [aws_sns_topic.global["critical"].arn]
   metric_query {
     id          = "usual"
     expression  = "ANOMALY_DETECTION_BAND(requests, 4)"
@@ -200,8 +206,8 @@ resource "aws_cloudwatch_metric_alarm" "health" {
   threshold           = 1
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
-  alarm_actions       = [aws_sns_topic.global.arn]
-  ok_actions          = [aws_sns_topic.global.arn]
+  alarm_actions       = [aws_sns_topic.global["critical"].arn]
+  ok_actions          = [aws_sns_topic.global["critical"].arn]
 }
 
 # --- Overuse of resources ----------------------------------------------------
@@ -214,6 +220,7 @@ resource "aws_cloudwatch_metric_alarm" "logs_growth" {
   threshold_metric_id = "usual"
   treat_missing_data  = "notBreaching"
   alarm_actions       = local.warning
+  ok_actions          = local.warning
   metric_query {
     id          = "usual"
     expression  = "ANOMALY_DETECTION_BAND(bytes, 4)"
@@ -241,6 +248,7 @@ resource "aws_cloudwatch_metric_alarm" "ai_tokens" {
   threshold           = each.value.limit * 0.8
   treat_missing_data  = "notBreaching"
   alarm_actions       = local.critical
+  ok_actions          = local.critical
   metric_query {
     id          = "total"
     expression  = "SUM(METRICS())"

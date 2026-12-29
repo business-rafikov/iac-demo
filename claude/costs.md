@@ -28,6 +28,8 @@ Rounded, per month, without tax and without discounts.
 | AI models | Price list, entered by hand for the EU, US and AU areas. Development uses worldwide processing, which costs slightly less |
 | CloudFront, firewall, S3, logs, metrics, detection of attacks, backups | **Estimates with rounded prices.** Compare with the first real bill |
 
+Telegram is free; the functions and secrets for alarms cost a few dollars for all accounts together. **The on-call service is paid to its provider for each person** and is not contained: see the current [prices of PagerDuty](https://www.pagerduty.com/pricing/).
+
 Not contained: AWS support plan (Business costs a share of the bill), tax, domain, GitHub plan and minutes, payment gateways, data transfer between data centers, app stores, people.
 
 ## What costs most

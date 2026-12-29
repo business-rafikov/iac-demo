@@ -179,4 +179,5 @@ resource "aws_cloudwatch_metric_alarm" "missing" {
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
   alarm_actions       = [var.alarm_topic_arn]
+  ok_actions          = [var.alarm_topic_arn]
 }

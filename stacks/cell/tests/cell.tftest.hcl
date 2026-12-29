@@ -21,6 +21,14 @@ run "cell" {
     error_message = "Alarms must begin with the environment."
   }
   assert {
+    condition     = contains(keys(local.channels), "on-call") == (var.environment == "production")
+    error_message = "Only production wakes the on-call person."
+  }
+  assert {
+    condition     = alltrue([for name, channel in local.channels : channel.levels == ["critical"] if name == "on-call"])
+    error_message = "The on-call service receives only critical alarms."
+  }
+  assert {
     condition = alltrue([
       for name, service in local.services :
       try(service.exposure, null) != "edge" || contains(["wordpress-web", "wordpress-webhooks", "crm-webhooks", "mobile-api"], name)

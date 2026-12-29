@@ -23,12 +23,14 @@ static: ## Format, rules, security, scripts, workflows, references in documents
 	python3 scripts/check_docs.py
 	shellcheck scripts/*.sh
 	scripts/test_generated_code.sh
+	python3 scripts/test_alarm_channel.py
 	actionlint
 	zizmor --offline .
 	checkov --config-file .checkov.yaml
 
 test: ## Plan with simulated AWS: make test ACCOUNT=testing STACK=cell
 	terraform -chdir=stacks/$(STACK) init -backend=false -input=false -lockfile=readonly > /dev/null
+	python3 scripts/build_functions.py
 	terraform -chdir=stacks/$(STACK) validate
 	scripts/tf.sh $(ACCOUNT) $(STACK) test
 

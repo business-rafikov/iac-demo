@@ -49,6 +49,11 @@ For every critical alarm: say in the team channel that you are working on it; lo
 1. Does `otel-collector` run? Look at its log for refused writes.
 2. Watch CloudWatch and the website by hand until metrics return.
 
+*Alarms do not reach Telegram or the on-call service.* E-mails still arrive; watch them until the channel works.
+
+1. Read the log group `/aws/lambda/<project>-<cell>-alarms-<channel>`. `HTTP 401` or `403`: wrong token. `HTTP 400`: wrong group or key. `ResourceNotFoundException`: the secret is still empty. `HTTP 429` or `5xx`: the service is overloaded or down.
+2. Correct the secret or `environments/contacts.tfvars`, then test: [monitoring.md](monitoring.md#testing-the-channels).
+
 ## Edge
 
 *Not reachable from outside, server errors, few cached pages.*

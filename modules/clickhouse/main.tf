@@ -375,4 +375,5 @@ resource "aws_cloudwatch_metric_alarm" "disk" {
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "breaching"
   alarm_actions       = [var.alarm_topic_arn]
+  ok_actions          = [var.alarm_topic_arn]
 }

@@ -27,3 +27,11 @@ output "alarm_senders" {
   description = "Sender names of alarm e-mails by level."
   value       = local.senders
 }
+
+output "channel_topics" {
+  description = "All alarm topics with region and level, for messenger and on-call service."
+  value = merge(
+    { for level, topic in aws_sns_topic.this : level => { arn = topic.arn, region = data.aws_region.current.region, level = level } },
+    { for level, topic in aws_sns_topic.global : "${level}-global" => { arn = topic.arn, region = "us-east-1", level = level } },
+  )
+}

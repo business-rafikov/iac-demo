@@ -10,7 +10,7 @@ flowchart LR
   col --> xray[(Traces: X-Ray)]
   aws[AWS services] --> cw[(CloudWatch)] --> graf
   ch --> graf
-  amp & cw --> alarms[Alarms: e-mail, on-call]
+  amp & cw --> alarms[Alarms: e-mail, Telegram, on-call service]
   ds[Data science connectors] -- VPN --> kafka & ch
 ```
 
@@ -40,9 +40,9 @@ Records go to the logging service, which writes them to the table `logs.events` 
 
 | Level | Receiver | Meaning |
 |---|---|---|
-| critical | On-call person and operations | Act now |
-| warning | Operations | Act on the working day |
-| business | Operations and business | Sales are affected |
+| critical | On-call person and operations; Telegram; in production also the on-call service | Act now |
+| warning | Operations; Telegram without sound | Act on the working day |
+| business | Operations and business; Telegram without sound | Sales are affected |
 
 | Subject | Raised when |
 |---|---|
@@ -79,8 +79,62 @@ Every alarm e-mail begins with its environment in the **sender name**:
 | `ALL ACCOUNTS security alarm` | **Never ignore,** also when it concerns development: an attacker may start there |
 
 - **Mail filter for on-call people:** move messages whose sender name begins with `DEVELOPMENT` or `TESTING` into a folder without notification. The sender address is the same for all environments, so filter by name and not by address.
-- **Alarms from application metrics** have the environment in the subject too, for example `DEVELOPMENT critical: SchedulerSilent`. Alarms of CloudWatch have it in their name: `ecom-development-…` or `ecom-testing-…`, in production `ecom-eu-…`, `ecom-us-…`, `ecom-au-…`.
-- **On-call services** connected by https do not see the sender name. Distinguish by the name of the topic in the message (`TopicArn`), which contains the same words.
+- **Alarms from application metrics** have the environment in the subject too, for example `DEVELOPMENT critical firing: SchedulerSilent crm-scheduler`. Alarms of CloudWatch have it in their name: `ecom-development-…` or `ecom-testing-…`, in production `ecom-eu-…`, `ecom-us-…`, `ecom-au-…`.
+- **Telegram** has a separate group for development and testing, which on-call people can mute. Each message begins with the environment.
+- **The on-call service** receives nothing from development and testing.
+
+### Channels
+
+| Alarm | E-mail | Telegram | On-call service |
+|---|---|---|---|
+| Critical, production | Yes | Group for production | **Yes: calls until somebody answers** |
+| Critical, development and testing | Yes | Group for the others | No |
+| Warning, business | Yes | Yes, without sound | No |
+| Security | Yes | Group for production | Only findings of critical severity, from all accounts |
+| Costs and quotas | Yes | No | No |
+
+- **E-mail** always stays and contains the full text.
+- **Telegram** is quick to read, but nobody notices when a message is not read. It never replaces the on-call service.
+- **The on-call service** is PagerDuty. It notifies by app, call and SMS, repeats, and goes on to the next person without an answer. When an alarm ends, its incident is closed by itself, except security findings and direct access, which a person closes.
+- **SMS is not sent from AWS.** AWS supports it, but the United Arab Emirates, India and the Philippines require a registered sender, and new accounts may spend only $1 a month until AWS raises the limit. The on-call service sends SMS itself; [its list of countries](https://support.pagerduty.com/main/docs/supported-countries) shows where this is reliable. The app should be the first way and a call the second.
+
+**What leaves AWS:** environment, level, name of the alarm, link to the runbook, and for security findings title and account number. Names of persons and the full text stay in the e-mail.
+
+**How it works:** the module `alarm-channel` starts a small function for each channel. It runs outside our network, so it works when the network fails, and it cannot reach any server. If a channel refuses a message, Lambda tries twice more and an alarm goes out by the other ways.
+
+#### Setting up Telegram
+
+1. Create a bot with `@BotFather` in Telegram. Switch off *Allow Groups?* after step 2.
+2. Create two private groups, one for production and one for development and testing. Add the bot to both and write a message in each.
+3. Read the numbers of the groups. The command asks for the token, so it does not stay in the history of the terminal:
+
+   ```bash
+   read -rs TOKEN; curl -s "https://api.telegram.org/bot$TOKEN/getUpdates" | jq '.result[].message.chat | {id, title}'
+   ```
+
+4. Enter the numbers in `environments/contacts.tfvars` under `telegram`.
+5. After **Apply**, store the token as plain text in Secrets Manager: `<project>-<cell>/alarms/telegram` in each cell and `<project>-security/alarms/telegram` in the account `security`.
+
+Members of the groups see alarms of the infrastructure: remove people who leave the team.
+
+#### Setting up the on-call service
+
+1. In PagerDuty create a service with the integration *Events API v2*, a schedule of on-call people and rules for passing on an alarm that nobody answers.
+2. With an account in the EU region, change the address under `on_call` in `environments/contacts.tfvars`.
+3. After **Apply**, store the integration key as plain text in `<project>-<cell>/alarms/on-call` in each production cell and in `<project>-security/alarms/on-call`.
+4. Each on-call person installs the app, permits it to ring in silent mode, and enters a telephone number.
+
+Until its secret is filled, a channel fails and reports this by e-mail.
+
+#### Testing the channels
+
+Logged in to the account, raise an alarm by hand. It ends by itself with the next measurement:
+
+```bash
+aws cloudwatch set-alarm-state --alarm-name <name of a critical alarm> --state-value ALARM --state-reason "Test"
+```
+
+Repeat it every month in production, after telling the on-call person.
 
 ### Receivers
 
@@ -92,7 +146,7 @@ All addresses are in one file, `environments/contacts.tfvars`, and every stack r
 
 Unknown roles and alarms without a receiver are refused, and costs must reach at least two addresses. Use shared mailboxes instead of addresses of persons. A change takes effect with the next **Apply** of the stacks `account`, `cell`, `security` and `shared`. Changing the address of an existing AWS account may need a confirmation in the console.
 
-AWS sends each address a confirmation; **without a click on it no alarm arrives**. An on-call service such as PagerDuty is connected through its e-mail address.
+AWS sends each address a confirmation; **without a click on it no alarm arrives**. Telegram and the on-call service are set in the same file: [Channels](#channels).
 
 ## How long data is kept
 

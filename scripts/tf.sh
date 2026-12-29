@@ -39,6 +39,8 @@ for file in "${files[@]}"; do
   [[ -f "$file" ]] || { echo "The stack $stack does not belong to the account $account" >&2; exit 2; }
 done
 
+python3 "$root/scripts/build_functions.py"
+
 arguments=()
 for file in "${files[@]}"; do arguments+=("-var-file=$file"); done
 

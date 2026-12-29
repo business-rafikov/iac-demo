@@ -103,6 +103,8 @@ There are four layers.
 
 **4. Outgoing names (DNS firewall),** see above.
 
+The functions that forward alarms to Telegram and the on-call service run outside these networks. They only call out, cannot be called from the internet and reach no server.
+
 All connections and DNS questions are recorded for 90 days in production.
 
 ## VPN

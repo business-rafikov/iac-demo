@@ -47,6 +47,7 @@ resource "aws_cloudwatch_metric_alarm" "nat_traffic" {
   threshold_metric_id = "usual"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [local.topics["critical"]]
+  ok_actions          = [local.topics["critical"]]
   metric_query {
     id          = "usual"
     expression  = "ANOMALY_DETECTION_BAND(bytes, 4)"
