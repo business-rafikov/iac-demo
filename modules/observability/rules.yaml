@@ -72,7 +72,7 @@ groups:
         expr: increase(financial_mismatch_total[10m]) > 0
         labels: { severity: critical }
         annotations:
-          summary: "Payment records differ between shop, CRM and gateway"
+          summary: "Payment records differ between website, CRM and gateway"
           runbook_url: claude/runbooks.md#business
       - alert: WebhookFailures
         expr: sum by (provider) (increase(webhook_received_total{result!="accepted"}[15m])) > 10

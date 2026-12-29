@@ -1,6 +1,6 @@
-# Infrastructure of a global shop
+# Infrastructure of a global ecommerce system
 
-AWS infrastructure of an ecommerce system as Terraform code: WordPress shop, Laravel CRM with scheduler, mobile API, AI helpdesk with evaluation of two models, logging, Kafka and Grafana. It runs in three independent regions close to customers in Europe, North America and Australia.
+AWS infrastructure of a global ecommerce system as Terraform code: WordPress website, Laravel CRM with scheduler, mobile API, AI helpdesk with evaluation of two models, logging, Kafka and Grafana. It runs in three independent regions close to customers in Europe, North America and Australia.
 
 > **State:** the configuration is complete and passes its checks with simulated AWS. It has never been deployed. Domain, account numbers and image digests are examples; `scripts/tf.sh` refuses to plan until they are replaced.
 

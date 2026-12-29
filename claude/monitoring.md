@@ -49,7 +49,7 @@ Records go to the logging service, which writes them to the table `logs.events` 
 | Permitted errors | The monthly amount for 99.99 % is used up 14 times too fast |
 | Response time | 95 % slower than 0.5 s (warning), 2 s (critical) |
 | Orders | Less than 30 % of the same time last week |
-| Payments | Any difference between shop, CRM and gateway |
+| Payments | Any difference between website, CRM and gateway |
 | Business operations | More than 0.5 % (business) or 2 % (critical) fail |
 | Webhooks | More than 10 refused in 15 minutes |
 | Scheduler | Silent for 3 minutes, or not measured |

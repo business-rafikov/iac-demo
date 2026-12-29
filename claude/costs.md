@@ -66,7 +66,7 @@ flowchart LR
 | 3 | AWS recognizes unusual costs | about a day |
 | 4 | Alarms on the monthly limit, the forecast and a single day; own limits for AI and CloudFront | hours |
 
-At 100 % in **development and testing**, new servers, databases, tasks and AI calls are forbidden automatically. **Production** only raises alarms: a stopped shop costs more than a bill.
+At 100 % in **development and testing**, new servers, databases, tasks and AI calls are forbidden automatically. **Production** only raises alarms: a stopped sales system costs more than a bill.
 
 ### Flexible alarms
 

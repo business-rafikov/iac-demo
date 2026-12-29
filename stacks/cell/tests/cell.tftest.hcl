@@ -21,7 +21,7 @@ run "cell" {
       for name, service in local.services :
       try(service.exposure, null) != "edge" || contains(["wordpress-web", "wordpress-webhooks", "crm-webhooks", "mobile-api"], name)
     ])
-    error_message = "Only the shop, the mobile API and webhooks may be reachable by customers."
+    error_message = "Only the website, the mobile API and webhooks may be reachable by customers."
   }
   assert {
     condition     = local.services["crm-web"].exposure == "access" && local.services["wordpress-admin"].exposure == "access"

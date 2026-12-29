@@ -1,7 +1,7 @@
 # Public DNS with DNSSEC. Cells change only their own names, through a role per cell.
 resource "aws_route53_zone" "this" {
   name    = var.common.domain
-  comment = "Public names of the shop"
+  comment = "Public names of the ecommerce system"
   lifecycle {
     prevent_destroy = true
   }

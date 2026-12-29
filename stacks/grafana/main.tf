@@ -57,7 +57,7 @@ resource "grafana_data_source" "clickhouse" {
 }
 
 resource "grafana_folder" "this" {
-  title = "Shop"
+  title = "Ecommerce system"
   uid   = "shop"
 }
 

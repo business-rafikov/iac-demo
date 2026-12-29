@@ -2,7 +2,7 @@
 
 ## Idea
 
-The shop runs in three independent **cells**, each in its own AWS account and region. A visitor uses the nearest cell. A fault, a bad release or a used-up limit in one cell does not reach the others. Personal data stays in the cell where the customer lives.
+The global ecommerce system runs in three independent **cells**, each in its own AWS account and region. A visitor uses the nearest cell. A fault, a bad release or a used-up limit in one cell does not reach the others. Personal data stays in the cell where the customer lives.
 
 | Cell | Serves | Region | Second copy of backups | Account |
 |---|---|---|---|---|
@@ -84,9 +84,9 @@ Every service sends events to Kafka and may send records to the logging service;
 
 | Service | Reached from | Purpose |
 |---|---|---|
-| `wordpress-web` | Internet | Shop. Refuses `/wp-admin` |
+| `wordpress-web` | Internet | Website. Refuses `/wp-admin` |
 | `wordpress-admin` | VPN | The same image with the administration switched on |
-| `wordpress-webhooks` | Payment gateways | Own containers, so that load on the shop cannot delay confirmations of payments |
+| `wordpress-webhooks` | Payment gateways | Own containers, so that load on the website cannot delay confirmations of payments |
 | `mobile-api` | Internet | REST API of the app; calls the CRM API |
 | `crm-web` | VPN | CRM for the team and L2 support, with the module for evaluation results |
 | `crm-api` | Inside only | REST API for WordPress, mobile API and RAG |
