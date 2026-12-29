@@ -1,11 +1,38 @@
 # Demo IaC configuration for a global ecommerce system hosted in the cloud
 
-This repository describes, as code, everything a global ecommerce system needs in the cloud: servers, databases, network, protection, monitoring and delivery of new versions. The website, CRM, mobile app and AI services themselves are developed in other repositories.
+## Overview
+
+### Business
+
+- Global ecommerce website.
+- Suppliers are based in East Asia and Sub-Saharan Africa.
+- The development team is based in Dubai (UAE) and Bengaluru (India).
+- Sales primarily target Australia, New Zealand, the UK, the EU, the US and Canada.
+- The L2 support team is based in the Philippines and Brazil.
+
+### System
+
+A cloud-based ecommerce system with several components:
+
+- **Website:** legacy WordPress site. Its customizations fetch the product catalog and reports from the CRM and send it authentication flows, customer behavior, orders and reviews. Payments are accepted through integrated payment gateways. The catalog contains many images and videos.
+- **CRM:** the backend system, implemented with Laravel, Vue and MariaDB. It exchanges data with several banking APIs in both directions. Thousands to tens of thousands of scheduled jobs per day run on separate servers, so they do not slow down the CRM.
+- **Mobile app** for customers, distributed through Google Play and the App Store. It uses the backend REST APIs.
+- **Backend API service** for the mobile app, implemented in Go. It accepts requests from the app and calls the CRM REST APIs.
+- **RAG and AI agent service,** implemented in Python. It accepts requests from the mobile app and the website through the CRM and works with two AI models. It provides the L1 helpdesk and customer interaction workflows based on customer behavior. It may read the CRM database directly as well as through the CRM APIs.
+- **Evaluation service** for AI systems. It determines which of the two AI models gives better helpdesk answers and customer workflows. It has its own database on a separate MariaDB server. Results are reviewed in a separate module of the CRM, which accesses this database directly.
+- **Logging service,** written in Go. It accepts records from all components and writes them to a ClickHouse database.
+- **Kafka** receives events from all components.
+- **Grafana** shows data from ClickHouse and Kafka to the development team. The data science team fetches the same data through connectors.
+
+The system runs in three independent regions close to customers: Ireland, Virginia and Sydney. All internal UIs and servers are protected by a VPN.
+
+### This repository
+
+It contains only the configuration of the cloud infrastructure for this system, as Terraform code for AWS. The components themselves are developed in other repositories.
 
 **State:** ready for a first trial installation. It has passed automatic checks but has never been installed in a real cloud account.
 
-- [For business users](#for-business-users): what the system offers, what it costs, what has to be decided
-- [For technical staff](#for-technical-staff): components, documentation, checks, setup
+The rest of this page has two parts: [for business users](#for-business-users) and [for technical staff](#for-technical-staff).
 
 ## For business users
 
@@ -48,30 +75,17 @@ All decisions so far, with reasons: [claude/decisions.md](claude/decisions.md).
 
 ## For technical staff
 
-Terraform code for AWS. Domain, account numbers and image digests are examples; `scripts/tf.sh` refuses to plan until they are replaced. Production has three cells (`eu`, `us`, `au`), each in its own AWS account and region. DNS and a country router lead every customer to the nearest cell.
+Domain, account numbers and image digests are examples; `scripts/tf.sh` refuses to plan until they are replaced.
 
-### Components
+### How it is built
 
-Every cell contains the same components:
-
-- **Website:** WordPress. It accepts requests from customers, fetches the product catalog from the CRM and sends it orders, reviews and customer behavior. Its administration is a separate service, reachable only through the VPN.
-- **Webhooks:** separate services that receive confirmations from payment gateways and banks. Load on the website cannot delay them.
-- **CRM:** the backend system, implemented with Laravel, Vue and MariaDB. Its UI for the team and L2 support is reachable only through the VPN. Its REST API serves the website, the mobile API and the AI service.
-- **CRM scheduler:** a separate service that puts due jobs into a queue. Other separate services perform the jobs, and their number grows with the queue.
-- **Mobile API:** a Go service. It accepts requests from the mobile app and calls the CRM API.
-- **RAG and AI agent:** a Python service. It accepts requests through the CRM, works with two AI models in Amazon Bedrock and provides the L1 helpdesk and customer workflows. It may also read the CRM database directly.
-- **Evaluation:** determines which of the two AI models gives better results. It has its own MariaDB server, and the results are reviewed in a module of the CRM.
-- **Kafka:** receives events from all application components.
-- **Logging:** a Go service. It receives records from the components, reads the events from Kafka and writes both to ClickHouse.
-- **Grafana:** shows data from ClickHouse and Kafka, and metrics, to the development team through the VPN. The data science team reads ClickHouse and Kafka directly, also through the VPN.
-
-Around these components:
-
-- **Delivery to customers:** CloudFront caches content close to customers; a firewall and request limits protect the public entries.
-- **VPN:** protects all UIs and servers. Only the website, the mobile API, media and webhooks are public.
+- **Production:** three cells (`eu`, `us`, `au`), each with all components in its own AWS account and region. DNS and a country router lead every customer to the nearest cell.
 - **Development and testing:** two smaller environments with the same components, each in its own account. Development has no Grafana.
+- **Containers:** all services run on ECS Fargate; images are built with Podman. ClickHouse runs on own servers with rootless Podman.
+- **Data:** MariaDB on RDS, Kafka on MSK, Valkey for cache and queues, S3 for media. The AI models run in Amazon Bedrock.
+- **Public entries:** only the website, mobile API, media and webhooks of payment gateways and banks, behind CloudFront with a firewall and request limits. Webhooks have services of their own.
 - **CI/CD:** GitHub Actions checks every change. A person reads the planned changes and starts the deployment to each account.
-- **Supporting accounts:** separate AWS accounts hold backups, records of all actions, attack detection, and shared parts such as DNS and container images.
+- **Supporting accounts:** backups, records of all actions, attack detection, and shared parts such as DNS and container images.
 
 Details: [claude/architecture.md](claude/architecture.md).
 

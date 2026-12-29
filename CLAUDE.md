@@ -51,9 +51,10 @@ A cloud-based ecommerce system with several components:
 - Detailed documentation in the `claude/` folder, including interaction diagrams and separate documents on:
   - potential expenses (`claude/costs.md`);
   - access control for all infrastructure components (`claude/access-control.md`).
-- `README.md` in two parts, without diagrams (these belong in `claude/`):
-  1. for business users, in plain language: benefits, costs, limits, open decisions;
-  2. for technical staff: components as a text list, index of the documentation, checks, setup instructions.
+- `README.md` without diagrams (these belong in `claude/`), in this order:
+  1. overview: a general description of the business and the whole system, in the style of this file;
+  2. for business users, in plain language: benefits, costs, limits, open decisions;
+  3. for technical staff: how it is built, index of the documentation, checks, setup instructions.
 
 Additional requirements arrive in conversation. Add the main ones to this file, record details in the documentation, and keep this file clear and correct.
 
