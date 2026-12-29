@@ -56,6 +56,10 @@ run "cell" {
     error_message = "A called service needs an internal name."
   }
   assert {
+    condition     = try(local.services["crm-locations"].dns, null) == null
+    error_message = "The network load balancer cannot speak to a port that expects certificates of Service Connect."
+  }
+  assert {
     condition     = var.environment != "production" || (var.protected && var.office_hours == null)
     error_message = "Production is protected and never stops."
   }

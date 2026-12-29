@@ -97,7 +97,7 @@ new-checkout = {
 }
 ```
 
-An environment that is not listed does not have the feature. Without `countries` it applies to all countries of the environment. A change takes effect only where the stack `cell` is applied. Suggested order: New Zealand 10 % → 100 % → Australia → the other cells. New values spread over 20 minutes in production and return by themselves if customers see errors. The application reads flags through AWS AppConfig and evaluates country and percentage; the country arrives in the header `CloudFront-Viewer-Country`.
+An environment that is not listed does not have the feature. Without `countries` it applies to all countries of the environment. A change takes effect only where the stack `cell` is applied. Suggested order: New Zealand 10 % → 100 % → Australia → the other cells. New values spread over 20 minutes in production and return by themselves if more than 1 % of the answers to customers are server errors during these minutes and the 10 after them. The application reads flags through AWS AppConfig and evaluates country and percentage; the country arrives in the header `CloudFront-Viewer-Country`.
 
 Mobile apps can be released step by step in Google Play and the App Store as well; that happens in the repositories of the apps.
 

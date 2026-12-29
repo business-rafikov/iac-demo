@@ -86,9 +86,10 @@ data "aws_iam_policy_document" "no_customer_data" {
     sid    = "NoCustomerDataAndSecrets"
     effect = "Deny"
     actions = [
-      "secretsmanager:GetSecretValue", "s3:GetObject*", "logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery",
-      "logs:StartLiveTail", "kafka-cluster:*", "rds:DownloadDBLogFilePortion", "ssm:StartSession", "ecs:ExecuteCommand",
-      "bedrock:Invoke*",
+      "secretsmanager:GetSecretValue", "s3:GetObject*", "logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery", "logs:GetLogRecord",
+      "logs:StartLiveTail", "kafka-cluster:*", "rds:Download*", "ssm:StartSession", "ecs:ExecuteCommand",
+      "bedrock:Invoke*", "sqs:ReceiveMessage", "athena:GetQueryResults*",
+      "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:Scan", "dynamodb:PartiQL*", "dynamodb:GetRecords",
     ]
     resources = ["*"]
   }
@@ -193,12 +194,12 @@ data "aws_iam_policy_document" "emergency" {
   statement {
     sid       = "StartToolboxAndMigrations"
     actions   = ["ecs:RunTask"]
-    resources = ["arn:aws:ecs:*:*:task-definition/${var.common.project}-*:*"]
+    resources = ["arn:aws:ecs:*:*:task-definition/${var.common.project}-*-toolbox:*", "arn:aws:ecs:*:*:task-definition/${var.common.project}-*-migrate-*:*"]
   }
   statement {
     sid       = "StopTasksAndRepeatDeliveries"
     actions   = ["ecs:StopTask", "ecs:UpdateService", "ecs:StopServiceDeployment"]
-    resources = ["*"]
+    resources = ["arn:aws:ecs:*:*:*/${var.common.project}-*"]
   }
   statement {
     sid       = "RolesOfTasks"
@@ -215,11 +216,17 @@ data "aws_iam_policy_document" "emergency" {
     actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
     resources = ["*"]
   }
-  # Requests from the VPN reach AWS through private endpoints and carry the network ID.
+  # Requests from the VPN reach AWS through private endpoints and carry the network ID. Where an
+  # environment has no private endpoint for a service, its data stays closed for this right.
   statement {
-    sid       = "OnlyThroughVpn"
-    effect    = "Deny"
-    actions   = ["ssm:StartSession", "ecs:ExecuteCommand", "secretsmanager:GetSecretValue"]
+    sid    = "OnlyThroughVpn"
+    effect = "Deny"
+    actions = [
+      "ssm:StartSession", "ecs:ExecuteCommand", "ecs:RunTask", "secretsmanager:GetSecretValue",
+      "s3:GetObject*", "logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery", "logs:StartLiveTail", "logs:GetLogRecord",
+      "rds:Download*", "sqs:ReceiveMessage", "athena:GetQueryResults*", "bedrock:Invoke*",
+      "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:Scan", "dynamodb:PartiQL*", "dynamodb:GetRecords",
+    ]
     resources = ["*"]
     condition {
       test     = "Null"

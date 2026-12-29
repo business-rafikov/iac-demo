@@ -229,3 +229,8 @@ variable "security_group_id" {
   description = "Group of the service. Created outside, because databases and services refer to each other."
   type        = string
 }
+
+variable "sessions_log_arn" {
+  description = "Log group that records emergency sessions."
+  type        = string
+}

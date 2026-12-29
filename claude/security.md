@@ -51,6 +51,8 @@ Development and testing never get copies of production data. Use invented data.
 
 **The lock becomes final 3 days after the first deployment of a production cell.** After that nobody, including AWS, can delete a backup before its time or remove the lock. Check retention and costs within these 3 days. Every Sunday one backup of each database is restored automatically as a test.
 
+Copies into the separate account need a permission for the whole organization; the stack `organization` gives it.
+
 Media, files and ClickHouse are part of the daily backup. Kafka and Valkey are not: their contents can be created again or are also in the databases.
 
 ## Checks

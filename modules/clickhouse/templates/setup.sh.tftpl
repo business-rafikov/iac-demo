@@ -79,7 +79,15 @@ chmod 0750 /usr/local/sbin/renew-certificate
 %{ if role == "server" ~}
 # --- Server ----------------------------------------------------------------------
 secret() { aws secretsmanager get-secret-value --region ${region} --secret-id "${secret_prefix}/$1" --query SecretString --output text; }
-hash_of() { printf '%s' "$(secret "$1")" | sha256sum | cut -d' ' -f1; }
+# Read before the files are written: here an error stops the setup, inside the texts below it
+# would leave an empty password behind.
+%{ for user in ["admin", "interserver", "ingest", "grafana", "datascience"] ~}
+SECRET_${user}="$(secret ${user})"
+[ -n "$SECRET_${user}" ] || { echo "secret ${user} is empty" >&2; exit 1; }
+%{ if user != "interserver" ~}
+HASH_${user}="$(printf '%s' "$SECRET_${user}" | sha256sum | cut -d' ' -f1)"
+%{ endif ~}
+%{ endfor ~}
 
 cat > "$BASE/conf/config.d/cluster.xml" <<XML
 <clickhouse>
@@ -96,7 +104,7 @@ cat > "$BASE/conf/config.d/cluster.xml" <<XML
   <interserver_http_host>$FQDN</interserver_http_host>
   <interserver_http_credentials>
     <user>interserver</user>
-    <password>$(secret interserver)</password>
+    <password>$SECRET_interserver</password>
   </interserver_http_credentials>
   <openSSL>
     <server>
@@ -117,7 +125,7 @@ cat > "$BASE/conf/config.d/cluster.xml" <<XML
   <default_replica_path>/clickhouse/tables/{uuid}/{shard}</default_replica_path>
   <remote_servers>
     <main>
-      <secret>$(secret interserver)</secret>
+      <secret>$SECRET_interserver</secret>
       <shard>
         <internal_replication>true</internal_replication>
 %{ for peer in data_hosts ~}
@@ -146,20 +154,20 @@ cat > "$BASE/conf/users.d/users.xml" <<XML
   <users>
     <default remove="remove"/>
     <admin>
-      <password_sha256_hex>$(hash_of admin)</password_sha256_hex>
+      <password_sha256_hex>$HASH_admin</password_sha256_hex>
       <networks><ip>127.0.0.1</ip><ip>::1</ip></networks>
       <profile>default</profile><quota>default</quota>
       <access_management>1</access_management>
     </admin>
     <ingest>
-      <password_sha256_hex>$(hash_of ingest)</password_sha256_hex>
+      <password_sha256_hex>$HASH_ingest</password_sha256_hex>
       <networks><ip>::/0</ip></networks>
       <profile>default</profile><quota>default</quota>
       <grants><query>GRANT INSERT, SELECT ON logs.*</query></grants>
     </ingest>
 %{ for user in ["grafana", "datascience"] ~}
     <${user}>
-      <password_sha256_hex>$(hash_of ${user})</password_sha256_hex>
+      <password_sha256_hex>$HASH_${user}</password_sha256_hex>
       <networks><ip>::/0</ip></networks>
       <profile>readonly_limited</profile><quota>default</quota>
       <grants><query>GRANT SELECT ON logs.*</query></grants>
@@ -303,7 +311,7 @@ PARTITION BY toDate(time)
 ORDER BY (service, level, time)
 TTL toDateTime(time) + INTERVAL ${data_retention} DAY;
 SQL
-CLICKHOUSE_PASSWORD="$(secret admin)"
+CLICKHOUSE_PASSWORD="$SECRET_admin"
 export CLICKHOUSE_PASSWORD
 for _ in $(seq 1 60); do
   if as_user --setenv=CLICKHOUSE_PASSWORD podman exec --interactive --env CLICKHOUSE_PASSWORD clickhouse \

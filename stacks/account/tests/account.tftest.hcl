@@ -12,6 +12,17 @@ run "account" {
     error_message = "The login does not use the repository from common.github."
   }
   assert {
+    condition = alltrue([
+      for action in ["secretsmanager:GetSecretValue", "dynamodb:Scan", "dynamodb:GetItem", "logs:GetLogEvents"] :
+      contains(data.aws_iam_policy_document.plan.statement[0].actions, action)
+    ]) && data.aws_iam_policy_document.plan.statement[0].effect == "Deny"
+    error_message = "Calculating a plan must not read customer data or secrets."
+  }
+  assert {
+    condition     = alltrue([for statement in data.aws_iam_policy_document.plan.statement : alltrue([for resource in statement.resources : endswith(resource, "-read")]) if contains(coalesce(statement.actions, []), "sts:AssumeRole")])
+    error_message = "Calculating a plan may only read public names."
+  }
+  assert {
     condition     = length(aws_iam_role_policy.release) == (var.account == "shared" ? 1 : 0)
     error_message = "Only the account with the images has the role for releases."
   }

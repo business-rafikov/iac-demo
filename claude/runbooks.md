@@ -140,6 +140,6 @@ Only if dashboards and logs are not enough.
 5. Prefer reading. A second person watches every change of data. Take a snapshot of the database first.
 6. Afterwards: end the session, stop the toolbox, remove the name from `emergency_access_services`, bring manual changes into the code (**Drift** shows them), change the passwords that were read.
 
-**`break-glass`** gives all rights without the VPN and is only for the case that the normal way fails. Each use is examined afterwards by the other owner.
+**`break-glass`** gives all rights without the VPN and is only for the case that the normal way fails. Every login raises a security alarm. Nobody announced it: ask the other owner at once, and if it was neither of you, treat it as an attack. Each use is examined afterwards by the other owner.
 
 **Suspicion of an attack:** keep evidence, do not delete servers or logs. Remove the network connection of the affected service through its security group, end sessions of affected people, change affected secrets, inform the owner. Reports about personal data have legal deadlines, in the EU and the UK 72 hours.

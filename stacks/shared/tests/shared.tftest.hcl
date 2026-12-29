@@ -12,6 +12,21 @@ run "shared" {
     error_message = "Released images must not change."
   }
 }
+run "public_names" {
+  command = plan
+  assert {
+    condition = alltrue([for name, document in data.aws_iam_policy_document.dns :
+      local.dns_roles[name].change || !contains(flatten([for statement in document.statement : statement.actions]), "route53:ChangeResourceRecordSets")
+    ])
+    error_message = "The role for plans must not change names."
+  }
+  assert {
+    condition = alltrue([for name, document in data.aws_iam_policy_document.dns_assume : length([
+      for role in flatten([for statement in document.statement : [for condition in statement.condition : condition.values]]) : role if endswith(role, local.dns_roles[name].change ? "-pipeline-plan" : "-pipeline-apply")
+    ]) == 0])
+    error_message = "Only applying may change names."
+  }
+}
 run "customer_directory" {
   command = plan
   assert {
@@ -57,7 +72,7 @@ run "everything_from_one_location" {
     error_message = "All countries belong to the only open cell."
   }
   assert {
-    condition     = toset(keys(aws_iam_role.dns)) == toset(keys(var.cells))
+    condition     = toset([for role in values(local.dns_roles) : role.cell]) == toset(keys(var.cells))
     error_message = "A closed cell must still be able to remove its names in DNS."
   }
 }

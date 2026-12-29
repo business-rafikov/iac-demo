@@ -40,6 +40,12 @@ def describe(subject, message, level):
                      # GuardDuty and Security Hub report the same finding: the last part is equal.
                      key=str(finding.get("Id", "")).split("/")[-1] or None,
                      critical=finding.get("Severity", {}).get("Label") == "CRITICAL")
+    elif isinstance(body, dict) and body.get("source") == "aws.sso":
+        # Login with break-glass. The person is named only in the e-mail.
+        detail = body.get("detail", {})
+        account = (detail.get("serviceEventDetails") or {}).get("account_id") or (detail.get("requestParameters") or {}).get("accountId")
+        alarm.update(title=f"Login with break-glass in account {account}", key=f"break-glass/{account}", critical=True,
+                     runbook="claude/runbooks.md#emergency-access")
     elif isinstance(body, dict):
         alarm["title"] = body.get("detail-type", "Alarm")
     else:

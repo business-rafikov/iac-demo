@@ -60,6 +60,15 @@ resource "aws_backup_vault_lock_configuration" "second_region" {
   changeable_for_days = 3
 }
 
+# A kind of data that is switched off here is left out of the plan without any message. AWS
+# returns all kinds, not only these: later differences are therefore ignored.
+resource "aws_backup_region_settings" "this" {
+  resource_type_opt_in_preference = { RDS = true, EBS = true, S3 = true }
+  lifecycle {
+    ignore_changes = [resource_type_opt_in_preference]
+  }
+}
+
 resource "aws_backup_plan" "this" {
   name = var.name
 

@@ -82,6 +82,39 @@ module "feature_flags" {
     }
   }
   rollout_minutes = var.environment == "production" ? 20 : 0
+  # Server errors for customers take a change of flags back.
+  rollback_alarm_arns = [aws_cloudwatch_metric_alarm.customer_errors.arn]
+}
+
+# All services behind the load balancer for customers together. It informs nobody, because the
+# alarms of the single services do; feature flags return when it is raised.
+resource "aws_cloudwatch_metric_alarm" "customer_errors" {
+  alarm_name          = "${local.prefix}-customers-5xx"
+  alarm_description   = "Server errors above 1 %: a change of feature flags returns. Runbook: claude/runbooks.md#service"
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 1
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
+  treat_missing_data  = "notBreaching"
+  metric_query {
+    id          = "rate"
+    expression  = "IF(requests > 50, 100 * errors / requests, 0)"
+    label       = "Share of server errors"
+    return_data = true
+  }
+  dynamic "metric_query" {
+    for_each = { errors = "HTTPCode_Target_5XX_Count", requests = "RequestCount" }
+    content {
+      id = metric_query.key
+      metric {
+        namespace   = "AWS/ApplicationELB"
+        metric_name = metric_query.value
+        period      = 60
+        stat        = "Sum"
+        dimensions  = { LoadBalancer = aws_lb.this["edge"].arn_suffix }
+      }
+    }
+  }
 }
 
 module "backup" {
@@ -106,6 +139,11 @@ data "aws_iam_policy_document" "scheduler_assume" {
     principals {
       type        = "Service"
       identifiers = ["scheduler.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
     }
   }
 }
@@ -236,6 +274,11 @@ data "aws_iam_policy_document" "tasks_assume" {
     principals {
       type        = "Service"
       identifiers = ["ecs-tasks.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
     }
   }
 }

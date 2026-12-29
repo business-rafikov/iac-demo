@@ -22,11 +22,12 @@ provider "aws" {
   }
 }
 
-# Public DNS lives in the shared account; this role may change only names of this cell.
+# Public DNS lives in the shared account; the roles reach only names of this cell. A plan takes
+# the role that can only read.
 provider "aws" {
   alias  = "dns"
   region = "us-east-1"
   assume_role {
-    role_arn = "arn:aws:iam::${var.common.account_ids["shared"]}:role/${var.common.project}-dns-${var.cell}"
+    role_arn = "arn:aws:iam::${var.common.account_ids["shared"]}:role/${var.common.project}-dns-${var.cell}${var.dns_access == "read" ? "-read" : ""}"
   }
 }

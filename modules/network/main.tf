@@ -48,6 +48,7 @@ data "aws_availability_zones" "this" {
 }
 
 data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
 
 resource "aws_vpc" "this" {
   cidr_block           = var.cidr
@@ -166,7 +167,26 @@ resource "aws_vpc_endpoint" "s3" {
   tags              = { Name = "${var.name}-s3" }
 }
 
+# Only named tables: nobody can copy data into a table of a foreign account this way.
+data "aws_iam_policy_document" "dynamodb_endpoint" {
+  statement {
+    actions   = ["dynamodb:*"]
+    resources = var.dynamodb_tables
+    # AWS accepts only "*" here; the condition names who is meant.
+    principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:PrincipalOrgID"
+      values   = [var.organization_id]
+    }
+  }
+}
+
 resource "aws_vpc_endpoint" "dynamodb" {
+  policy            = data.aws_iam_policy_document.dynamodb_endpoint.json
   vpc_id            = aws_vpc.this.id
   service_name      = "com.amazonaws.${data.aws_region.current.region}.dynamodb"
   vpc_endpoint_type = "Gateway"
@@ -274,6 +294,11 @@ data "aws_iam_policy_document" "flow_assume" {
     principals {
       type        = "Service"
       identifiers = ["vpc-flow-logs.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
     }
   }
 }

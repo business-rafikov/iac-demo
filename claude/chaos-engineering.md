@@ -96,7 +96,7 @@ An experiment that does not fit an environment is refused or left out, for examp
 | An AI model fails | Enter an invalid model name in development: [architecture.md](architecture.md#changing-an-ai-model) |
 | Payments differ, webhooks are refused, jobs fail | In the applications, with test accounts of the gateways and banks |
 | Full disks | Not on purpose: storage grows and cannot shrink, so the costs would stay |
-| VPN or company login fails | Log in with `break-glass` once and check that the alarm arrives |
+| VPN or company login fails | Log in with `break-glass` once and check that the alarm arrives, in the AWS portal and on the command line. **Do this right after the setup:** AWS does not document all fields of this event, so the filter in `stacks/organization/main.tf` could not be proved without a real login |
 | Costs rise suddenly | A low limit in `config/budgets.tfvars` in development for one day |
 
 AWS offers the paid *Fault Injection Service* (FIS) for the same purpose. It is not used, because it does not know our alarms, runbooks and releases; it can be added for tests of whole data centers.

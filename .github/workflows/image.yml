@@ -24,10 +24,6 @@ on:
         description: <account>.dkr.ecr.<region>.amazonaws.com/<project>
         type: string
         required: true
-      region:
-        description: Region of the registry
-        type: string
-        default: eu-west-1
     outputs:
       digest:
         description: Version for the workflow Release
@@ -50,7 +46,6 @@ jobs:
       CONTEXT: ${{ inputs.context }}
       TEST_COMMAND: ${{ inputs.test_command }}
       REGISTRY: ${{ inputs.registry }}
-      REGION: ${{ inputs.region }}
       NAME: ${{ inputs.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,10 +60,16 @@ jobs:
           user="$(podman image inspect "$IMAGE" --format '{{.Config.User}}')"
           [[ -n "$user" && "$user" != root && "$user" != 0 && "$user" != 0:* ]] || { echo "The image runs as root"; exit 1; }
           podman run --rm --read-only --tmpfs /tmp --cap-drop=all --security-opt=no-new-privileges "$IMAGE" /bin/sh -c "$TEST_COMMAND"
+      - name: Region of the registry
+        id: region
+        run: |
+          region="$(cut -d. -f4 <<< "$REGISTRY")"
+          echo "region=$region" >> "$GITHUB_OUTPUT"
+          echo "REGION=$region" >> "$GITHUB_ENV"
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ inputs.role }}
-          aws-region: ${{ inputs.region }}
+          aws-region: ${{ steps.region.outputs.region }}
       - name: Push
         id: push
         run: |

@@ -83,16 +83,49 @@ resource "aws_iam_role_policy_attachment" "plan" {
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
-# Reading for a plan does not include customer data or secret values.
+# Reading for a plan does not include customer data or secret values. One exception: Terraform
+# reads the token of the cache during each plan (modules/cache). It opens nothing outside the
+# private network, which the pipeline cannot reach.
+locals {
+  cache_tokens = "arn:aws:secretsmanager:*:${local.account_id}:secret:${var.common.project}-*/cache-*"
+}
+
 data "aws_iam_policy_document" "plan" {
   statement {
     sid    = "NoCustomerData"
     effect = "Deny"
     actions = [
       "secretsmanager:GetSecretValue", "ssm:GetParameter*", "logs:GetLogEvents", "logs:FilterLogEvents",
-      "logs:StartQuery", "kafka-cluster:*", "rds-db:connect", "athena:*", "sqs:ReceiveMessage",
+      "logs:StartQuery", "logs:StartLiveTail", "kafka-cluster:*", "rds-db:connect", "rds:Download*", "athena:*", "sqs:ReceiveMessage",
+      "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:Scan", "dynamodb:PartiQL*", "dynamodb:GetRecords",
     ]
-    not_resources = ["arn:aws:ssm:*::parameter/aws/service/*"]
+    not_resources = ["arn:aws:ssm:*::parameter/aws/service/*", local.cache_tokens]
+  }
+  statement {
+    sid       = "CacheToken"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [local.cache_tokens]
+  }
+  statement {
+    sid       = "CacheTokenKey"
+    actions   = ["kms:Decrypt"]
+    resources = ["arn:aws:kms:*:${local.account_id}:key/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["secretsmanager.${var.region}.amazonaws.com"]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "kms:EncryptionContext:SecretARN"
+      values   = [local.cache_tokens]
+    }
+  }
+  # Names of a cell are in the account shared; a plan only looks at them.
+  statement {
+    sid       = "ReadPublicNames"
+    actions   = ["sts:AssumeRole"]
+    resources = ["arn:aws:iam::${var.common.account_ids["shared"]}:role/${var.common.project}-dns-*-read"]
   }
   statement {
     sid           = "NoObjectsExceptState"

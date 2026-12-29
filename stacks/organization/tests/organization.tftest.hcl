@@ -35,6 +35,35 @@ run "organization" {
     error_message = "Only accounts from config/chaos.tfvars permit chaos experiments."
   }
 }
+run "rights_of_people" {
+  command = plan
+  assert {
+    condition = alltrue([
+      for document in [data.aws_iam_policy_document.no_customer_data, data.aws_iam_policy_document.emergency] :
+      length(setsubtract(
+        ["secretsmanager:GetSecretValue", "s3:GetObject*", "logs:GetLogEvents", "dynamodb:GetItem", "dynamodb:Scan", "ssm:StartSession", "ecs:ExecuteCommand"],
+        flatten([for statement in document.statement : statement.actions if statement.effect == "Deny"])
+      )) == 0
+    ])
+    error_message = "Customer data is closed for daily work, and for emergencies without the VPN."
+  }
+  assert {
+    condition     = aws_backup_global_settings.this.global_settings["isCrossAccountBackupEnabled"] == "true"
+    error_message = "Copies of backups into the backup account need this permission."
+  }
+}
+
+run "break_glass_raises_an_alarm" {
+  command = plan
+  variables {
+    archive_ready = true
+  }
+  assert {
+    condition     = strcontains(aws_cloudwatch_event_rule.break_glass[0].event_pattern, aws_ssoadmin_permission_set.this["break-glass"].name) && aws_cloudwatch_event_target.break_glass[0].arn == local.security_bus
+    error_message = "A login with break-glass must reach the account security."
+  }
+}
+
 run "refuses_chaos_in_foundation_accounts" {
   command = plan
   variables {

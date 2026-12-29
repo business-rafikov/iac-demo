@@ -89,8 +89,19 @@ resource "aws_route53_record" "mail" {
   records = [each.value]
 }
 
+# Two roles for each cell: "change" for applying, "read" for calculating a plan. Neither
+# reaches the names of another cell.
+locals {
+  dns_roles = merge([
+    for name, cell in var.cells : {
+      (name)         = { cell = name, account = cell.account, pipeline = "apply", change = true }
+      "${name}-read" = { cell = name, account = cell.account, pipeline = "plan", change = false }
+    }
+  ]...)
+}
+
 data "aws_iam_policy_document" "dns_assume" {
-  for_each = var.cells
+  for_each = local.dns_roles
   statement {
     actions = ["sts:AssumeRole"]
     principals {
@@ -101,7 +112,7 @@ data "aws_iam_policy_document" "dns_assume" {
       test     = "ArnLike"
       variable = "aws:PrincipalArn"
       values = [
-        "arn:aws:iam::${var.common.account_ids[each.value.account]}:role/${var.common.project}-${each.value.account}-pipeline-*",
+        "arn:aws:iam::${var.common.account_ids[each.value.account]}:role/${var.common.project}-${each.value.account}-pipeline-${each.value.pipeline}",
         "arn:aws:iam::${var.common.account_ids[each.value.account]}:role/aws-reserved/sso.amazonaws.com/*AWSReservedSSO_${var.common.project}-break-glass_*",
       ]
     }
@@ -109,7 +120,7 @@ data "aws_iam_policy_document" "dns_assume" {
 }
 
 data "aws_iam_policy_document" "dns" {
-  for_each = var.cells
+  for_each = local.dns_roles
   statement {
     sid       = "ReadZone"
     actions   = ["route53:GetHostedZone", "route53:ListResourceRecordSets", "route53:ListTagsForResource"]
@@ -120,27 +131,35 @@ data "aws_iam_policy_document" "dns" {
     actions   = ["route53:GetChange", "route53:ListHostedZones", "route53:ListHostedZonesByName"]
     resources = ["*"]
   }
-  statement {
-    sid       = "OwnNamesOnly"
-    actions   = ["route53:ChangeResourceRecordSets"]
-    resources = [aws_route53_zone.this.arn]
-    condition {
-      test     = "ForAllValues:StringLike"
-      variable = "route53:ChangeResourceRecordSetsNormalizedRecordNames"
-      values   = ["${each.key}.${var.common.domain}", "*.${each.key}.${var.common.domain}"]
+  dynamic "statement" {
+    for_each = each.value.change ? [1] : []
+    content {
+      sid       = "OwnNamesOnly"
+      actions   = ["route53:ChangeResourceRecordSets"]
+      resources = [aws_route53_zone.this.arn]
+      condition {
+        test     = "ForAllValues:StringLike"
+        variable = "route53:ChangeResourceRecordSetsNormalizedRecordNames"
+        values   = ["${each.value.cell}.${var.common.domain}", "*.${each.value.cell}.${var.common.domain}"]
+      }
+      condition {
+        test     = "Null"
+        variable = "route53:ChangeResourceRecordSetsNormalizedRecordNames"
+        values   = ["false"]
+      }
     }
   }
 }
 
 resource "aws_iam_role" "dns" {
-  for_each           = var.cells
+  for_each           = local.dns_roles
   name               = "${var.common.project}-dns-${each.key}"
-  description        = "Names of the cell ${each.key}"
+  description        = "Names of the cell ${each.value.cell}: ${each.value.change ? "change" : "read"}"
   assume_role_policy = data.aws_iam_policy_document.dns_assume[each.key].json
 }
 
 resource "aws_iam_role_policy" "dns" {
-  for_each = var.cells
+  for_each = local.dns_roles
   name     = "own-names"
   role     = aws_iam_role.dns[each.key].id
   policy   = data.aws_iam_policy_document.dns[each.key].json

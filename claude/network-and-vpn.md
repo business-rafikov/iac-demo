@@ -116,6 +116,8 @@ There are four layers.
 
 **4. Outgoing names (DNS firewall),** see above.
 
+The private way to DynamoDB leads only to the customer directory, not to tables of other accounts.
+
 The functions that forward alarms to Telegram and the on-call service run outside these networks. They only call out, cannot be called from the internet and reach no server.
 
 All connections and DNS questions are recorded for 90 days in production.

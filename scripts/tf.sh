@@ -65,9 +65,15 @@ case "$command" in
       fi
       "$root/scripts/check-placeholders.sh" "$stack" "${files[@]}"
     fi
+    # A plan may only read the public names; applying it takes another role.
+    [[ "$stack" == cell ]] && arguments+=("-var=dns_access=read")
     exec terraform -chdir="$directory" "$command" -input=false "${arguments[@]}" "$@"
     ;;
   test) exec terraform -chdir="$directory" test "${arguments[@]}" "$@" ;;
-  # A saved plan already contains its values.
+  # A saved plan already contains its values, except the role for public names.
+  apply)
+    [[ "$stack" == cell ]] && set -- "-var=dns_access=change" "$@"
+    exec terraform -chdir="$directory" apply "$@"
+    ;;
   *) exec terraform -chdir="$directory" "$command" "$@" ;;
 esac

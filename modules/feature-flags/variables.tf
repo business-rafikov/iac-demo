@@ -28,5 +28,8 @@ variable "rollout_minutes" {
 variable "rollback_alarm_arns" {
   description = "Alarms that take a change of flags back."
   type        = list(string)
-  default     = []
+  validation {
+    condition     = length(var.rollback_alarm_arns) > 0 && length(var.rollback_alarm_arns) <= 5
+    error_message = "One to five alarms: without one, faulty flags stay."
+  }
 }

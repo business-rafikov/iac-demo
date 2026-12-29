@@ -265,12 +265,14 @@ Terraform treats every stack and module as a program of its own and reads only t
 |---|---|---|---|
 | `stacks/*/common.tf` | All 8 stacks | Declares the settings that every stack receives from `config/` | Change all copies. `scripts/check_common.py` fails if one differs |
 | `stacks/*/tests/mocks/aws.tfmock.hcl` | All 8 stacks | Simulated answers of AWS for the tests | The same, with the same check |
-| `stacks/*/versions.tf` | 6 stacks; `cell` and `grafana` differ | Versions of Terraform and the AWS provider, login to the account | Keep the versions the same everywhere; `cell` and `grafana` have additional providers. No check |
+| `stacks/*/versions.tf` | 6 stacks; `cell` and `grafana` differ | Versions of Terraform and the AWS provider, login to the account | Keep the versions the same everywhere; `cell` and `grafana` have additional providers. `scripts/check_common.py` compares the version of the AWS provider |
 | `stacks/*/.terraform.lock.hcl` | The same 6 stacks | Exact versions and checksums of the providers | Never by hand: Terraform writes it |
 | `modules/*/versions.tf` | 11 modules; `cache`, `clickhouse` and `mariadb` share a second form | Smallest versions with which the module works; the second form adds the provider for random passwords | Only if a module needs a newer version |
 | `stacks/{backup,log-archive,security}/tests/*.tftest.hcl` | 3 stacks | Simplest test: the plan can be calculated | Each may get tests of its own |
 
 `config/environments/<account>/releases.tfvars.json` is the same everywhere only until the first release. These files are meant to differ: a version reaches development first and production last.
+
+`scripts/check_common.py` also compares the Terraform version of the workflows with `.terraform-version`, and the list of tests in `Makefile` with `check.yml`.
 
 To change a file of the first two rows, edit the copy in `stacks/cell` and copy it to the others:
 

@@ -243,7 +243,7 @@ data "aws_iam_policy_document" "access_logs" {
   statement {
     sid       = "LoadBalancerLogs"
     actions   = ["s3:PutObject"]
-    resources = ["arn:aws:s3:::${local.prefix}-access-logs-${local.account_id}/*"]
+    resources = [for name in ["edge", "access"] : "arn:aws:s3:::${local.prefix}-access-logs-${local.account_id}/${name}/AWSLogs/${local.account_id}/*"]
     principals {
       type        = "Service"
       identifiers = ["logdelivery.elasticloadbalancing.amazonaws.com"]
@@ -253,7 +253,7 @@ data "aws_iam_policy_document" "access_logs" {
   statement {
     sid       = "NetworkLoadBalancerLogs"
     actions   = ["s3:PutObject"]
-    resources = ["arn:aws:s3:::${local.prefix}-access-logs-${local.account_id}/customer-api/*"]
+    resources = ["arn:aws:s3:::${local.prefix}-access-logs-${local.account_id}/customer-api/AWSLogs/${local.account_id}/*"]
     principals {
       type        = "Service"
       identifiers = ["delivery.logs.amazonaws.com"]

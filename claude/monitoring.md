@@ -65,7 +65,7 @@ Records go to the logging service, which writes them to the table `logs.events` 
 | Scaling | A service stays at its maximum for 15 minutes |
 | Overuse | Unusual requests, outgoing traffic or logs; quotas; costs |
 | Backup | A failure, or no backup within a day |
-| Access | Any emergency access; many refused VPN logins |
+| Access | Any emergency access; every login with `break-glass` (security alarm, also to the on-call service); many refused VPN logins |
 | Attacks | Findings of GuardDuty and Security Hub |
 | Telemetry | No metrics at all |
 

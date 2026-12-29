@@ -154,8 +154,10 @@ locals {
 
     # Answers questions of other locations about customers who are at home here, over a private
     # connection. Reads only; apart from crm-api, so that others cannot slow down this location.
+    # No internal name: nobody inside calls it, and with one the port would expect the
+    # certificates of Service Connect, which the network load balancer does not have.
     crm-locations = {
-      image    = "crm", dns = "crm-locations", command = ["/app/start", "locations"], network = true
+      image    = "crm", command = ["/app/start", "locations"], network = true
       env      = local.cache_environment
       secrets  = { DATABASE_CREDENTIALS = local.db_secret["crm_locations"], CACHE_TOKEN = module.cache.secret_arn, APP_KEY_DOCUMENT = local.external["crm-app"], LOCATION_KEYS = local.external["locations"] }
       policies = ["kafka", "flags"]
@@ -256,7 +258,7 @@ module "service" {
   memory    = var.services[each.key].memory
   min_tasks = var.services[each.key].min
   max_tasks = var.services[each.key].max
-  port      = try(each.value.exposure, null) != null || try(each.value.dns, null) != null ? try(each.value.port, local.port) : null
+  port      = try(each.value.exposure, null) != null || try(each.value.dns, null) != null || try(each.value.network, false) ? try(each.value.port, local.port) : null
 
   single_instance    = try(each.value.single, false)
   backlog_target     = try(each.value.backlog, null)
@@ -306,6 +308,7 @@ module "service" {
   }
 
   emergency_access    = contains(var.emergency_access_services, each.key)
+  sessions_log_arn    = aws_cloudwatch_log_group.sessions.arn
   alarm_topic_arn     = local.topics["critical"]
   secrets_kms_key_arn = module.key["secrets"].arn
   logs_kms_key_arn    = module.key["logs"].arn

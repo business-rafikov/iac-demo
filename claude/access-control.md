@@ -17,13 +17,15 @@ Who may reach what, for every part of the infrastructure. Four rules apply every
 | `operations` | only accounts in `config/chaos.tfvars` | `chaos`: run chaos experiments, see below | – |
 | `data-science` | workloads | Read Kafka topics; login of the ClickHouse reader | Kafka, ClickHouse, Grafana (view) |
 | `support-l2` | none | None in AWS | CRM only |
-| `emergency` | workloads | Enter servers and containers, 1 hour | All tiers |
-| `break-glass` | all | Administrator, 1 hour, two owners | Works without VPN |
+| `emergency` | workloads | Read settings; enter servers and containers, read secrets and data only through the VPN; 1 hour | All tiers |
+| `break-glass` | all | Administrator, 1 hour, two owners; each login raises a critical alarm | Works without VPN |
 | `billing` | all | Costs | none |
 
 Groups, rights and accounts are described in `stacks/organization/people.tf`. Who belongs to a group is decided in Identity Center or in the connected company directory, not in this repository. Sessions last 8 hours for daily work and 1 hour for emergency rights.
 
 `emergency` should be empty or contain only the persons on call. Two people check the members of all groups every three months.
+
+**`emergency` without the VPN** sees settings and metrics only. Sessions, prepared tasks, secrets, files, logs and entries of the customer directory are refused. AWS recognizes the VPN by the private connection to the service. Where there is none, the data stays closed also with the VPN: files in S3 everywhere, logs in development and testing. Read them in the toolbox, or use `break-glass`.
 
 **`chaos`** can restart and stop parts of an environment for [chaos experiments](chaos-engineering.md). It cannot read secrets or customer data directly. But it may start containers with the roles of the services, which AWS cannot limit further, so somebody could misuse it to reach data. Therefore it exists only where there are no customers, and a production account is removed from the list before its launch.
 
@@ -58,7 +60,7 @@ Groups, rights and accounts are described in `stacks/organization/people.tf`. Wh
 | Terraform state | – | Pipeline of the same account | GitHub identity |
 | Backups | Operations see that they exist | AWS Backup | Nobody can delete them |
 | Records of actions | Operations see that they exist | CloudTrail, Config | Nobody can change or delete them |
-| Public DNS | – | Pipeline of a cell: only names of this cell | AWS role |
+| Public DNS | – | Pipeline of a cell: Apply changes only names of this cell, Plan only reads | One AWS role for each |
 
 The **central office** needs the VPN of the cell with the reporting database and a role in the CRM that shows only reports. Create a group for it when it is decided who belongs to it: name and number in `config/common.tfvars` and `stacks/organization/people.tf`, tier `access` under `vpn.group_tiers`. Until then only the groups above reach the CRM.
 
@@ -83,7 +85,7 @@ Developers and operations do **not** read customer data in production by default
 
 | Role in each account | Workflow | Right |
 |---|---|---|
-| `plan` | Plan, Drift on `main` | Reads the configuration, not customer data or secret values |
+| `plan` | Plan, Drift on `main` | Reads the configuration, not customer data or secret values. One exception: the password of Valkey, which Terraform needs for each plan. It is useless outside the private network |
 | `apply` | Apply, in the GitHub environment of the account | Changes the infrastructure |
 | `task` | Migrate, in the same environment | Starts the prepared migration tasks |
 | `release`, only in `shared` | Release on `main` | Sees whether an image exists and what its scan found |
@@ -127,7 +129,7 @@ flowchart LR
 | Containers of a service | Add its name to `emergency_access_services` in `cell.tfvars` and release. Remove it afterwards |
 | AWS itself, when the VPN or login fails | `break-glass` |
 
-Limits: 1 hour per session, 15 minutes without activity. The start of each access raises a critical alarm with the name of the person. Commands and output are kept for 400 days; avoid showing personal data. Steps: [runbooks.md](runbooks.md#emergency-access).
+Limits: 1 hour per session, 15 minutes without activity. The start of each access raises a critical alarm; the e-mail contains the name of the person. So does every login with `break-glass`: Identity Center reports it in the account `management`, and the account `security` sends the alarm. Commands and output are kept for 400 days; avoid showing personal data. Steps: [runbooks.md](runbooks.md#emergency-access).
 
 RDS, Kafka, Valkey and Fargate are operated by AWS: their operating systems cannot be entered by anybody on our side.
 

@@ -160,9 +160,26 @@ data "aws_iam_policy_document" "task" {
       sid = "EmergencySession"
       actions = [
         "ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel",
-        "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel",
+        "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel", "logs:DescribeLogGroups",
       ]
       resources = ["*"]
+    }
+  }
+  # Sessions are recorded and encrypted with rights of the container; without them they do not start.
+  dynamic "statement" {
+    for_each = var.emergency_access ? [1] : []
+    content {
+      sid       = "EmergencySessionLog"
+      actions   = ["logs:CreateLogStream", "logs:DescribeLogStreams", "logs:PutLogEvents"]
+      resources = ["${var.sessions_log_arn}:*"]
+    }
+  }
+  dynamic "statement" {
+    for_each = var.emergency_access ? [1] : []
+    content {
+      sid       = "EmergencySessionKey"
+      actions   = ["kms:Decrypt"]
+      resources = [var.logs_kms_key_arn]
     }
   }
 }

@@ -57,3 +57,13 @@ variable "logs_kms_key_arn" {
   description = "Key for log groups."
   type        = string
 }
+
+variable "dynamodb_tables" {
+  description = "ARNs of the tables that can be reached from this network."
+  type        = list(string)
+}
+
+variable "organization_id" {
+  description = "AWS organization whose roles may use the private way to these tables."
+  type        = string
+}

@@ -231,6 +231,7 @@ Repeat step 6 for `testing`, then `production-au` as the smallest market, `produ
 - [ ] Payment gateways and banks are in `config/domains.tfvars`; their webhooks arrive
 - [ ] Quotas are sufficient for the highest number of containers and AI tokens
 - [ ] Load test with the expected sales; costs compared with [claude/costs.md](claude/costs.md)
+- [ ] One login with `break-glass` raised an alarm: [claude/chaos-engineering.md](claude/chaos-engineering.md#not-covered-by-a-script)
 - [ ] Chaos experiments passed in testing, then in this account, and the account removed from `config/chaos.tfvars` again: [claude/chaos-engineering.md](claude/chaos-engineering.md)
 - [ ] Retention of backups checked **within 3 days**, then the lock is final
 - [ ] With several locations: private connection switched on after the legal check: [claude/common-data.md](claude/common-data.md#switching-it-on)

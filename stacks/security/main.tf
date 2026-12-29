@@ -89,6 +89,11 @@ data "aws_iam_policy_document" "topic" {
       type        = "Service"
       identifiers = ["events.amazonaws.com", "cloudwatch.amazonaws.com"]
     }
+    condition {
+      test     = "StringEqualsIfExists"
+      variable = "aws:SourceAccount"
+      values   = [var.common.account_ids[var.account]]
+    }
   }
 }
 
@@ -171,4 +176,33 @@ resource "aws_cloudwatch_event_target" "guardduty" {
   rule     = each.value.name
   arn      = each.key == var.region ? aws_sns_topic.this.arn : "arn:aws:events:${var.region}:${var.common.account_ids[var.account]}:event-bus/default"
   role_arn = each.key == var.region ? null : aws_iam_role.events.arn
+}
+
+# Logins with break-glass, reported by the management account (stacks/organization/main.tf).
+data "aws_iam_policy_document" "bus" {
+  statement {
+    sid       = "LoginsWithBreakGlass"
+    actions   = ["events:PutEvents"]
+    resources = ["arn:aws:events:${var.region}:${var.common.account_ids[var.account]}:event-bus/default"]
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${var.common.account_ids["management"]}:root"]
+    }
+  }
+}
+
+resource "aws_cloudwatch_event_bus_policy" "this" {
+  policy = data.aws_iam_policy_document.bus.json
+}
+
+resource "aws_cloudwatch_event_rule" "break_glass" {
+  name          = "${var.common.project}-break-glass"
+  description   = "Somebody logged in with break-glass"
+  state         = "ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS"
+  event_pattern = jsonencode({ account = [var.common.account_ids["management"]], source = ["aws.sso"] })
+}
+
+resource "aws_cloudwatch_event_target" "break_glass" {
+  rule = aws_cloudwatch_event_rule.break_glass.name
+  arn  = aws_sns_topic.this.arn
 }

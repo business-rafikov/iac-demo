@@ -314,3 +314,15 @@ variable "emergency_access_services" {
   type        = list(string)
   default     = []
 }
+
+# Set by scripts/tf.sh. Ephemeral: it is not kept in the plan and differs when the plan is applied.
+variable "dns_access" {
+  description = "Role for public names: read for plan, change for apply."
+  type        = string
+  default     = "change"
+  ephemeral   = true
+  validation {
+    condition     = contains(["read", "change"], var.dns_access)
+    error_message = "read or change."
+  }
+}

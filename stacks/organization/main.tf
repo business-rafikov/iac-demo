@@ -11,6 +11,17 @@ resource "aws_organizations_organization" "this" {
   }
 }
 
+# Without this permission copies of backups into the backup account fail. The other two are the
+# defaults of AWS: Terraform would report them as differences if they were missing here.
+resource "aws_backup_global_settings" "this" {
+  global_settings = {
+    isCrossAccountBackupEnabled     = "true"
+    isMpaEnabled                    = "false"
+    isDelegatedAdministratorEnabled = "false"
+  }
+  depends_on = [aws_organizations_organization.this]
+}
+
 resource "aws_organizations_organizational_unit" "this" {
   for_each  = toset(["foundation", "development", "production"])
   name      = each.key
@@ -198,4 +209,73 @@ resource "aws_organizations_delegated_administrator" "access_analyzer" {
   account_id        = aws_organizations_account.this["security"].id
   service_principal = "access-analyzer.amazonaws.com"
   depends_on        = [aws_organizations_account.this]
+}
+
+# --- Every login with break-glass raises an alarm ----------------------------
+# IAM Identity Center reports logins only here. The account security passes them on to people.
+
+locals {
+  security_bus = "arn:aws:events:${var.region}:${var.common.account_ids["security"]}:event-bus/default"
+  break_glass  = "${var.common.project}-break-glass"
+}
+
+resource "aws_cloudwatch_event_rule" "break_glass" {
+  count       = var.archive_ready ? 1 : 0
+  name        = "${var.common.project}-break-glass"
+  description = "Somebody logged in with break-glass"
+  # Reading events, to which GetRoleCredentials belongs, arrive only with this state.
+  state = "ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS"
+  event_pattern = jsonencode({
+    source = ["aws.sso"]
+    detail = {
+      eventSource = ["sso.amazonaws.com"]
+      eventName   = ["Federate", "GetRoleCredentials"]
+      "$or" = [
+        { serviceEventDetails = { role_name = [local.break_glass] } },
+        { requestParameters = { roleName = [local.break_glass] } },
+      ]
+    }
+  })
+}
+
+data "aws_iam_policy_document" "break_glass_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [var.common.account_ids[var.account]]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "break_glass" {
+  statement {
+    actions   = ["events:PutEvents"]
+    resources = [local.security_bus]
+  }
+}
+
+resource "aws_iam_role" "break_glass" {
+  count              = var.archive_ready ? 1 : 0
+  name               = "${var.common.project}-forward-break-glass"
+  assume_role_policy = data.aws_iam_policy_document.break_glass_assume.json
+}
+
+resource "aws_iam_role_policy" "break_glass" {
+  count  = var.archive_ready ? 1 : 0
+  name   = "forward"
+  role   = aws_iam_role.break_glass[0].id
+  policy = data.aws_iam_policy_document.break_glass.json
+}
+
+resource "aws_cloudwatch_event_target" "break_glass" {
+  count    = var.archive_ready ? 1 : 0
+  rule     = aws_cloudwatch_event_rule.break_glass[0].name
+  arn      = local.security_bus
+  role_arn = aws_iam_role.break_glass[0].arn
 }

@@ -56,6 +56,13 @@ guard["detail"]["severity"] = 9
 assert run("on-call", "s", guard)["dedup_key"] == run("on-call", "s", hub)["dedup_key"]
 assert run("on-call", "s", metric) is None and run("on-call", "w", metric) is None
 
+# A login with break-glass wakes somebody, without the name of the person.
+login = {"source": "aws.sso", "detail": {"eventName": "Federate", "userIdentity": {"userName": "jane"},
+                                         "serviceEventDetails": {"role_name": "x", "account_id": "42"}}}
+page = run("on-call", "s", login)
+assert "Login with break-glass in account 42" in page["payload"]["summary"] and "jane" not in json.dumps(page)
+assert page["links"][0]["href"].endswith("runbooks.md#emergency-access")
+
 
 def refuse(*_args, **_kwargs):
     raise urllib.error.HTTPError("https://api.telegram.org/botTOP-SECRET/sendMessage", 401, "TOP-SECRET", {}, io.BytesIO())
