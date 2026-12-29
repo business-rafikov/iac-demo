@@ -1,18 +1,58 @@
 # Demo IaC configuration for a global ecommerce system hosted in the cloud
 
-Terraform code for AWS: WordPress website, Laravel CRM with scheduler, mobile API, AI helpdesk with evaluation of two models, logging, Kafka and Grafana. It runs in three independent regions close to customers in Europe, North America and Australia.
+This repository describes, as code, everything a global ecommerce system needs in the cloud: servers, databases, network, protection, monitoring and delivery of new versions. The website, CRM, mobile app and AI services themselves are developed in other repositories.
 
-> **State:** the configuration is complete and passes its checks with simulated AWS. It has never been deployed. Domain, account numbers and image digests are examples; `scripts/tf.sh` refuses to plan until they are replaced.
+**State:** ready for a first trial installation. It has passed automatic checks but has never been installed in a real cloud account.
 
-## Overview
+- [For business users](#for-business-users): what the system offers, what it costs, what has to be decided
+- [For technical staff](#for-technical-staff): components, documentation, checks, setup
 
-The system runs in three independent production regions, each in its own AWS account. DNS and a country router lead every customer to the nearest one, so a fault in one region does not reach the others.
+## For business users
 
-- **Europe:** Ireland. Serves the EU, the UK and all countries not named below.
-- **North America:** Virginia. Serves the US and Canada.
-- **Australia:** Sydney. Serves Australia and New Zealand.
+### What it offers
 
-Every region contains the same components:
+- **Fast for customers in every market.** The system runs in three places: Ireland for Europe and the UK, Virginia for the US and Canada, Sydney for Australia and New Zealand. Images and videos are delivered from locations close to each customer.
+- **A problem in one market does not stop the others.** Each of the three places works on its own.
+- **Gradual launches.** A new feature can be switched on for one country or a share of customers first, and switched off again without a new release.
+- **Grows with sales.** Capacity is added automatically when more customers arrive, up to a set limit.
+- **Protected.** Customers reach only the website, the mobile app service and media. Staff work through a protected connection (VPN). Card numbers are entered directly at the payment provider and never reach our servers; the payment form on the website has to support this.
+- **Watched.** Alarms are raised when orders drop, payments do not match, a service fails or costs rise.
+
+### What it costs
+
+Estimated cloud costs per month in US dollars, without tax:
+
+| | Quiet start | Busy month |
+|---|---:|---:|
+| Each of the three markets | $4,300–4,800 | $6,400–7,200 |
+| Development and testing together | about $1,900 | about $1,900 |
+| **All environments** | **about $15,600** | **about $22,200** |
+
+"Quiet start" assumes 100,000 visits per market and month, "busy" 1,000,000. The visits are assumptions and some prices are estimates. Shared accounts (backups, records, security) add about $50–300; support contracts, payment fees and staff are not included. Most of the cost is fixed, so starting with one market is the largest saving. Cost alarms warn in several steps; sales are never stopped because of costs. Details and ways to save: [claude/costs.md](claude/costs.md).
+
+### What to know before relying on it
+
+- **Availability of 99.99 % is a goal, not a guarantee.** It means at most about 4 minutes of failure per month. The cloud provider itself promises less for some parts.
+- **If a whole region is lost,** its market would be down for several hours, and up to one day of data could be lost.
+- **Support staff outside the customer's region** should see personal data only masked. This has to be built into the CRM.
+
+### What the business has to decide
+
+- Which markets start first
+- Monthly cost limits, and who receives cost and sales alarms
+- Which payment providers and banks are connected
+- Whether support in the Philippines and Brazil may see personal data of customers (legal check)
+- Expected visits, sales campaigns and helpdesk questions, so that size and costs can be calculated
+
+All decisions so far, with reasons: [claude/decisions.md](claude/decisions.md).
+
+## For technical staff
+
+Terraform code for AWS. Domain, account numbers and image digests are examples; `scripts/tf.sh` refuses to plan until they are replaced. Production has three cells (`eu`, `us`, `au`), each in its own AWS account and region. DNS and a country router lead every customer to the nearest cell.
+
+### Components
+
+Every cell contains the same components:
 
 - **Website:** WordPress. It accepts requests from customers, fetches the product catalog from the CRM and sends it orders, reviews and customer behavior. Its administration is a separate service, reachable only through the VPN.
 - **Webhooks:** separate services that receive confirmations from payment gateways and banks. Load on the website cannot delay them.
@@ -30,12 +70,12 @@ Around these components:
 - **Delivery to customers:** CloudFront caches content close to customers; a firewall and request limits protect the public entries.
 - **VPN:** protects all UIs and servers. Only the website, the mobile API, media and webhooks are public.
 - **Development and testing:** two smaller environments with the same components, each in its own account. Development has no Grafana.
-- **CI/CD:** GitHub Actions checks every change and deploys it to all accounts.
+- **CI/CD:** GitHub Actions checks every change. A person reads the planned changes and starts the deployment to each account.
 - **Supporting accounts:** separate AWS accounts hold backups, records of all actions, attack detection, and shared parts such as DNS and container images.
 
 Details: [claude/architecture.md](claude/architecture.md).
 
-## Documentation
+### Documentation
 
 | Document | Contents |
 |---|---|
@@ -54,7 +94,7 @@ Details: [claude/architecture.md](claude/architecture.md).
 | [claude/runbooks.md](claude/runbooks.md) | What to do on an alarm |
 | [CLAUDE.md](CLAUDE.md) | Requirements and rules of this repository |
 
-## Checks on your computer
+### Checks on your computer
 
 Needs Terraform (version in `.terraform-version`), Python, Node.js and `make`. No AWS account.
 
@@ -68,18 +108,18 @@ source .venv/bin/activate && make check
 
 `make help` lists all commands.
 
-## Setup
+### Setup
 
 Expect several days: AWS has to approve quotas, and people have to decide names and rights. Costs begin with the first cell.
 
-### 1. Prepare
+#### 1. Prepare
 
 1. Create the management account. Secure its root user with a hardware key.
 2. In its region `eu-west-1` switch on IAM Identity Center, demand a second factor, and create your own user with administrator rights.
 3. Enter domain, project name and the number of the management account in `environments/common.tfvars`. Replace e-mail addresses in `environments/`.
 4. If this repository is copied elsewhere: enter its new numbers in `github_repository_subject` and `pushers`.
 
-### 2. Organization
+#### 2. Organization
 
 ```bash
 scripts/bootstrap.sh management
@@ -95,7 +135,7 @@ scripts/tf.sh management organization init && scripts/tf.sh management organizat
 
 Read the plan, then apply it with `scripts/tf.sh management organization apply first.tfplan`. Enter its outputs: account numbers and groups in `common.tfvars`, `organization_id` in the files of `shared`, `log-archive` and `backup`. Add yourself to the group `break-glass`.
 
-### 3. Other accounts
+#### 3. Other accounts
 
 Switch on the region Melbourne (`ap-southeast-4`) under *Account → AWS Regions* in `management` (before step 2), `security` and `production-au`. Then, logged in to each account with `break-glass`:
 
@@ -105,11 +145,11 @@ scripts/bootstrap.sh log-archive
 
 Repeat for `security`, `backup`, `shared`, `development`, `testing` and the production accounts. `TF_VAR_archive_ready=false` must still be set.
 
-### 4. GitHub
+#### 4. GitHub
 
 Create the environments and variables: [claude/ci-cd.md](claude/ci-cd.md#settings-in-github). From now on all changes run through **Plan** and **Apply**.
 
-### 5. Common parts
+#### 5. Common parts
 
 | Order | Account | Stack | Afterwards |
 |---|---|---|---|
@@ -122,7 +162,7 @@ Create the environments and variables: [claude/ci-cd.md](claude/ci-cd.md#setting
 
 Then run **Platform images** and enter the printed digests in `releases.tfvars.json`.
 
-### 6. First cell: development
+#### 6. First cell: development
 
 1. Build the images of the applications ([claude/containers.md](claude/containers.md)) and enter their digests.
 2. Create the VPN application and its metadata: [claude/network-and-vpn.md](claude/network-and-vpn.md#setting-it-up).
@@ -140,7 +180,7 @@ Then run **Platform images** and enter the printed digests in `releases.tfvars.j
 8. Confirm the e-mails for alarms.
 9. Not in development: from the VPN run `scripts/grafana.sh <account> apply` and enter the password of the ClickHouse user `grafana` once in the data source.
 
-### 7. Testing, then production
+#### 7. Testing, then production
 
 Repeat step 6 for `testing`, then `production-au` as the smallest market, `production-us`, `production-eu`. Before customers arrive:
 
@@ -153,6 +193,6 @@ Repeat step 6 for `testing`, then `production-au` as the smallest market, `produ
 
 After the first full month of costs, switch on the cost alarms that follow real spending: [claude/costs.md](claude/costs.md#flexible-alarms).
 
-## Removing
+### Removing
 
 `development` and `testing` can be destroyed after `prevent_destroy` in `modules/s3-bucket` is taken out for this purpose and the buckets are emptied. Production is protected against deletion on purpose, and locked backups and records stay until their time is over, with their costs.
