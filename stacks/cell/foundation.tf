@@ -11,6 +11,7 @@ locals {
   registry        = "${local.shared_id}.dkr.ecr.${var.region}.amazonaws.com/${var.common.project}"
   images          = { for name, digest in var.images : name => "${local.registry}/${name}@${digest}" }
   topics          = module.observability.topic_arns
+  network_cidr    = var.networks[var.account].servers
   allowed_domains = sort(distinct(flatten([
     values(var.allowed_domains.everywhere),
     values(lookup(var.allowed_domains.only, var.account, {})),
@@ -43,7 +44,7 @@ module "network" {
   source = "../../modules/network"
 
   name                   = local.prefix
-  cidr                   = var.network.cidr
+  cidr                   = local.network_cidr
   nat_gateway_per_zone   = var.network.nat_gateway_per_zone
   endpoint_zones         = var.network.endpoint_zones
   internal_domain        = local.base_domain
@@ -167,10 +168,10 @@ module "vpn" {
 
   name                   = local.prefix
   vpc_id                 = module.network.vpc_id
-  vpc_cidr               = var.network.cidr
+  vpc_cidr               = local.network_cidr
   subnet_ids             = module.network.subnet_ids["access"]
   zones                  = var.vpn.zones
-  client_cidr            = var.vpn.client_cidr
+  client_cidr            = var.networks[var.account].vpn_clients
   dns_server             = module.network.dns_server
   server_certificate_arn = aws_acm_certificate_validation.regional.certificate_arn
   saml_metadata_xml      = file("${path.root}/../../config/vpn-login/${var.account}.xml")

@@ -59,29 +59,31 @@ sequenceDiagram
 
    If this repository is private, permit its use under *Settings → Actions → General → Access*.
 2. Its name and number are entered in `config/repositories.tfvars`, see [Which repositories may log in](#which-repositories-may-log-in).
-3. Enter the printed digest in `environments/<account>/releases.tfvars.json`. A digest is the exact image, a name such as `latest` is refused.
+3. Enter the printed digest in `config/environments/<account>/releases.tfvars.json`. A digest is the exact image, a name such as `latest` is refused.
 4. If tables change: enter the new digest in `migration_images` first, apply, run **Migrate**, then release the service. A migration must fit the old and the new version, because both run at the same time.
 
-`wordpress-web` and `mobile-api` get the canary step of 10 %. Other services are replaced one after another; a version that does not become healthy is returned.
+`wordpress-web` and `mobile-api` get the canary step: 10 % of the visitors use the new version for 15 minutes in production (`edge.canary_percent` and `edge.bake_minutes`), and alarms bring the old version back. Other services are replaced one after another; a version that does not become healthy is returned.
 
 **Return to the previous version:** restore the old digest, Plan, Apply. In an emergency: [runbooks.md](runbooks.md#service).
 
 ## Features by region and country
 
-A release brings code to the servers; a **feature flag** switches it on. Flags are in `feature_flags` of each cell:
+A release brings code to the servers; a **feature flag** switches it on. All flags are in `config/feature-flags.tfvars`, with the environments that have them:
 
 ```hcl
 new-checkout = {
   description = "New checkout"
   owner       = "ecom-team"
   remove_by   = "2027-06-30"
-  enabled     = true
-  countries   = ["NZ"]
-  percent     = 10
+  environments = {
+    development   = { percent = 100 }
+    testing       = { percent = 100 }
+    production-au = { percent = 10, countries = ["NZ"] }
+  }
 }
 ```
 
-An empty list means all countries of the cell. Suggested order: New Zealand 10 % → 100 % → Australia → the other cells. New values spread over 20 minutes in production and return by themselves if customers see errors. The application reads flags through AWS AppConfig and evaluates country and percentage; the country arrives in the header `CloudFront-Viewer-Country`.
+An environment that is not listed does not have the feature. Without `countries` it applies to all countries of the environment. A change takes effect only where the stack `cell` is applied. Suggested order: New Zealand 10 % → 100 % → Australia → the other cells. New values spread over 20 minutes in production and return by themselves if customers see errors. The application reads flags through AWS AppConfig and evaluates country and percentage; the country arrives in the header `CloudFront-Viewer-Country`.
 
 Mobile apps can be released step by step in Google Play and the App Store as well; that happens in the repositories of the apps.
 

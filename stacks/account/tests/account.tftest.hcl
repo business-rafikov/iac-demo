@@ -16,7 +16,7 @@ run "account" {
     error_message = "Production is never stopped automatically."
   }
   assert {
-    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.monthly_budget * var.money.unit.amount * var.money.aws.rate
+    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.budgets.monthly[var.account] * var.money.unit.amount * var.money.aws.rate
     error_message = "The monthly limit is missing."
   }
 }
@@ -30,6 +30,7 @@ run "refuses_wildcard_repository" {
       github          = { owner = "example-org", owner_id = "0", repository = "*", repository_id = "0" }
       organization_id = "o-exampleorgid"
       account_ids     = {}
+      regions         = {}
       identity_groups = {}
     }
   }
@@ -38,23 +39,33 @@ run "refuses_wildcard_repository" {
 run "adaptive_alarms_keep_the_fixed_limit" {
   command = plan
   variables {
-    cost_alerts = { adaptive = { months = 6 } }
+    budgets = {
+      monthly       = { management = 5, security = 5, log-archive = 5, backup = 5, shared = 5, development = 5, testing = 5, production-eu = 5, production-us = 5, production-au = 5 }
+      services      = { production = {}, other = {} }
+      alerts        = { production = { adaptive = { months = 6 } }, other = { adaptive = { months = 6 } } }
+      stop_at_limit = []
+    }
   }
   assert {
     condition     = one(aws_budgets_budget.usual_month[0].auto_adjust_data[*].historical_options[0].budget_adjustment_period) == 6
     error_message = "The adaptive alarm does not use the given number of months."
   }
   assert {
-    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.monthly_budget * var.money.unit.amount * var.money.aws.rate
+    condition     = tonumber(aws_budgets_budget.month.limit_amount) == var.budgets.monthly[var.account] * var.money.unit.amount * var.money.aws.rate
     error_message = "The fixed limit must stay."
   }
 }
 run "refuses_alarms_without_the_limit" {
   command = plan
   variables {
-    cost_alerts = { month_percent = [150] }
+    budgets = {
+      monthly       = { management = 5, security = 5, log-archive = 5, backup = 5, shared = 5, development = 5, testing = 5, production-eu = 5, production-us = 5, production-au = 5 }
+      services      = { production = {}, other = {} }
+      alerts        = { production = { month_percent = [150] }, other = { month_percent = [150] } }
+      stop_at_limit = []
+    }
   }
-  expect_failures = [var.cost_alerts]
+  expect_failures = [var.budgets]
 }
 run "refuses_unknown_receiver" {
   command = plan
@@ -70,9 +81,16 @@ run "refuses_unknown_receiver" {
 run "converts_units_to_the_currency_of_aws" {
   command = plan
   variables {
-    monthly_budget  = 40
-    service_budgets = { "Amazon Bedrock" = 6 }
-    money           = { unit = { amount = 100, currency = "AED" }, aws = { currency = "USD", rate = 0.25 } }
+    environment = "testing"
+    account     = "testing"
+    region      = "eu-west-1"
+    budgets = {
+      monthly       = { management = 40, security = 40, log-archive = 40, backup = 40, shared = 40, development = 40, testing = 40, production-eu = 40, production-us = 40, production-au = 40 }
+      services      = { production = { "Amazon Bedrock" = 6 }, other = { "Amazon Bedrock" = 6 } }
+      alerts        = { production = {}, other = {} }
+      stop_at_limit = []
+    }
+    money = { unit = { amount = 100, currency = "AED" }, aws = { currency = "USD", rate = 0.25 } }
   }
   assert {
     condition     = tonumber(aws_budgets_budget.month.limit_amount) == 1000 && aws_budgets_budget.month.limit_unit == "USD"
@@ -93,4 +111,16 @@ run "refuses_forgotten_rate" {
     money = { unit = { amount = 1, currency = "EUR" }, aws = { currency = "USD", rate = 1 } }
   }
   expect_failures = [var.money]
+}
+run "refuses_stopping_production" {
+  command = plan
+  variables {
+    budgets = {
+      monthly       = { management = 5, security = 5, log-archive = 5, backup = 5, shared = 5, development = 5, testing = 5, production-eu = 5, production-us = 5, production-au = 5 }
+      services      = { production = {}, other = {} }
+      alerts        = { production = {}, other = {} }
+      stop_at_limit = ["production-eu"]
+    }
+  }
+  expect_failures = [var.budgets]
 }

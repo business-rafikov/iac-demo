@@ -30,7 +30,7 @@ on:
         default: eu-west-1
     outputs:
       digest:
-        description: Digest for environments/<account>/releases.tfvars.json
+        description: Digest for config/environments/<account>/releases.tfvars.json
         value: ${{ jobs.image.outputs.digest }}
 permissions:
   contents: read

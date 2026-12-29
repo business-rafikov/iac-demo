@@ -8,8 +8,8 @@ command="${2:?plan or apply}"
 [[ "$command" == plan || "$command" == apply ]] || { echo "plan or apply" >&2; exit 2; }
 
 value() { sed -nE "s/^ *$1 *= *\"([^\"]*)\".*/\1/p" "$2" | head -n 1; }
-region="$(value region "$root/environments/$account/account.tfvars")"
-name="$(value project "$root/config/common.tfvars")-$(value cell "$root/environments/$account/cell.tfvars")"
+region="$(value region "$root/config/environments/$account/account.tfvars")"
+name="$(value project "$root/config/common.tfvars")-$(value cell "$root/config/environments/$account/cell.tfvars")"
 export AWS_PAGER=""
 
 read -r workspace endpoint < <(aws grafana list-workspaces --region "$region" --query "workspaces[?name=='$name'].[id, endpoint] | [0]" --output text)

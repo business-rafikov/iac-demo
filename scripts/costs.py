@@ -1,6 +1,6 @@
 """Monthly costs of every environment from the public price list of AWS (on demand, without tax).
 
-Sizes come from environments/, currency and AI models from config/, assumptions about traffic from the table ASSUMPTIONS below.
+Sizes come from config/environments/, currency and AI models from config/, assumptions about traffic from the table ASSUMPTIONS below.
 Amounts are written in the currency of config/money.tfvars.
 Nothing is sent to AWS except the download of public files; no account is needed.
 
@@ -48,7 +48,7 @@ FIXED = {"waf": 5 * 3 + 12, "waf_per_million": 0.60, "cloudfront_per_million": 1
 
 
 def load(name):
-    with open(ROOT / "environments" / name) as file:
+    with open(ROOT / "config" / "environments" / name) as file:
         # This version of the reader wraps every value of a file in a list.
         return {key: value[0] for key, value in hcl2.load(file).items()}
 
@@ -160,7 +160,7 @@ def estimate(cell, kind, prices):
                                    + use["samples_million"] * 0.09 + grafana)
     cost["Detection of attacks, record of changes"] = FIXED["security_services"][kind]
     cost["Backups"] = 3 * (backup + house["data_storage_gb"]) * FIXED["backup_gb"] if values["protected"] else 0
-    ai = load("../config/ai-models.tfvars")["ai"]
+    ai = load("../ai-models.tfvars")["ai"]
     models = {**ai["models"], **ai["only"].get(cell, {})}
     if missing := set(models.values()) - set(AI_PRICES):
         raise SystemExit(f"Enter the price of {', '.join(sorted(missing))} in AI_PRICES")
@@ -180,14 +180,14 @@ def main():
     others = [cell for cell in CELLS if cell not in production]
     columns = {f"{cell} {kind}": (cell, kind) for kind in ("start", "busy") for cell in production}
     columns |= {cell: (cell, "other") for cell in others}
-    money = load("../config/money.tfvars")["money"]
+    money = load("../money.tfvars")["money"]
     currency = money["unit"]["currency"]
     if money["aws"]["currency"] != "USD":
         raise SystemExit("The price list used here is in USD")
     results = {name: {part: value / money["aws"]["rate"] for part, value in estimate(cell, kind, prices).items()}
                for name, (cell, kind) in columns.items()}
     totals = {name: sum(result.values()) for name, result in results.items()}
-    limits = {name: load(f"{cell}/account-stack.tfvars")["monthly_budget"] * money["unit"]["amount"] for name, (cell, _) in columns.items()}
+    limits = {name: load("../budgets.tfvars")["budgets"]["monthly"][cell] * money["unit"]["amount"] for name, (cell, _) in columns.items()}
     total = {kind: sum(totals[name] for name, (_, column) in columns.items() if column in (kind, "other")) for kind in ("start", "busy")}
 
     lines = [

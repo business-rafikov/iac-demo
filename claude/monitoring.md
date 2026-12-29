@@ -146,7 +146,7 @@ All addresses are in one file, `config/contacts.tfvars`, and every stack reads i
 
 - `addresses`: each address once, by role (`operations`, `on-call`, `finance`, `business`, `security`);
 - `alarms`: which roles receive critical, warning, business, cost and security alarms;
-- `aws_accounts`: pattern for the addresses of the AWS accounts. Each account needs its own address; if your mail system does not know the form `aws+name@…`, enter `email` for single accounts in `environments/management/organization.tfvars`.
+- `aws_accounts`: pattern for the addresses of the AWS accounts. Each account needs its own address; if your mail system does not know the form `aws+name@…`, enter `email` for single accounts in `config/environments/management/organization.tfvars`.
 
 All environments share these receivers: a critical alarm of development also reaches the e-mail address `on-call`, marked as described above.
 

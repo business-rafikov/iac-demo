@@ -4,7 +4,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 account="${1:?account is missing}"
-region="$(sed -nE 's/^region *= *"(.*)"/\1/p' "$root/environments/$account/account.tfvars")"
+region="$(sed -nE 's/^region *= *"(.*)"/\1/p' "$root/config/environments/$account/account.tfvars")"
 # Needs the tools of "make setup".
 models="$(python3 - "$root/config/ai-models.tfvars" "$account" << 'PYTHON'
 import sys

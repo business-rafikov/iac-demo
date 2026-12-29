@@ -26,6 +26,21 @@ common = {
     production-us = "111111111119"
     production-au = "111111111120"
   }
+  # Regions that each account uses. The first is its main region, the same as in
+  # environments/<account>/account.tfvars. Others: copies, and us-east-1 for CloudFront.
+  # The organization forbids all other regions in accounts with an environment.
+  regions = {
+    management    = ["eu-west-1", "us-east-1"]
+    security      = ["eu-west-1", "us-east-1"]
+    log-archive   = ["eu-west-1", "us-east-1"]
+    backup        = ["eu-west-1", "us-east-1", "ap-southeast-2"]
+    shared        = ["eu-west-1", "us-east-1"]
+    development   = ["ap-south-1", "us-east-1"]
+    testing       = ["eu-west-1", "us-east-1"]
+    production-eu = ["eu-west-1", "eu-central-1", "us-east-1"]
+    production-us = ["us-east-1", "us-west-2"]
+    production-au = ["ap-southeast-2", "ap-southeast-4", "us-east-1"]
+  }
   # Output identity_groups of the stack organization.
   identity_groups = {
     operations   = "00000000-0000-0000-0000-000000000001"

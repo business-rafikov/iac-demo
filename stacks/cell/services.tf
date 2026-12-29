@@ -229,7 +229,7 @@ module "service" {
   cluster_arn         = aws_ecs_cluster.this.arn
   cluster_name        = aws_ecs_cluster.this.name
   vpc_id              = module.network.vpc_id
-  vpc_cidr            = var.network.cidr
+  vpc_cidr            = local.network_cidr
   subnet_ids          = module.network.subnet_ids["app"]
   security_group_id   = aws_security_group.service[each.key].id
   s3_prefix_list_id   = module.network.s3_prefix_list_id

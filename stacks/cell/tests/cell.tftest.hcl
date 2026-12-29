@@ -45,7 +45,7 @@ run "cell" {
   }
   assert {
     condition     = toset(keys(var.services)) == toset(keys(local.services))
-    error_message = "Sizes are missing or superfluous in environments/."
+    error_message = "Sizes are missing or superfluous in config/environments/."
   }
   assert {
     condition     = var.services["crm-scheduler"].max == 1 && local.services["crm-scheduler"].single
@@ -95,6 +95,7 @@ run "adds_domains_only_where_they_belong" {
   command = plan
   variables {
     account = "testing"
+    region  = "eu-west-1"
     allowed_domains = {
       everywhere = { push = ["push.example.org"] }
       only       = { testing = { bank = ["*.bank.example.org"] }, production-us = { bank = ["us-bank.example.org"] } }
@@ -118,6 +119,7 @@ run "tries_another_model_in_one_environment" {
   command = plan
   variables {
     account     = "testing"
+    region      = "eu-west-1"
     environment = "testing"
     ai = {
       models              = { a = "example.model-a", b = "example.model-b" }
@@ -131,4 +133,18 @@ run "tries_another_model_in_one_environment" {
     condition     = local.ai_models["a"].id == "eu.example.new-model" && local.ai_models["b"].id == "eu.example.model-b" && local.ai_models["b"].hourly_token_limit == 2
     error_message = "Models, area or limit of the environment are wrong."
   }
+}
+
+run "refuses_overlapping_networks" {
+  command = plan
+  variables {
+    networks = {
+      production-eu = { servers = "10.10.0.0/16", vpn_clients = "10.110.0.0/20" }
+      production-us = { servers = "10.10.0.0/16", vpn_clients = "10.120.0.0/20" }
+      production-au = { servers = "10.30.0.0/16", vpn_clients = "10.130.0.0/20" }
+      development   = { servers = "10.40.0.0/16", vpn_clients = "10.140.0.0/20" }
+      testing       = { servers = "10.50.0.0/16", vpn_clients = "10.150.0.0/20" }
+    }
+  }
+  expect_failures = [var.networks]
 }

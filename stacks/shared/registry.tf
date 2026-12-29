@@ -1,6 +1,7 @@
 # Images: one registry for all environments, copied to the regions of the cells. The tested
 # image goes unchanged from development to production.
 locals {
+  cell_regions = distinct([for cell in values(var.cells) : var.common.regions[cell.account][0]])
   pushers = merge(var.pushers, {
     infrastructure = {
       repository    = var.common.github.repository
@@ -71,7 +72,7 @@ resource "aws_ecr_replication_configuration" "this" {
   replication_configuration {
     rule {
       dynamic "destination" {
-        for_each = toset([for region in var.cell_regions : region if region != var.region])
+        for_each = toset([for region in local.cell_regions : region if region != var.region])
         content {
           region      = destination.value
           registry_id = var.common.account_ids[var.account]
@@ -87,7 +88,7 @@ resource "aws_ecr_replication_configuration" "this" {
 
 # Copies in other regions get the same rights and rules.
 resource "aws_ecr_repository_creation_template" "this" {
-  for_each             = toset([for region in var.cell_regions : region if region != var.region])
+  for_each             = toset([for region in local.cell_regions : region if region != var.region])
   region               = each.key
   prefix               = var.common.project
   description          = "Copies of images"

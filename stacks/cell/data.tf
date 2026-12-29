@@ -86,7 +86,7 @@ resource "aws_vpc_security_group_egress_rule" "rotation" {
   for_each          = { database = 3306, secrets = 443 }
   security_group_id = aws_security_group.rotation.id
   description       = "To ${each.key}"
-  cidr_ipv4         = var.network.cidr
+  cidr_ipv4         = local.network_cidr
   ip_protocol       = "tcp"
   from_port         = each.value
   to_port           = each.value
@@ -163,7 +163,7 @@ module "clickhouse" {
 
   name       = local.prefix
   vpc_id     = module.network.vpc_id
-  vpc_cidr   = var.network.cidr
+  vpc_cidr   = local.network_cidr
   subnet_ids = module.network.subnet_ids["analytics"]
   client_security_group_ids = {
     logging    = aws_security_group.service["logging"].id

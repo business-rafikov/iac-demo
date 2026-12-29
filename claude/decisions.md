@@ -27,7 +27,7 @@
 | 23 | Alarms by e-mail, Telegram and on-call service; the service only for critical alarms of production and critical security findings | E-mail alone is noticed too late | Two outside companies see the names of alarms |
 | 24 | No SMS from AWS | Senders must be registered in the UAE, India and the Philippines; the on-call service sends SMS itself | Without the on-call service there is no SMS |
 | 25 | Budgets in units, currency and rate only in `config/money.tfvars` | Own currency can be used; one place to change | The rate has to be checked by hand, see [costs.md](costs.md#units-and-currency) |
-| 26 | Shared settings in the folder `config/`, one file per subject | One place to change addresses, currencies, foreign names and AI models | A change there concerns several environments; each still needs its own **Apply** |
+| 26 | One folder `config/` for all values: whole system, kind of environment, single environment | Every value is entered once and is easy to find | A change of a common file concerns several environments; each still needs its own **Apply** |
 
 ## Open points for the owner
 

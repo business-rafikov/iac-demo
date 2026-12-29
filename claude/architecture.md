@@ -12,7 +12,7 @@ The global ecommerce system runs in three independent **cells**, each in its own
 | `development` | Development team | Mumbai, `ap-south-1` | none | `development` |
 | `testing` | Acceptance before production | Ireland, `eu-west-1` | none | `testing` |
 
-Countries are assigned in `environments/shared/shared.tfvars`. Moving a country changes where its visitors are sent; it does not move their data.
+Countries are assigned in `config/environments/shared/shared.tfvars`. Moving a country changes where its visitors are sent; it does not move their data.
 
 ## One cell
 
@@ -99,7 +99,7 @@ Every service sends events to Kafka and may send records to the logging service;
 | `logging` | Inside only | Writes records and Kafka events to ClickHouse |
 | `otel-collector` | Inside only | Receives metrics and traces |
 
-The list, the permitted calls and the secrets of each service are one table: `stacks/cell/services.tf`. Sizes are in `environments/`.
+The list, the permitted calls and the secrets of each service are one table: `stacks/cell/services.tf`. Sizes are in `config/environments/`.
 
 ## CRM scheduler
 
@@ -194,24 +194,47 @@ The last two rows are design values. They become facts after a rehearsal: [runbo
 |---|---|
 | `modules/` | Reusable parts, for example one MariaDB server |
 | `stacks/` | What is deployed together; each has its own state |
-| `config/` | Settings shared by all environments, each entered once |
-| `environments/` | Values of single environments: sizes, addresses, limits |
+| `config/` | The whole configuration: only values, no code |
 | `scripts/`, `.github/workflows/` | Checks and delivery |
 | `containers/` | Images that belong to the infrastructure |
 
-### Shared settings
+### Configuration
+
+All values are in one folder, `config/`, on three levels. A value is entered only once, on the highest level where it is the same:
+
+| Level | Place | Example |
+|---|---|---|
+| Whole system | `config/*.tfvars`, one file per subject | Domain, currencies, addresses of people |
+| Kind of environment | `config/environments/production.tfvars`, `nonproduction.tfvars` | Sizes of servers, rights in the VPN |
+| One environment | `config/environments/<account>/` | Night hours for maintenance, released versions |
+
+A file of one environment wins over its kind: an entry such as `cache` or `databases` in `cell.tfvars` replaces the whole entry, not single values in it.
+
+**Whole system:**
 
 | File in `config/` | Contents | Explained in |
 |---|---|---|
-| `common.tfvars` | Project, own domain, this GitHub repository, AWS organization and accounts, groups of people | [README.md](../README.md#1-prepare), [ci-cd.md](ci-cd.md#which-repositories-may-log-in) |
+| `common.tfvars` | Project, own domain, this GitHub repository, AWS organization, accounts and their regions, groups of people | [README.md](../README.md#1-prepare), [ci-cd.md](ci-cd.md#which-repositories-may-log-in) |
 | `contacts.tfvars` | E-mail addresses, Telegram groups, on-call service, who receives which alarm | [monitoring.md](monitoring.md#receivers) |
 | `money.tfvars` | Value of a budget unit, currency, exchange rate | [costs.md](costs.md#units-and-currency) |
+| `budgets.tfvars` | Limits and cost alarms of all accounts | [costs.md](costs.md#flexible-alarms) |
+| `networks.tfvars` | Private addresses of all environments | [network-and-vpn.md](network-and-vpn.md#ip-addresses) |
+| `feature-flags.tfvars` | New features by environment and country | [ci-cd.md](ci-cd.md#features-by-region-and-country) |
 | `domains.tfvars` | Foreign names that servers may call | [network-and-vpn.md](network-and-vpn.md#dns) |
 | `repositories.tfvars` | GitHub repositories of the applications and the images they may store | [ci-cd.md](ci-cd.md#which-repositories-may-log-in) |
 | `vpn-login/<account>.xml` | Company login for the VPN of an environment, exported from AWS | [network-and-vpn.md](network-and-vpn.md#setting-it-up) |
 | `ai-models.tfvars` | The two AI models, where they process data, token limits | below |
 
-Everything that has to be entered during the setup is in this folder, except the digests of images: they are versions of the applications, differ between environments and change with every release (`environments/<account>/releases.tfvars.json`).
+**One environment**, in `config/environments/<account>/`:
+
+| File | Contents |
+|---|---|
+| `account.tfvars` | Name, kind and main region |
+| `cell.tfvars` | Short name, region for copies, hours of maintenance and rest, deviations from the kind |
+| `releases.tfvars.json` | Released versions of all images as digests (`sha256:…`), see [ci-cd.md](ci-cd.md#release-of-an-application) |
+| `<stack>.tfvars` | Values of a stack that exists only in this account |
+
+Released versions are here and not in a common file, because a version goes through development and testing before production: they are versions of the applications, differ between environments and change with every release (`config/environments/<account>/releases.tfvars.json`).
 
 `scripts/tf.sh` gives each stack only the files it needs. Secrets never belong here; they are in Secrets Manager.
 

@@ -36,10 +36,24 @@ variable "protected" {
   type        = bool
 }
 
+variable "networks" {
+  description = "Private addresses of all environments: config/networks.tfvars."
+  type        = map(object({ servers = string, vpn_clients = string }))
+  validation {
+    condition     = alltrue([for network in values(var.networks) : can(cidrhost(network.servers, 0)) && can(cidrhost(network.vpn_clients, 0)) && endswith(network.servers, "/16")])
+    error_message = "Expected ranges such as 10.10.0.0/16; servers need a /16."
+  }
+  validation {
+    condition = length(distinct([
+      for range in flatten([for network in values(var.networks) : [network.servers, network.vpn_clients]]) : join(".", slice(split(".", range), 0, 2))
+    ])) == 2 * length(var.networks)
+    error_message = "Two ranges overlap: each needs its own first two numbers, for example 10.60 and 10.160."
+  }
+}
+
 variable "network" {
-  description = "Addresses and connections of the cell."
+  description = "Connections of the cell to the outside and to AWS."
   type = object({
-    cidr                   = string
     nat_gateway_per_zone   = bool
     endpoint_zones         = number
     all_private_endpoints  = bool
@@ -69,7 +83,6 @@ variable "allowed_domains" {
 variable "vpn" {
   description = "VPN of the cell. Groups are keys of common.identity_groups."
   type = object({
-    client_cidr = string
     zones       = number
     group_tiers = map(list(string))
   })
@@ -157,7 +170,7 @@ variable "services" {
 }
 
 variable "images" {
-  description = "Released image digests by repository: environments/<account>/releases.tfvars.json."
+  description = "Released image digests by repository: config/environments/<account>/releases.tfvars.json."
   type        = map(string)
 }
 
@@ -207,16 +220,21 @@ variable "ai" {
 }
 
 variable "feature_flags" {
-  description = "Features by country."
+  description = "Features by environment and country: config/feature-flags.tfvars."
   type = map(object({
     description = string
     owner       = string
     remove_by   = string
-    enabled     = bool
-    countries   = list(string)
-    percent     = number
+    environments = optional(map(object({
+      percent   = number
+      countries = optional(list(string), [])
+    })), {})
   }))
   default = {}
+  validation {
+    condition     = alltrue([for flag in values(var.feature_flags) : length(setsubtract(keys(flag.environments), keys(var.networks))) == 0])
+    error_message = "A feature names an unknown environment."
+  }
 }
 
 variable "grafana_enabled" {

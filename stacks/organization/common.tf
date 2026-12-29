@@ -13,6 +13,7 @@ variable "common" {
     })
     organization_id = string
     account_ids     = map(string)
+    regions         = map(list(string))
     identity_groups = map(string)
   })
   validation {
@@ -88,6 +89,10 @@ variable "account" {
 variable "region" {
   description = "Main region of the stack."
   type        = string
+  validation {
+    condition     = var.region == try(var.common.regions[var.account][0], "")
+    error_message = "The main region has to be the first one of this account in common.regions."
+  }
 }
 
 locals {

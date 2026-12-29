@@ -79,7 +79,7 @@ data "aws_iam_policy_document" "everywhere" {
 # Place of storage: each account works only in its regions. Services without a region and the
 # AI models (their area is limited by the roles of the services) are excepted.
 data "aws_iam_policy_document" "regions" {
-  for_each = { for name, account in var.accounts : name => account if length(account.regions) > 0 }
+  for_each = { for name, account in var.accounts : name => account if account.unit != "foundation" }
   statement {
     sid    = "OnlyPermittedRegions"
     effect = "Deny"
@@ -92,7 +92,7 @@ data "aws_iam_policy_document" "regions" {
     condition {
       test     = "StringNotEquals"
       variable = "aws:RequestedRegion"
-      values   = each.value.regions
+      values   = var.common.regions[each.key]
     }
   }
 }
@@ -175,14 +175,14 @@ resource "aws_cloudtrail" "this" {
 # --- Security account manages detection for everybody ------------------------
 
 resource "aws_guardduty_organization_admin_account" "this" {
-  for_each         = toset(var.security_regions)
+  for_each         = toset(distinct(flatten(values(var.common.regions))))
   region           = each.key
   admin_account_id = aws_organizations_account.this["security"].id
   depends_on       = [aws_organizations_account.this]
 }
 
 resource "aws_securityhub_organization_admin_account" "this" {
-  for_each         = toset(var.security_regions)
+  for_each         = toset(distinct(flatten(values(var.common.regions))))
   region           = each.key
   admin_account_id = aws_organizations_account.this["security"].id
   depends_on       = [aws_organizations_account.this]

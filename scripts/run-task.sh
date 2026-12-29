@@ -11,8 +11,8 @@ case "$task" in
 esac
 
 value() { sed -nE "s/^ *$1 *= *\"([^\"]*)\".*/\1/p" "$2" | head -n 1; }
-region="$(value region "$root/environments/$account/account.tfvars")"
-cell="$(value cell "$root/environments/$account/cell.tfvars")"
+region="$(value region "$root/config/environments/$account/account.tfvars")"
+cell="$(value cell "$root/config/environments/$account/cell.tfvars")"
 prefix="$(value project "$root/config/common.tfvars")-$cell"
 export AWS_REGION="$region" AWS_PAGER=""
 

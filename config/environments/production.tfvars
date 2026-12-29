@@ -40,9 +40,36 @@ clickhouse = {
   data_retention_days  = 90
 }
 
+# The entry for customers: CloudFront, the worldwide network of AWS that keeps copies of pages
+# and pictures close to visitors, and the careful start of new versions behind it.
 edge = {
-  price_class    = "PriceClass_All"
-  origin_shield  = true
+  # Which locations of CloudFront are used. PriceClass_All: all of them. PriceClass_200 and
+  # PriceClass_100 are cheaper, but slower for customers in Australia and New Zealand.
+  price_class = "PriceClass_All"
+  # One more common cache in front of our servers: fewer requests reach them, small extra cost.
+  origin_shield = true
+  # A new version of the website and the mobile API first receives this share of the visitors,
+  # for this number of minutes. Alarms in this time bring the old version back.
   canary_percent = 10
   bake_minutes   = 15
+}
+
+network = {
+  nat_gateway_per_zone  = true
+  endpoint_zones        = 3
+  all_private_endpoints = true
+  # First only record unknown names, then block them: claude/network-and-vpn.md.
+  block_unlisted_domains = true
+}
+
+# Which parts of the network each group reaches through the VPN.
+vpn = {
+  zones = 2
+  group_tiers = {
+    operations   = ["app", "data", "analytics", "access", "endpoints"]
+    developers   = ["access"]
+    data-science = ["analytics", "access", "endpoints"]
+    support-l2   = ["access"]
+    emergency    = ["app", "data", "analytics", "access", "endpoints"]
+  }
 }

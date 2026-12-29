@@ -1,6 +1,11 @@
+# Detection covers every region that any account uses.
+locals {
+  regions = sort(distinct(flatten(values(var.common.regions))))
+}
+
 # Detection of attacks and weak settings for all accounts.
 resource "aws_guardduty_detector" "this" {
-  for_each                     = toset(var.regions)
+  for_each                     = toset(local.regions)
   region                       = each.key
   enable                       = true
   finding_publishing_frequency = "FIFTEEN_MINUTES"
@@ -15,7 +20,7 @@ resource "aws_guardduty_organization_configuration" "this" {
 
 resource "aws_guardduty_organization_configuration_feature" "this" {
   for_each = {
-    for pair in setproduct(var.regions, ["S3_DATA_EVENTS", "RDS_LOGIN_EVENTS", "EBS_MALWARE_PROTECTION", "RUNTIME_MONITORING"]) :
+    for pair in setproduct(local.regions, ["S3_DATA_EVENTS", "RDS_LOGIN_EVENTS", "EBS_MALWARE_PROTECTION", "RUNTIME_MONITORING"]) :
     "${pair[0]}-${pair[1]}" => { region = pair[0], feature = pair[1] }
   }
   region      = each.value.region
@@ -34,7 +39,7 @@ resource "aws_guardduty_organization_configuration_feature" "this" {
 }
 
 resource "aws_securityhub_account" "this" {
-  for_each                 = toset(var.regions)
+  for_each                 = toset(local.regions)
   region                   = each.key
   enable_default_standards = true
 }
@@ -48,13 +53,13 @@ resource "aws_securityhub_organization_configuration" "this" {
 
 resource "aws_securityhub_finding_aggregator" "this" {
   linking_mode      = "SPECIFIED_REGIONS"
-  specified_regions = [for region in var.regions : region if region != var.region]
+  specified_regions = [for region in local.regions : region if region != var.region]
   depends_on        = [aws_securityhub_account.this]
 }
 
 # Finds resources that are reachable from outside the organization.
 resource "aws_accessanalyzer_analyzer" "this" {
-  for_each      = toset(var.regions)
+  for_each      = toset(local.regions)
   region        = each.key
   analyzer_name = "${var.common.project}-external-access"
   type          = "ORGANIZATION"
@@ -124,7 +129,7 @@ resource "aws_cloudwatch_event_target" "findings" {
 
 # GuardDuty findings have no compliance status and are passed on directly.
 resource "aws_cloudwatch_event_rule" "guardduty" {
-  for_each      = toset(var.regions)
+  for_each      = toset(local.regions)
   region        = each.key
   name          = "${var.common.project}-guardduty"
   description   = "Suspicion of an attack"

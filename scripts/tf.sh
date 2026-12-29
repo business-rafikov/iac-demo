@@ -10,8 +10,8 @@ command="${3:?Terraform command is missing}"
 shift 3
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-environments="$root/environments"
 config="$root/config"
+environments="$config/environments"
 directory="$root/stacks/$stack"
 [[ -d "$directory" ]] || { echo "Unknown stack: $stack" >&2; exit 2; }
 [[ -f "$environments/$account/account.tfvars" ]] || { echo "Unknown account: $account" >&2; exit 2; }
@@ -25,7 +25,7 @@ account_id="$(value "$account" "$config/common.tfvars")"
 
 files=("$config/common.tfvars" "$config/contacts.tfvars" "$environments/$account/account.tfvars")
 case "$stack" in
-  account) files+=("$config/money.tfvars" "$environments/$account/account-stack.tfvars") ;;
+  account) files+=("$config/money.tfvars" "$config/budgets.tfvars") ;;
   shared) files+=("$config/repositories.tfvars" "$environments/$account/shared.tfvars") ;;
   cell)
     if [[ "$environment" == production ]]; then
@@ -33,7 +33,8 @@ case "$stack" in
     else
       files+=("$environments/nonproduction.tfvars")
     fi
-    files+=("$config/domains.tfvars" "$config/ai-models.tfvars" "$environments/$account/cell.tfvars" "$environments/$account/releases.tfvars.json")
+    files+=("$config/domains.tfvars" "$config/ai-models.tfvars" "$config/networks.tfvars" "$config/feature-flags.tfvars"
+      "$environments/$account/cell.tfvars" "$environments/$account/releases.tfvars.json")
     ;;
   *) files+=("$environments/$account/$stack.tfvars") ;;
 esac

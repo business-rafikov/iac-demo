@@ -7,7 +7,7 @@ module "observability" {
   always_on                = var.office_hours == null
   subscriptions            = { for level in ["critical", "warning", "business"] : level => local.receivers[level] }
   vpc_id                   = module.network.vpc_id
-  vpc_cidr                 = var.network.cidr
+  vpc_cidr                 = local.network_cidr
   access_subnet_ids        = module.network.subnet_ids["access"]
   app_subnet_ids           = module.network.subnet_ids["app"]
   vpn_security_group_id    = module.vpn.security_group_id
@@ -68,10 +68,19 @@ resource "aws_cloudwatch_metric_alarm" "nat_traffic" {
 }
 
 module "feature_flags" {
-  source          = "../../modules/feature-flags"
-  name            = local.prefix
-  environment     = var.cell
-  flags           = var.feature_flags
+  source      = "../../modules/feature-flags"
+  name        = local.prefix
+  environment = var.cell
+  flags = {
+    for name, flag in var.feature_flags : name => {
+      description = flag.description
+      owner       = flag.owner
+      remove_by   = flag.remove_by
+      enabled     = contains(keys(flag.environments), var.account)
+      countries   = try(flag.environments[var.account].countries, [])
+      percent     = try(flag.environments[var.account].percent, 0)
+    }
+  }
   rollout_minutes = var.environment == "production" ? 20 : 0
 }
 
@@ -189,7 +198,7 @@ resource "aws_security_group" "operations" {
 resource "aws_vpc_security_group_egress_rule" "operations" {
   security_group_id = aws_security_group.operations.id
   description       = "Inside the network"
-  cidr_ipv4         = var.network.cidr
+  cidr_ipv4         = local.network_cidr
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 65535

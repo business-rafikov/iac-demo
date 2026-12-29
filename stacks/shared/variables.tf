@@ -20,10 +20,6 @@ variable "pushers" {
     error_message = "The name infrastructure belongs to this repository."
   }
 }
-variable "cell_regions" {
-  description = "Regions that receive copies of images."
-  type        = list(string)
-}
 variable "cells" {
   description = "Cells: account and the countries they serve. Cells without countries are not public."
   type = map(object({

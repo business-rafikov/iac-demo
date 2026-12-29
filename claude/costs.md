@@ -1,6 +1,6 @@
 # Potential expenses
 
-Calculated tables: [costs-calculated.md](costs-calculated.md). They are written by `make costs` from the sizes in `environments/` and the public price list of AWS, so they follow every change of size.
+Calculated tables: [costs-calculated.md](costs-calculated.md). They are written by `make costs` from the sizes in `config/environments/` and the public price list of AWS, so they follow every change of size.
 
 ## Summary
 
@@ -91,19 +91,19 @@ The rates are examples: enter the current one, meaning how many dollars 1 of you
 
 ### Flexible alarms
 
-Everything is a value in `environments/<account>/account-stack.tfvars`, with budgets in [units](#units-and-currency):
+Everything is in one file, `config/budgets.tfvars`, with budgets in [units](#units-and-currency). `production` applies to the three production accounts, `other` to all others:
 
 | Value | Production | Other accounts | Meaning |
 |---|---|---|---|
-| `monthly_budget` | 5,000 units | 100–1,000 units | Fixed reference |
-| `cost_alerts.month_percent` | 50, 80, 100, 125, 150 | 50, 80, 100 | Steps of real costs; 150 % is 7,500 units |
-| `cost_alerts.forecast_percent` | 100, 150 | 100 | Steps of the forecast for the month |
-| `cost_alerts.day_percent` | 150 | 150 | One day compared with the average day |
-| `cost_alerts.unusual_minimum` | 20 units | 20 units | Smaller unusual costs raise no alarm; at least 1 % of the monthly limit |
-| `cost_alerts.adaptive` | off | off | Also compare with real past costs |
+| `monthly` | 5,000 units | 100–1,000 units | Fixed reference |
+| `alerts.month_percent` | 50, 80, 100, 125, 150 | 50, 80, 100 | Steps of real costs; 150 % is 7,500 units |
+| `alerts.forecast_percent` | 100, 150 | 100 | Steps of the forecast for the month |
+| `alerts.day_percent` | 150 | 150 | One day compared with the average day |
+| `alerts.unusual_minimum` | 20 units | 20 units | Smaller unusual costs raise no alarm; at least 1 % of the monthly limit |
+| `alerts.adaptive` | off | off | Also compare with real past costs |
 
-**Adaptive alarms** follow the business: AWS sets the amount to the average of the last 3 months and raises an alarm at 130 % of it. The daily alarm then compares with the last 14 days. Numbers can be changed, for example `adaptive = { months = 6, month_percent = 120 }`. Switch them on with `adaptive = {}` **after the first full month of costs**; before that there is no average.
+**Adaptive alarms** follow the business: AWS sets the amount to the average of the last 3 months and raises an alarm at 130 % of it. The daily alarm then compares with the last 14 days. Numbers can be changed, for example `adaptive = { months = 6, month_percent = 120 }`. Switch them on with `adaptive = {}` under `alerts.production` or `alerts.other` **after the first full month of costs**; before that there is no average.
 
-The fixed limit stays active in addition: an average gets used to slowly growing waste, a fixed limit does not. In development and testing the automatic stop always uses the fixed limit.
+The fixed limit stays active in addition: an average gets used to slowly growing waste, a fixed limit does not. In the accounts under `stop_at_limit` the automatic stop always uses the fixed limit.
 
 AWS reports costs with a delay of up to a day. Only levels 1 and 2 stop a fast mistake.

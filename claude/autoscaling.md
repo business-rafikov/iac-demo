@@ -20,7 +20,7 @@ Everything that can grow also has an **upper limit**: protection against attacks
 | `evaluation` | 1–2 | CPU, memory |
 | `crm-scheduler` | exactly 1 | never: two would queue every job twice |
 
-Current values: `environments/production.tfvars`, `environments/nonproduction.tfvars`. A service grows after 30 seconds of waiting between steps and shrinks after 5 minutes. The **forecast** learns the daily pattern from about two weeks of history and adds containers 5 minutes in advance.
+Current values: `config/environments/production.tfvars`, `config/environments/nonproduction.tfvars`. A service grows after 30 seconds of waiting between steps and shrinks after 5 minutes. The **forecast** learns the daily pattern from about two weeks of history and adds containers 5 minutes in advance.
 
 Containers waiting for the AI model use little CPU. If `rag-agent` becomes slow at low CPU, raise its minimum.
 

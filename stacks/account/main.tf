@@ -188,20 +188,20 @@ resource "aws_s3_account_public_access_block" "this" {
 }
 
 resource "aws_ebs_encryption_by_default" "this" {
-  for_each = toset(var.regions)
+  for_each = toset(var.common.regions[var.account])
   region   = each.key
   enabled  = true
 }
 
 resource "aws_ec2_instance_metadata_defaults" "this" {
-  for_each                    = toset(var.regions)
+  for_each                    = toset(var.common.regions[var.account])
   region                      = each.key
   http_tokens                 = "required"
   http_put_response_hop_limit = 1
 }
 
 resource "aws_ebs_snapshot_block_public_access" "this" {
-  for_each = toset(var.regions)
+  for_each = toset(var.common.regions[var.account])
   region   = each.key
   state    = "block-all-sharing"
 }
@@ -209,7 +209,7 @@ resource "aws_ebs_snapshot_block_public_access" "this" {
 # --- Record of every change of configuration ---------------------------------
 
 locals {
-  recorded_regions = var.archive_ready ? toset(var.regions) : toset([])
+  recorded_regions = var.archive_ready ? toset(var.common.regions[var.account]) : toset([])
 }
 
 resource "aws_iam_service_linked_role" "config" {

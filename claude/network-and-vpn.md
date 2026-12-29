@@ -43,7 +43,7 @@ No server or load balancer has a public address. CloudFront connects to the priv
 | `development` | `10.40.0.0/16` | `10.140.0.0/20` |
 | `testing` | `10.50.0.0/16` | `10.150.0.0/20` |
 
-The networks are not connected to each other, but the addresses do not overlap, so this stays possible. Each tier is a /19 with a /21 for each of three data centers:
+They are entered in `config/networks.tfvars`; overlapping ranges are refused. The networks are not connected to each other, but the addresses do not overlap, so this stays possible. Each tier is a /19 with a /21 for each of three data centers:
 
 | Tier | Example in `eu` | Contents | To the internet |
 |---|---|---|---|

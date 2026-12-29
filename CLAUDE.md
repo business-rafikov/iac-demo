@@ -62,9 +62,10 @@ Additional requirements arrive in conversation. Add the main ones to this file, 
 
 - Commit and push directly to `main`; branches and pull requests are not used.
 - Tools: Terraform (version in `.terraform-version`) and Python for checks. `make check` runs the same checks as CI and needs no AWS account.
-- `modules/` holds reusable parts, `stacks/` holds root modules (one state each per account), `config/` holds settings shared by all environments, and `environments/` holds the values of single environments. A difference between environments is a value, never a copy of code.
+- `modules/` holds reusable parts, `stacks/` holds root modules (one state each per account), and `config/` holds all values. A difference between environments is a value, never a copy of code.
+- Each value is entered once in `config/`, on the highest level where it is the same: `config/*.tfvars` for the whole system (one file per subject), `config/environments/production.tfvars` and `nonproduction.tfvars` for the kind of environment, `config/environments/<account>/` for one environment. The files are listed in `claude/architecture.md`.
 - Code never contains names of a particular domain, account or GitHub repository, and no e-mail addresses. They are values, each entered once, and the committed ones are neutral examples.
-- Shared settings are only in `config/`, one file per subject: `common.tfvars` (domain, GitHub, organization, accounts), `repositories.tfvars` (application repositories), `vpn-login/` (VPN login metadata), `contacts.tfvars` (all e-mail addresses and receivers), `money.tfvars` (currencies and exchange rate; budgets elsewhere are in units), `domains.tfvars` (foreign names that servers may call), `ai-models.tfvars` (AI models). A new setting of this kind belongs there too.
+- Budgets are written in units; currencies are only in `config/money.tfvars`.
 - Never commit secrets, state files or plan files. Secret values are set in AWS Secrets Manager.
 - Nothing becomes reachable from the internet without an entry in `claude/network-and-vpn.md`.
 - A change of architecture, cost or access is reflected in `claude/` in the same commit.

@@ -3,10 +3,15 @@
 # costs) and level 4 (monthly limit) here.
 locals {
   # AWS knows only its own currency: from here on all amounts are converted.
+  budget_kind    = var.environment == "production" ? "production" : "other"
+  has_workload   = contains(["development", "testing", "production"], var.environment)
+  cost_alerts    = var.budgets.alerts[local.budget_kind]
+  stop_at_limit  = contains(var.budgets.stop_at_limit, var.account)
+  monthly_budget = var.budgets.monthly[var.account]
   unit_value     = var.money.unit.amount * var.money.aws.rate
-  monthly_limit  = var.monthly_budget * local.unit_value
-  service_limits = { for service, units in var.service_budgets : service => units * local.unit_value }
-  unusual_amount = max(1, floor(max(var.cost_alerts.unusual_minimum, var.monthly_budget / 100) * local.unit_value))
+  monthly_limit  = local.monthly_budget * local.unit_value
+  service_limits = { for service, units in var.budgets.services[local.budget_kind] : service => units * local.unit_value if local.has_workload }
+  unusual_amount = max(1, floor(max(local.cost_alerts.unusual_minimum, local.monthly_budget / 100) * local.unit_value))
 }
 
 module "alarm_key" {
@@ -61,8 +66,8 @@ resource "aws_budgets_budget" "month" {
 
   dynamic "notification" {
     for_each = concat(
-      [for percent in var.cost_alerts.month_percent : { percent = percent, type = "ACTUAL" }],
-      [for percent in var.cost_alerts.forecast_percent : { percent = percent, type = "FORECASTED" }],
+      [for percent in local.cost_alerts.month_percent : { percent = percent, type = "ACTUAL" }],
+      [for percent in local.cost_alerts.forecast_percent : { percent = percent, type = "FORECASTED" }],
     )
     content {
       comparison_operator       = "GREATER_THAN"
@@ -77,19 +82,19 @@ resource "aws_budgets_budget" "month" {
 # Follows real costs: AWS sets the amount to the average of the last months. It is an
 # addition to the fixed limit, because an average also gets used to slowly growing waste.
 resource "aws_budgets_budget" "usual_month" {
-  count       = var.cost_alerts.adaptive == null ? 0 : 1
+  count       = local.cost_alerts.adaptive == null ? 0 : 1
   name        = "${local.prefix}-usual-month"
   budget_type = "COST"
   time_unit   = "MONTHLY"
   auto_adjust_data {
     auto_adjust_type = "HISTORICAL"
     historical_options {
-      budget_adjustment_period = var.cost_alerts.adaptive.months
+      budget_adjustment_period = local.cost_alerts.adaptive.months
     }
   }
   notification {
     comparison_operator       = "GREATER_THAN"
-    threshold                 = var.cost_alerts.adaptive.month_percent
+    threshold                 = local.cost_alerts.adaptive.month_percent
     threshold_type            = "PERCENTAGE"
     notification_type         = "ACTUAL"
     subscriber_sns_topic_arns = [aws_sns_topic.cost.arn]
@@ -100,11 +105,11 @@ resource "aws_budgets_budget" "usual_month" {
 resource "aws_budgets_budget" "day" {
   name         = "${local.prefix}-day"
   budget_type  = "COST"
-  limit_amount = var.cost_alerts.adaptive == null ? format("%.2f", local.monthly_limit / 30) : null
-  limit_unit   = var.cost_alerts.adaptive == null ? var.money.aws.currency : null
+  limit_amount = local.cost_alerts.adaptive == null ? format("%.2f", local.monthly_limit / 30) : null
+  limit_unit   = local.cost_alerts.adaptive == null ? var.money.aws.currency : null
   time_unit    = "DAILY"
   dynamic "auto_adjust_data" {
-    for_each = var.cost_alerts.adaptive == null ? [] : [var.cost_alerts.adaptive]
+    for_each = local.cost_alerts.adaptive == null ? [] : [local.cost_alerts.adaptive]
     content {
       auto_adjust_type = "HISTORICAL"
       historical_options {
@@ -114,7 +119,7 @@ resource "aws_budgets_budget" "day" {
   }
   notification {
     comparison_operator       = "GREATER_THAN"
-    threshold                 = var.cost_alerts.day_percent
+    threshold                 = local.cost_alerts.day_percent
     threshold_type            = "PERCENTAGE"
     notification_type         = "ACTUAL"
     subscriber_sns_topic_arns = [aws_sns_topic.cost.arn]
@@ -157,7 +162,7 @@ data "aws_iam_policy_document" "stop" {
 }
 
 resource "aws_iam_policy" "stop" {
-  count  = var.stop_at_budget ? 1 : 0
+  count  = local.stop_at_limit ? 1 : 0
   name   = "${local.prefix}-budget-reached"
   policy = data.aws_iam_policy_document.stop.json
 }
@@ -178,13 +183,13 @@ data "aws_iam_policy_document" "budget_assume" {
 }
 
 resource "aws_iam_role" "budget" {
-  count              = var.stop_at_budget ? 1 : 0
+  count              = local.stop_at_limit ? 1 : 0
   name               = "${local.prefix}-budget-action"
   assume_role_policy = data.aws_iam_policy_document.budget_assume.json
 }
 
 data "aws_iam_policy_document" "budget" {
-  count = var.stop_at_budget ? 1 : 0
+  count = local.stop_at_limit ? 1 : 0
   statement {
     actions   = ["iam:AttachRolePolicy", "iam:DetachRolePolicy"]
     resources = [aws_iam_role.pipeline["apply"].arn]
@@ -197,14 +202,14 @@ data "aws_iam_policy_document" "budget" {
 }
 
 resource "aws_iam_role_policy" "budget" {
-  count  = var.stop_at_budget ? 1 : 0
+  count  = local.stop_at_limit ? 1 : 0
   name   = "attach"
   role   = aws_iam_role.budget[0].id
   policy = data.aws_iam_policy_document.budget[0].json
 }
 
 resource "aws_budgets_budget_action" "stop" {
-  count              = var.stop_at_budget ? 1 : 0
+  count              = local.stop_at_limit ? 1 : 0
   budget_name        = aws_budgets_budget.month.name
   action_type        = "APPLY_IAM_POLICY"
   approval_model     = "AUTOMATIC"
@@ -261,7 +266,7 @@ locals {
 }
 
 resource "aws_cloudwatch_metric_alarm" "quota" {
-  for_each            = var.has_workload ? local.quotas : {}
+  for_each            = local.has_workload ? local.quotas : {}
   alarm_name          = "${local.prefix}-quota-${each.key}"
   alarm_description   = "80 % of a quota used. Runbook: claude/runbooks.md#overuse"
   comparison_operator = "GreaterThanThreshold"
