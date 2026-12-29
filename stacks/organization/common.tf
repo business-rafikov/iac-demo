@@ -11,6 +11,7 @@ variable "common" {
       repository    = string
       repository_id = string
     })
+    organization_id = string
     account_ids     = map(string)
     identity_groups = map(string)
   })

@@ -203,11 +203,15 @@ The last two rows are design values. They become facts after a rehearsal: [runbo
 
 | File in `config/` | Contents | Explained in |
 |---|---|---|
-| `common.tfvars` | Project, own domain, GitHub repository, AWS accounts, groups of people | [README.md](../README.md#1-prepare), [ci-cd.md](ci-cd.md#which-repositories-may-log-in) |
+| `common.tfvars` | Project, own domain, this GitHub repository, AWS organization and accounts, groups of people | [README.md](../README.md#1-prepare), [ci-cd.md](ci-cd.md#which-repositories-may-log-in) |
 | `contacts.tfvars` | E-mail addresses, Telegram groups, on-call service, who receives which alarm | [monitoring.md](monitoring.md#receivers) |
 | `money.tfvars` | Value of a budget unit, currency, exchange rate | [costs.md](costs.md#units-and-currency) |
 | `domains.tfvars` | Foreign names that servers may call | [network-and-vpn.md](network-and-vpn.md#dns) |
+| `repositories.tfvars` | GitHub repositories of the applications and the images they may store | [ci-cd.md](ci-cd.md#which-repositories-may-log-in) |
+| `vpn-login/<account>.xml` | Company login for the VPN of an environment, exported from AWS | [network-and-vpn.md](network-and-vpn.md#setting-it-up) |
 | `ai-models.tfvars` | The two AI models, where they process data, token limits | below |
+
+Everything that has to be entered during the setup is in this folder, except the digests of images: they are versions of the applications, differ between environments and change with every release (`environments/<account>/releases.tfvars.json`).
 
 `scripts/tf.sh` gives each stack only the files it needs. Secrets never belong here; they are in Secrets Manager.
 

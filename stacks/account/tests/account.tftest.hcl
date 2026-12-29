@@ -28,6 +28,7 @@ run "refuses_wildcard_repository" {
       domain          = "example.com"
       owner           = "platform-team"
       github          = { owner = "example-org", owner_id = "0", repository = "*", repository_id = "0" }
+      organization_id = "o-exampleorgid"
       account_ids     = {}
       identity_groups = {}
     }

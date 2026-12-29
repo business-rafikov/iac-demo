@@ -116,7 +116,7 @@ For every critical alarm: say in the team channel that you are working on it; lo
 ## VPN
 
 1. Many refused logins: one user or many? One: ask. Many unknown names: an attack on the login, inform the owner.
-2. Nobody can connect: is the certificate of the endpoint valid, did the metadata in `vpn-saml-metadata.xml` change, does the login work in the AWS portal?
+2. Nobody can connect: is the certificate of the endpoint valid, did the metadata in `config/vpn-login/` change, does the login work in the AWS portal?
 3. The VPN stays down during an incident: use `break-glass`.
 
 ## Emergency access

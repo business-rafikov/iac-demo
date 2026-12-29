@@ -137,7 +137,7 @@ Expect several days: AWS has to approve quotas, and people have to decide names 
    gh api repos/<owner>/<repository> --jq '.owner.id, .id'
    ```
 
-5. Create the repositories of the applications and enter their names and numbers under `pushers` in `environments/shared/shared.tfvars`. They belong to the same GitHub owner.
+5. Create the repositories of the applications and enter their names and numbers in `config/repositories.tfvars`. They belong to the same GitHub owner.
 
 #### 2. Organization
 
@@ -153,7 +153,7 @@ export TF_VAR_archive_ready=false
 scripts/tf.sh management organization init && scripts/tf.sh management organization plan -out=first.tfplan
 ```
 
-Read the plan, then apply it with `scripts/tf.sh management organization apply first.tfplan`. Enter its outputs: account numbers and groups in `config/common.tfvars`, `organization_id` in the files of `shared`, `log-archive` and `backup`. Add yourself to the group `break-glass`.
+Read the plan, then apply it with `scripts/tf.sh management organization apply first.tfplan`. Enter its outputs: account numbers, groups and `organization_id` in `config/common.tfvars`. Add yourself to the group `break-glass`.
 
 #### 3. Other accounts
 

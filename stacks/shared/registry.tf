@@ -22,7 +22,7 @@ data "aws_iam_policy_document" "pull" {
     condition {
       test     = "StringEquals"
       variable = "aws:PrincipalOrgID"
-      values   = [var.organization_id]
+      values   = [var.common.organization_id]
     }
   }
 }

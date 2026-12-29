@@ -69,10 +69,9 @@ variable "allowed_domains" {
 variable "vpn" {
   description = "VPN of the cell. Groups are keys of common.identity_groups."
   type = object({
-    client_cidr        = string
-    zones              = number
-    saml_metadata_file = string
-    group_tiers        = map(list(string))
+    client_cidr = string
+    zones       = number
+    group_tiers = map(list(string))
   })
 }
 

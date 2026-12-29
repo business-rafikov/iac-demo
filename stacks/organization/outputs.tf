@@ -7,6 +7,6 @@ output "identity_groups" {
   value       = { for name, group in aws_identitystore_group.this : name => group.group_id }
 }
 output "organization_id" {
-  description = "For organization_id in shared, log-archive and backup."
+  description = "For common.organization_id in config/common.tfvars."
   value       = aws_organizations_organization.this.id
 }

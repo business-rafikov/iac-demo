@@ -1,7 +1,3 @@
-variable "organization_id" {
-  description = "Only this organization may pull images."
-  type        = string
-}
 variable "infrastructure_images" {
   description = "Images that this repository (common.github) may push."
   type        = list(string)

@@ -132,7 +132,7 @@ The VPN opens a path, not a door: CRM, WordPress and Grafana ask for their own l
 ### Setting it up
 
 1. In IAM Identity Center create a SAML 2.0 application "Client VPN" for each cell. ACS URL `http://127.0.0.1:35001`, audience `urn:amazon:webservices:clientvpn`. Map `Subject` to the e-mail address and `memberOf` to the groups. Terraform cannot create this mapping.
-2. Save its metadata as `environments/<account>/vpn-saml-metadata.xml`. The file has no private key.
+2. Save its metadata as `config/vpn-login/<account>.xml`. IAM Identity Center creates this file: it contains the addresses of the login page and the certificate that proves a login, and no private key. Do not edit it. Each environment has its own, so that a login for development is not valid in production.
 3. Assign the groups to the application and deploy the cell.
 4. Give users the client profile: `aws ec2 export-client-vpn-client-configuration --client-vpn-endpoint-id <output vpn_endpoint_id> --output text`.
 

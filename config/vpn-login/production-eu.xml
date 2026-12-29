@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- PLACEHOLDER. Replace this file with the metadata of the SAML application for the VPN of
-     production-eu, exported from IAM Identity Center (README.md, "Setup"). The metadata contains only
+     production-eu, exported from IAM Identity Center (claude/network-and-vpn.md). The metadata contains only
      public information. scripts/tf.sh refuses to deploy while this placeholder is here. -->
 <EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://placeholder.invalid/production-eu">
   <IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">

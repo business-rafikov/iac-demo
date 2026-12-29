@@ -173,7 +173,7 @@ module "vpn" {
   client_cidr            = var.vpn.client_cidr
   dns_server             = module.network.dns_server
   server_certificate_arn = aws_acm_certificate_validation.regional.certificate_arn
-  saml_metadata_xml      = file("${path.root}/${var.vpn.saml_metadata_file}")
+  saml_metadata_xml      = file("${path.root}/../../config/vpn-login/${var.account}.xml")
   tier_cidrs             = module.network.tier_cidrs
   groups = {
     for group, tiers in var.vpn.group_tiers : group => {

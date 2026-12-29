@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- PLACEHOLDER. Replace this file with the metadata of the SAML application for the VPN of
-     production-au, exported from IAM Identity Center (README.md, "Setup"). The metadata contains only
+     testing, exported from IAM Identity Center (claude/network-and-vpn.md). The metadata contains only
      public information. scripts/tf.sh refuses to deploy while this placeholder is here. -->
-<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://placeholder.invalid/production-au">
+<EntityDescriptor xmlns="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://placeholder.invalid/testing">
   <IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
-    <SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://placeholder.invalid/production-au"/>
+    <SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://placeholder.invalid/testing"/>
   </IDPSSODescriptor>
 </EntityDescriptor>
 <!-- The provider demands at least 1000 characters. The provider demands at least 1000 characters. The provider demands at least 1000 characters. The provider demands at least 1000 characters. The provider demands at least 1000 characters. The provider demands at least 1000 characters. The provider demands at least 1000 characters. The provider demands at least 1000 characters. -->

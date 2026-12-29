@@ -12,9 +12,8 @@ network = {
 }
 
 vpn = {
-  client_cidr        = "10.130.0.0/20"
-  zones              = 2
-  saml_metadata_file = "../../environments/production-au/vpn-saml-metadata.xml"
+  client_cidr = "10.130.0.0/20"
+  zones       = 2
   group_tiers = {
     operations   = ["app", "data", "analytics", "access", "endpoints"]
     developers   = ["access"]

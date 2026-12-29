@@ -58,7 +58,7 @@ sequenceDiagram
    ```
 
    If this repository is private, permit its use under *Settings → Actions → General → Access*.
-2. Its name and number are entered under `pushers` in `environments/shared/shared.tfvars`, see [Which repositories may log in](#which-repositories-may-log-in).
+2. Its name and number are entered in `config/repositories.tfvars`, see [Which repositories may log in](#which-repositories-may-log-in).
 3. Enter the printed digest in `environments/<account>/releases.tfvars.json`. A digest is the exact image, a name such as `latest` is refused.
 4. If tables change: enter the new digest in `migration_images` first, apply, run **Migrate**, then release the service. A migration must fit the old and the new version, because both run at the same time.
 
@@ -92,7 +92,7 @@ AWS stores no key for GitHub. It compares who is asking with two settings:
 | Setting | Repository | May |
 |---|---|---|
 | `common.github` in `config/common.tfvars` | The one with this configuration | Plan, apply, migrate, push `infrastructure_images` |
-| `pushers` in `environments/shared/shared.tfvars` | Each application | Push only its own images |
+| `pushers` in `config/repositories.tfvars` | Each application | Push only its own images |
 
 - **The repository is entered only once.** The code contains no name of a repository; all stacks and the tag `Repository` read this value.
 - **Names and numbers are both necessary.** A name can be given up and registered by somebody else, the number stays unique. Wildcards are refused.

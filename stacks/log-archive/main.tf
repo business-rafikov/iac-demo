@@ -20,7 +20,7 @@ data "aws_iam_policy_document" "writers" {
     condition {
       test     = "StringEquals"
       variable = "aws:SourceOrgID"
-      values   = [var.organization_id]
+      values   = [var.common.organization_id]
     }
   }
   statement {
@@ -34,7 +34,7 @@ data "aws_iam_policy_document" "writers" {
     condition {
       test     = "StringEquals"
       variable = "aws:SourceOrgID"
-      values   = [var.organization_id]
+      values   = [var.common.organization_id]
     }
   }
 }
@@ -52,7 +52,7 @@ data "aws_iam_policy_document" "config_roles" {
     condition {
       test     = "StringEquals"
       variable = "aws:PrincipalOrgID"
-      values   = [var.organization_id]
+      values   = [var.common.organization_id]
     }
     condition {
       test     = "ArnLike"
@@ -71,7 +71,7 @@ data "aws_iam_policy_document" "config_roles" {
     condition {
       test     = "StringEquals"
       variable = "aws:PrincipalOrgID"
-      values   = [var.organization_id]
+      values   = [var.common.organization_id]
     }
     condition {
       test     = "ArnLike"

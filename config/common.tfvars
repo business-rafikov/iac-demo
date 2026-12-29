@@ -12,6 +12,8 @@ common = {
     repository    = "example-infrastructure"
     repository_id = "0"
   }
+  # Output organization_id of the stack organization. Images and records are open only to it.
+  organization_id = "o-exampleorgid"
   account_ids = {
     management    = "111111111111"
     security      = "111111111112"

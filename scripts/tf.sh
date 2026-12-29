@@ -26,6 +26,7 @@ account_id="$(value "$account" "$config/common.tfvars")"
 files=("$config/common.tfvars" "$config/contacts.tfvars" "$environments/$account/account.tfvars")
 case "$stack" in
   account) files+=("$config/money.tfvars" "$environments/$account/account-stack.tfvars") ;;
+  shared) files+=("$config/repositories.tfvars" "$environments/$account/shared.tfvars") ;;
   cell)
     if [[ "$environment" == production ]]; then
       files+=("$environments/production.tfvars")
