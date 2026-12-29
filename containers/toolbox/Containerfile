@@ -3,10 +3,15 @@
 FROM docker.io/library/debian:13-slim
 RUN apt-get update \
  && apt-get install --yes --no-install-recommends \
-      bind9-dnsutils ca-certificates curl jq less mariadb-client netcat-openbsd valkey-tools \
+      bind9-dnsutils ca-certificates curl jq less mariadb-client netcat-openbsd python3-venv valkey-tools \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --uid 10001 --create-home --shell /bin/sh toolbox \
  && chmod 1777 /tmp
+# Kafka with the login of AWS; the versions are fixed.
+COPY requirements.txt /opt/kafka-requirements.txt
+RUN python3 -m venv /opt/kafka \
+ && /opt/kafka/bin/pip install --no-cache-dir --requirement /opt/kafka-requirements.txt
+COPY --chmod=755 kafka-read /usr/local/bin/kafka-read
 # Fargate takes the rights of a mounted folder from here.
 VOLUME ["/tmp"]
 USER 10001:10001

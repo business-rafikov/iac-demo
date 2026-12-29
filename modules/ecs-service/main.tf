@@ -513,7 +513,8 @@ resource "aws_ecs_service" "this" {
 # --- Autoscaling -------------------------------------------------------------
 
 resource "aws_appautoscaling_target" "this" {
-  count              = var.single_instance ? 0 : 1
+  # A single one never grows, but outside working hours it stops like the others.
+  count              = var.single_instance && var.office_hours == null ? 0 : 1
   service_namespace  = "ecs"
   resource_id        = "service/${var.cluster_name}/${aws_ecs_service.this.name}"
   scalable_dimension = "ecs:service:DesiredCount"
@@ -591,7 +592,7 @@ resource "aws_appautoscaling_policy" "predictive" {
 
 # Development and testing run only during working hours.
 resource "aws_appautoscaling_scheduled_action" "office_hours" {
-  for_each = var.office_hours == null || var.single_instance ? {} : {
+  for_each = var.office_hours == null ? {} : {
     start = { schedule = var.office_hours.start, min = var.min_tasks, max = var.max_tasks }
     stop  = { schedule = var.office_hours.stop, min = 0, max = 0 }
   }

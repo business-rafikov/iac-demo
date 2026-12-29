@@ -126,7 +126,7 @@ resource "aws_prometheus_workspace" "this" {
 resource "aws_prometheus_rule_group_namespace" "this" {
   name         = "platform"
   workspace_id = aws_prometheus_workspace.this.id
-  data         = file("${path.module}/rules.yaml")
+  data         = templatefile("${path.module}/rules.yaml.tftpl", { always_on = var.always_on })
 }
 
 resource "aws_prometheus_alert_manager_definition" "this" {

@@ -8,13 +8,15 @@ locals {
     cpu-critical         = { metric = "CPUUtilization", threshold = 85, periods = 2, operator = "GreaterThanThreshold", topic = local.critical }
     connections-warning  = { metric = "DatabaseConnections", threshold = var.database_max_connections * 0.6, periods = 3, operator = "GreaterThanThreshold", topic = local.warning }
     connections-critical = { metric = "DatabaseConnections", threshold = var.database_max_connections * 0.9, periods = 1, operator = "GreaterThanThreshold", topic = local.critical }
-    storage              = { metric = "FreeStorageSpace", threshold = 10 * 1024 * 1024 * 1024, periods = 1, operator = "LessThanThreshold", topic = local.critical }
     memory               = { metric = "FreeableMemory", threshold = 256 * 1024 * 1024, periods = 3, operator = "LessThanThreshold", topic = local.warning }
     read-latency         = { metric = "ReadLatency", threshold = 0.02, periods = 3, operator = "GreaterThanThreshold", topic = local.warning }
   }
   database_alarm_pairs = merge([
-    for database in var.database_identifiers : {
-      for name, alarm in local.database_alarms : "${database}-${name}" => merge(alarm, { database = database })
+    for database, storage_gb in var.database_identifiers : {
+      for name, alarm in merge(local.database_alarms, {
+        # Disks grow by themselves when less than 10 % is free: 5 % means that they no longer do.
+        storage = { metric = "FreeStorageSpace", threshold = floor(storage_gb * 0.05 * 1024 * 1024 * 1024), periods = 1, operator = "LessThanThreshold", topic = local.critical }
+      }) : "${database}-${name}" => merge(alarm, { database = database })
     }
   ]...)
 }
@@ -294,7 +296,7 @@ resource "aws_cloudwatch_dashboard" "this" {
         type = "metric", x = 0, y = 6, width = 12, height = 6
         properties = {
           title   = "Database CPU, percent", region = data.aws_region.current.region, stat = "Average", period = 60, view = "timeSeries"
-          metrics = [for id in concat(var.database_identifiers, var.replica_identifiers) : ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", id]]
+          metrics = [for id in concat(keys(var.database_identifiers), var.replica_identifiers) : ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", id]]
         }
       },
       {

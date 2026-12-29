@@ -35,3 +35,7 @@ output "channel_topics" {
     { for level, topic in aws_sns_topic.global : "${level}-global" => { arn = topic.arn, region = "us-east-1", level = level } },
   )
 }
+output "alert_rules" {
+  description = "Rules on metrics of applications, for tests."
+  value       = aws_prometheus_rule_group_namespace.this.data
+}

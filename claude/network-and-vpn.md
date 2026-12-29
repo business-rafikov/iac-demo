@@ -128,6 +128,8 @@ Production cells that are open can ask each other about customers: [common-data.
 
 The customer directory is reached through a private endpoint of AWS in each cell.
 
+S3 is reached through a private endpoint too. Through it, data can be written only into buckets of our own organization, whatever login a program uses; reading stays open, because layers of images come from buckets of AWS.
+
 Development and testing have fewer private endpoints. There, services call AWS through the NAT gateway, and port 443 is open for this.
 
 ## VPN

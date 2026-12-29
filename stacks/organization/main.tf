@@ -97,7 +97,7 @@ data "aws_iam_policy_document" "regions" {
     not_actions = [
       "access-analyzer:*", "account:*", "acm:*", "bedrock:Invoke*", "budgets:*", "ce:*", "cloudfront:*", "cloudwatch:*",
       "globalaccelerator:*", "health:*", "iam:*", "kms:*", "logs:*", "organizations:*", "route53:*", "route53domains:*",
-      "serverlessrepo:*", "shield:*", "sns:*", "sts:*", "support:*", "tag:*", "trustedadvisor:*", "wafv2:*",
+      "s3:ListAllMyBuckets", "serverlessrepo:*", "shield:*", "sns:*", "sts:*", "support:*", "tag:*", "trustedadvisor:*", "wafv2:*",
     ]
     resources = ["*"]
     condition {

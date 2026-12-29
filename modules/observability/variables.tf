@@ -43,8 +43,8 @@ variable "grafana_groups" {
   type        = map(list(string))
 }
 variable "database_identifiers" {
-  description = "Primary databases."
-  type        = list(string)
+  description = "Primary databases and their size at the start in GB."
+  type        = map(number)
 }
 variable "replica_identifiers" {
   description = "Read replicas."

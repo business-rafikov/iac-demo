@@ -60,16 +60,20 @@ Records go to the logging service, which writes them to the table `logs.events` 
 | Other locations | 10 % of the questions fail, unusually many questions, no healthy container for answers |
 | Reports | No totals of a location for 3 hours |
 | Website, API | Not reachable from outside, or more than 1 % server errors |
-| MariaDB | CPU 65 / 85 %, connections 60 / 90 %, little storage or memory, slow reading, replica 30 s behind |
+| Common entry | `<domain>` not reachable, visitors not sent to their location, public names cannot be signed (DNSSEC) |
+| Customer directory | Its upper limit refuses requests |
+| MariaDB | CPU 65 / 85 %, connections 60 / 90 %, storage no longer grows and 5 % of its first size is left, little memory, slow reading, replica 30 s behind |
 | Valkey, Kafka, ClickHouse | Memory, disk, unreachable parts |
 | Scaling | A service stays at its maximum for 15 minutes |
 | Overuse | Unusual requests, outgoing traffic or logs; quotas; costs |
 | Backup | A failure, or no backup within a day |
 | Access | Any emergency access; every login with `break-glass` (security alarm, also to the on-call service); many refused VPN logins |
 | Attacks | Findings of GuardDuty and Security Hub |
-| Telemetry | No metrics at all |
+| Telemetry | No metrics at all (production) |
 
 Every alarm names its section in [runbooks.md](runbooks.md). The limits are starting values; adjust them after the first weeks, otherwise alarms are ignored.
+
+Development and testing stop at night. "No metrics at all" is therefore not reported there, and alarms on the scheduler are raised only while other services report.
 
 ### Telling environments apart
 
@@ -78,12 +82,13 @@ Every alarm e-mail begins with its environment in the **sender name**:
 | Sender name | Reaction |
 |---|---|
 | `PRODUCTION-EU critical alarm`, also `-US`, `-AU` | Act now |
+| `SHARED critical alarm` | Act now: common entry, names or customer directory, all locations are affected |
 | `DEVELOPMENT critical alarm`, `TESTING critical alarm` | On-call people may ignore it; the team looks at it on the next working day |
 | `<ACCOUNT> cost alarm` | Finance and operations |
 | `ALL ACCOUNTS security alarm` | **Never ignore,** also when it concerns development: an attacker may start there |
 
 - **Mail filter for on-call people:** move messages whose sender name begins with `DEVELOPMENT` or `TESTING` into a folder without notification. The sender address is the same for all environments, so filter by name and not by address.
-- **Alarms from application metrics** have the environment in the subject too, for example `DEVELOPMENT critical firing: SchedulerSilent crm-scheduler`. Alarms of CloudWatch have it in their name: `ecom-development-…` or `ecom-testing-…`, in production `ecom-eu-…`, `ecom-us-…`, `ecom-au-…`.
+- **Alarms from application metrics** have the environment in the subject too, for example `DEVELOPMENT critical firing: SchedulerSilent crm-scheduler`. Alarms of CloudWatch have it in their name: `ecom-development-…` or `ecom-testing-…`, in production `ecom-eu-…`, `ecom-us-…`, `ecom-au-…`, and `ecom-shared-…` for common parts.
 - **Telegram** has a separate group for development and testing, which on-call people can mute. Each message begins with the environment.
 - **The on-call service** receives nothing from development and testing.
 
@@ -91,7 +96,7 @@ Every alarm e-mail begins with its environment in the **sender name**:
 
 | Alarm | E-mail | Telegram | On-call service |
 |---|---|---|---|
-| Critical, production | Yes | Group for production | **Yes: calls until somebody answers** |
+| Critical, production and common parts (`SHARED`) | Yes | Group for production | **Yes: calls until somebody answers** |
 | Critical, development and testing | Yes | Group for the others | No |
 | Warning, business | Yes | Yes, without sound | No |
 | Security | Yes | Group for production | Only findings of critical severity, from all accounts |
@@ -102,7 +107,7 @@ Every alarm e-mail begins with its environment in the **sender name**:
 - **The on-call service** is PagerDuty. It notifies by app, call and SMS, repeats, and goes on to the next person without an answer. When an alarm ends, its incident is closed by itself, except security findings and direct access, which a person closes.
 - **SMS is not sent from AWS.** AWS supports it, but the United Arab Emirates, India and the Philippines require a registered sender, and new accounts may spend only $1 a month until AWS raises the limit. The on-call service sends SMS itself; [its list of countries](https://support.pagerduty.com/main/docs/supported-countries) shows where this is reliable. The app should be the first way and a call the second.
 - **The end of an alarm** is reported too, by e-mail and Telegram. Costs, quotas, security findings and direct access have no end message.
-- **Switching a channel off:** `telegram = null` or `on_call = null` in `config/contacts.tfvars`, then **Apply** of the stacks `cell` and `security`.
+- **Switching a channel off:** `telegram = null` or `on_call = null` in `config/contacts.tfvars`, then **Apply** of the stacks `cell`, `shared` and `security`.
 
 **What leaves AWS:** environment, level, name of the alarm, link to the runbook, and for security findings title and account number. Names of persons and the full text stay in the e-mail.
 
@@ -121,7 +126,7 @@ The code is in `modules/alarm-channel/function/`, its tests in `scripts/test_ala
    ```
 
 4. Enter the numbers in `config/contacts.tfvars` under `telegram`.
-5. After **Apply**, store the token as plain text in Secrets Manager: `<project>-<cell>/alarms/telegram` in each cell and `<project>-security/alarms/telegram` in the account `security`.
+5. After **Apply**, store the token as plain text in Secrets Manager: `<project>-<cell>/alarms/telegram` in each cell, `<project>-shared/alarms/telegram` in the account `shared` and `<project>-security/alarms/telegram` in the account `security`.
 
 Members of the groups see alarms of the infrastructure: remove people who leave the team.
 
@@ -129,7 +134,7 @@ Members of the groups see alarms of the infrastructure: remove people who leave 
 
 1. In PagerDuty create a service with the integration *Events API v2*, a schedule of on-call people and rules for passing on an alarm that nobody answers.
 2. With an account in the EU region, change the address under `on_call` in `config/contacts.tfvars`.
-3. After **Apply**, store the integration key as plain text in `<project>-<cell>/alarms/on-call` in each production cell and in `<project>-security/alarms/on-call`.
+3. After **Apply**, store the integration key as plain text in `<project>-<cell>/alarms/on-call` in each production cell, in `<project>-shared/alarms/on-call` and in `<project>-security/alarms/on-call`.
 4. Each on-call person installs the app, permits it to ring in silent mode, and enters a telephone number.
 
 Until its secret is filled, a channel fails and reports this by e-mail.

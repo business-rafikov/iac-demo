@@ -103,7 +103,7 @@ AWS checks the numbers of owner and repository, the branch or environment, and t
 | Valkey, ClickHouse | Secrets Manager | Terraform, not in the state | By hand: raise `password_version` |
 | Keys between locations | Secrets Manager `<project>-<cell>/external/locations`, the same in all open locations | A person | Signatures when somebody who knows them leaves; the hash key only with new entries in the directory |
 | Payment gateways, banks, application keys | Secrets Manager `<project>-<cell>/external/*` | A person, after the first deployment | By rule of the partner |
-| Token of the Telegram bot, key of the on-call service | Secrets Manager `<project>-<cell>/alarms/*` and `<project>-security/alarms/*` | A person, after the first deployment | When somebody who knows it leaves |
+| Token of the Telegram bot, key of the on-call service | Secrets Manager `<project>-<cell>/alarms/*`, `<project>-shared/alarms/*` and `<project>-security/alarms/*` | A person, after the first deployment | When somebody who knows it leaves |
 | ClickHouse password in Grafana | Grafana | A person, once | With the ClickHouse password |
 
 After a rotation, services read the new value when they start. The application has to read the secret again after a refused login, or be restarted.

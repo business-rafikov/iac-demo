@@ -12,6 +12,24 @@ locals {
   repositories = toset(flatten([for pusher in values(local.pushers) : pusher.images]))
 }
 
+# Old images are removed, in every region.
+locals {
+  image_cleanup = jsonencode({
+    rules = [
+      {
+        rulePriority = 1, description = "Images without tag for 14 days"
+        selection    = { tagStatus = "untagged", countType = "sinceImagePushed", countUnit = "days", countNumber = 14 }
+        action       = { type = "expire" }
+      },
+      {
+        rulePriority = 2, description = "The newest 200 images"
+        selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 200 }
+        action       = { type = "expire" }
+      },
+    ]
+  })
+}
+
 data "aws_iam_policy_document" "pull" {
   statement {
     sid     = "PullWithinOrganization"
@@ -52,20 +70,7 @@ resource "aws_ecr_repository_policy" "this" {
 resource "aws_ecr_lifecycle_policy" "this" {
   for_each   = aws_ecr_repository.this
   repository = each.value.name
-  policy = jsonencode({
-    rules = [
-      {
-        rulePriority = 1, description = "Images without tag for 14 days"
-        selection    = { tagStatus = "untagged", countType = "sinceImagePushed", countUnit = "days", countNumber = 14 }
-        action       = { type = "expire" }
-      },
-      {
-        rulePriority = 2, description = "The newest 200 images"
-        selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 200 }
-        action       = { type = "expire" }
-      },
-    ]
-  })
+  policy     = local.image_cleanup
 }
 
 resource "aws_ecr_replication_configuration" "this" {
@@ -95,6 +100,7 @@ resource "aws_ecr_repository_creation_template" "this" {
   applied_for          = ["REPLICATION"]
   image_tag_mutability = "IMMUTABLE"
   repository_policy    = data.aws_iam_policy_document.pull.json
+  lifecycle_policy     = local.image_cleanup
   encryption_configuration {
     encryption_type = "AES256"
   }

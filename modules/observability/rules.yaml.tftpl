@@ -85,15 +85,20 @@ groups:
   - name: jobs
     interval: 60s
     rules:
+      # Both only while other services report: at night development and testing are stopped.
       - alert: SchedulerSilent
-        expr: time() - max(scheduler_last_run_timestamp_seconds) > 180
+        expr: |
+          (time() - max(scheduler_last_run_timestamp_seconds) > 180)
+            and on() (time() - max(timestamp(http_server_request_duration_seconds_count)) < 150)
         for: 1m
         labels: { severity: critical }
         annotations:
           summary: "The CRM scheduler has not run for 3 minutes"
           runbook_url: claude/runbooks.md#scheduler
       - alert: SchedulerNotMeasured
-        expr: absent(scheduler_last_run_timestamp_seconds)
+        expr: |
+          absent(scheduler_last_run_timestamp_seconds)
+            and on() (time() - max(timestamp(http_server_request_duration_seconds_count)) < 150)
         for: 10m
         labels: { severity: critical }
         annotations:
@@ -159,12 +164,14 @@ groups:
           summary: "Unusually many questions about customers of {{ $labels.location }}: a loop or data theft"
           runbook_url: claude/runbooks.md#other-locations
       - alert: ReportsLate
-        expr: time() - max by (location) (reports_last_received_timestamp_seconds) > 10800
-        for: 10m
+        # Two hours, seen for more than one: after a night of standstill the first totals need time.
+        expr: time() - max by (location) (reports_last_received_timestamp_seconds) > 7200
+        for: 70m
         labels: { severity: warning }
         annotations:
           summary: "No totals from {{ $labels.location }} for more than 3 hours"
           runbook_url: claude/runbooks.md#other-locations
+%{ if always_on ~}
 
   - name: telemetry
     rules:
@@ -175,3 +182,4 @@ groups:
         annotations:
           summary: "No service reports metrics; the monitoring itself is broken"
           runbook_url: claude/runbooks.md#monitoring
+%{ endif ~}

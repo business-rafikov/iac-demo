@@ -45,7 +45,7 @@ The options of the second command are close to those in production; most problem
 
 | Image | Contents |
 |---|---|
-| `toolbox` | Clients for MariaDB, Valkey, HTTP and DNS. For creating database users and for emergencies |
+| `toolbox` | Clients for MariaDB, Valkey, Kafka (`kafka-read <topic>`), HTTP (ClickHouse) and DNS. For creating database users and for emergencies |
 | `clickhouse`, `otel-collector` | Unchanged copies; versions in `containers/copies.txt` |
 
 Images are stored once in the account `shared`, copied to the regions of all cells and scanned for known weaknesses. A stored version cannot be overwritten.

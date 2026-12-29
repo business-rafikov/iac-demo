@@ -205,6 +205,11 @@ data "aws_iam_policy_document" "emergency" {
     sid       = "RolesOfTasks"
     actions   = ["iam:PassRole"]
     resources = ["arn:aws:iam::*:role/${var.common.project}-*-tasks-execution", "arn:aws:iam::*:role/${var.common.project}-*-toolbox"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com"]
+    }
   }
   statement {
     sid       = "DatabaseLogins"

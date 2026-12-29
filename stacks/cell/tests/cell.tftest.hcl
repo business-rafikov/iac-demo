@@ -221,3 +221,25 @@ run "refuses_an_address_of_another_region" {
   }
   expect_failures = [var.customer_api_addresses]
 }
+
+run "alarms_know_working_hours" {
+  command = plan
+  assert {
+    condition     = contains([for group in yamldecode(module.observability.alert_rules).groups : group.name], "telemetry") == (var.office_hours == null)
+    error_message = "Missing measurements are an alarm only where services never stop."
+  }
+  assert {
+    condition     = length(module.service["crm-scheduler"].office_hours) == (var.office_hours == null ? 0 : 2)
+    error_message = "Outside working hours the scheduler stops together with its database."
+  }
+}
+
+run "no_data_into_foreign_buckets" {
+  command = plan
+  assert {
+    condition = alltrue([for statement in module.network.s3_endpoint_statements :
+      toset(statement.actions) == toset(["s3:GetObject"]) || anytrue([for condition in statement.condition : condition.variable == "aws:ResourceOrgID" && condition.values == tolist([var.common.organization_id])])
+    ])
+    error_message = "Only reading may leave the organization."
+  }
+}

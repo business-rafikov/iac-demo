@@ -63,6 +63,10 @@ For every critical alarm: say in the team channel that you are working on it; lo
 3. Many blocked customers: look at the WAF rule that blocks them. Set only this rule to count, never switch off the whole firewall.
 4. Few cached pages: did a release change `Cache-Control` or add a cookie? See [performance.md](performance.md).
 
+*Alarm `…-shared-router-…`: the common address fails, all locations are affected.* The addresses of the locations (`eu.<domain>` and others) still work; tell customers and the app to use them. Did **Apply** of the stack `shared` change the function? Return the change.
+
+*Alarm `…-shared-dnssec-…`: public names cannot be signed.* Is the key "DNSSEC" in KMS of the account `shared` (region `us-east-1`) disabled or waiting for deletion? Enable it or cancel the deletion. If the key is lost, first remove the DS record at the registrar and wait until its time to live has passed; only then switch signing off. In the other order the whole domain becomes unreachable.
+
 ## Overuse
 
 *Unusual requests, traffic, logs, quotas or costs.*
@@ -114,7 +118,8 @@ For every critical alarm: say in the team channel that you are working on it; lo
 2. *They fail for one location:* does `crm-locations` run there? If the whole location is down, solve that first; customers see "temporarily unavailable".
 3. *They fail for all:* is the secret `external/locations` the same everywhere? Did somebody change `customer_api_addresses`?
 4. *No containers for answers:* look at the log of `crm-locations`; it uses the same version as the rest of the CRM.
-5. *Totals are late:* look at the last file of the location in the bucket `<project>-reports-exchange-…`. If it is missing, look at its `crm-jobs`; if it is there, at `crm-jobs` in the location of the reporting database.
+5. *The customer directory refuses requests:* a loop or an attack? Treat it like "Many questions". For more real customers raise `directory_limits` in `config/environments/shared/shared.tfvars`.
+6. *Totals are late:* look at the last file of the location in the bucket `<project>-reports-exchange-…`. If it is missing, look at its `crm-jobs`; if it is there, at `crm-jobs` in the location of the reporting database.
 
 ## Backup
 
@@ -137,8 +142,9 @@ Only if dashboards and logs are not enough.
 2. **ClickHouse server:** `aws ssm start-session --region <region> --target <server>`
 3. **Data stores:** `scripts/run-task.sh <account> toolbox`, then the printed command. Read a password directly before using it: `aws secretsmanager get-secret-value --secret-id <project>-<cell>/db/<user>`. Type it at the hidden prompt and never into the command line, because the session is recorded.
 4. **Container of a service:** add its name to `emergency_access_services`, Plan, Apply, then `aws ecs execute-command`.
-5. Prefer reading. A second person watches every change of data. Take a snapshot of the database first.
-6. Afterwards: end the session, stop the toolbox, remove the name from `emergency_access_services`, bring manual changes into the code (**Drift** shows them), change the passwords that were read.
+5. **Events in Kafka:** `kafka-read <topic>` in the toolbox. It only reads. Usually ClickHouse is simpler, because it has the same contents.
+6. Prefer reading. A second person watches every change of data. Take a snapshot of the database first.
+7. Afterwards: end the session, stop the toolbox, remove the name from `emergency_access_services`, bring manual changes into the code (**Drift** shows them), change the passwords that were read.
 
 **`break-glass`** gives all rights without the VPN and is only for the case that the normal way fails. Every login raises a security alarm. Nobody announced it: ask the other owner at once, and if it was neither of you, treat it as an attack. Each use is examined afterwards by the other owner.
 

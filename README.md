@@ -201,7 +201,7 @@ Create the environments and variables: [claude/ci-cd.md](claude/ci-cd.md#setting
 | 2 | all | `account` | Switches on the record of settings |
 | 3 | `management` | `organization` | Switches on the record of actions |
 | 4 | `security` | `security` | Confirm the e-mail of AWS |
-| 5 | `shared` | `shared` | Enter `name_servers` at the registrar at once, wait until they work, then `ds_record`. The first run waits for the certificate until the name servers are active |
+| 5 | `shared` | `shared` | Enter `name_servers` at the registrar at once, wait until they work, then `ds_record`. The first run waits for the certificate until the name servers are active. Confirm the e-mails for alarms and fill the secrets `<project>-shared/alarms/*`: [claude/monitoring.md](claude/monitoring.md#channels) |
 | 6 | `backup` | `backup` | – |
 
 Then run **Platform images** and enter the printed versions for `development` with **Release** ([claude/ci-cd.md](claude/ci-cd.md#release-of-an-application)).

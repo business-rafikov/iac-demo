@@ -159,7 +159,38 @@ resource "aws_network_acl" "data" {
 
 # --- Private endpoints -------------------------------------------------------
 
+# Data can be written only into buckets of the own organization, whatever login a program uses.
+# Reading stays open, because layers of images and tools of AWS come from buckets of AWS.
+data "aws_iam_policy_document" "s3_endpoint" {
+  # checkov:skip=CKV_AWS_108:Only reading is open to every bucket; layers of images belong to AWS
+  # checkov:skip=CKV_AWS_283:Links to image layers are signed by AWS, so no principal can be named
+  statement {
+    sid       = "OwnOrganization"
+    actions   = ["s3:*"]
+    resources = ["*"]
+    principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceOrgID"
+      values   = [var.organization_id]
+    }
+  }
+  statement {
+    sid       = "ReadFromAws"
+    actions   = ["s3:GetObject"]
+    resources = ["*"]
+    principals {
+      type        = "AWS"
+      identifiers = ["*"]
+    }
+  }
+}
+
 resource "aws_vpc_endpoint" "s3" {
+  policy            = data.aws_iam_policy_document.s3_endpoint.json
   vpc_id            = aws_vpc.this.id
   service_name      = "com.amazonaws.${data.aws_region.current.region}.s3"
   vpc_endpoint_type = "Gateway"

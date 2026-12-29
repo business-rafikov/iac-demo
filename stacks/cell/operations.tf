@@ -12,7 +12,7 @@ module "observability" {
   app_subnet_ids           = module.network.subnet_ids["app"]
   vpn_security_group_id    = module.vpn.security_group_id
   grafana_enabled          = var.grafana_enabled
-  database_identifiers     = [for name in sort(keys(local.databases)) : "${local.prefix}-${name}"]
+  database_identifiers     = { for name in keys(local.databases) : "${local.prefix}-${name}" => var.databases[name].storage_gb }
   replica_identifiers      = flatten([for name in sort(keys(local.databases)) : [for index in range(var.databases[name].replica_count) : "${local.prefix}-${name}-replica-${index}"]])
   database_max_connections = var.database_max_connections
   cache_nodes              = module.cache.member_clusters

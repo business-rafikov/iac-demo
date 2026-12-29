@@ -57,7 +57,7 @@ Media, files and ClickHouse are part of the daily backup. Kafka and Valkey are n
 
 ## Checks
 
-Every push is examined by Checkov, zizmor, actionlint, shellcheck and tests. Accepted exceptions are listed with their reasons in `.checkov.yaml`.
+Every push is examined by Checkov, zizmor, actionlint, shellcheck and tests. Accepted exceptions are listed with their reasons in `.checkov.yaml`, or directly at the code (`checkov:skip`) where they concern a single place.
 
 ## What remains the task of the applications
 

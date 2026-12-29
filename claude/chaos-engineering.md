@@ -67,7 +67,7 @@ Each run writes a report into `chaos/reports/` with the times, the alarms and th
 | `data-cut` | No database and no cache can be reached | Cached pages or a clear message, recovery without help |
 | `data-center-lost` | One data center is cut off | In production at most 2 minutes |
 
-A run has **passed** when all expected CloudWatch alarms were raised and the steady state returns in time. Alarms on metrics of the applications (`SchedulerSilent`, `TelemetryMissing` and others) come from Prometheus; the script cannot see them, so the report asks a person to check them.
+A run has **passed** when all expected CloudWatch alarms were raised and the steady state returns in time. Alarms on metrics of the applications (`SchedulerSilent` and others) come from Prometheus; the script cannot see them, so the report asks a person to check them.
 
 An experiment that does not fit an environment is refused or left out, for example `replica-restart` in testing.
 

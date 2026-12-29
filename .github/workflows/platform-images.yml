@@ -15,7 +15,7 @@ jobs:
     with:
       image: toolbox
       context: containers/toolbox
-      test_command: mariadb --version && valkey-cli --version && curl --version
+      test_command: mariadb --version && valkey-cli --version && curl --version && /opt/kafka/bin/python -m kafka.consumer --help
       role: ${{ vars.PUSH_ROLE }}
       registry: ${{ vars.REGISTRY }}
   copies:

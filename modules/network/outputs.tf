@@ -42,3 +42,7 @@ output "nat_gateway_ids" {
   description = "NAT gateways for alarms on outgoing traffic."
   value       = { for zone, gateway in aws_nat_gateway.this : zone => gateway.id }
 }
+output "s3_endpoint_statements" {
+  description = "Rules of the private way to S3, for tests."
+  value       = data.aws_iam_policy_document.s3_endpoint.statement
+}

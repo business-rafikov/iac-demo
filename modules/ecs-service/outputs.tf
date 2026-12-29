@@ -6,3 +6,7 @@ output "task_role_arn" {
   description = "Role of the program."
   value       = aws_iam_role.task.arn
 }
+output "office_hours" {
+  description = "Planned starts and stops. Empty where the service never stops."
+  value       = keys(aws_appautoscaling_scheduled_action.office_hours)
+}

@@ -182,7 +182,7 @@ If `replica_count` is 0 (Australia, development, testing), RAG reads from the pr
 | `security` | GuardDuty, Security Hub, Access Analyzer for all accounts |
 | `log-archive` | Record of all actions, locked for a year |
 | `backup` | Copies of production backups that nobody can delete |
-| `shared` | Public DNS, routing by country, images, customer directory, exchange of catalog and reports |
+| `shared` | Public DNS, routing by country, images, customer directory, exchange of catalog and reports, alarms on these parts |
 | `development`, `testing`, `production-*` | One cell each |
 
 ## Availability

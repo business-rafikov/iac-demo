@@ -74,7 +74,7 @@ EXPERIMENTS = [
     ),
     Experiment(
         name="service-stopped", title="A service is gone and does not come back by itself", targets=SERVICES, minutes=15,
-        hypothesis="The other services go on as far as possible. Alarms of Grafana arrive: SchedulerSilent for crm-scheduler, TelemetryMissing for otel-collector",
+        hypothesis="The other services go on as far as possible. Alarms of Grafana arrive: SchedulerSilent for crm-scheduler; without otel-collector there are no new measurements",
         runbook="service", prepare=hold_prepare, inject=lambda environment, name, notes: hold(environment, name, notes, 0), rollback=hold_rollback,
         alarms=lambda name: ALARMS.get(name, []),
     ),

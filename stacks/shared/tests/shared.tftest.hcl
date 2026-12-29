@@ -93,3 +93,19 @@ run "refuses_a_closed_cell" {
   }
   expect_failures = [var.locations]
 }
+
+run "alarms_of_common_parts" {
+  command = plan
+  assert {
+    condition     = toset([for alarm in values(aws_cloudwatch_metric_alarm.directory) : alarm.region]) == toset(values(local.directory_regions))
+    error_message = "Every copy of the directory needs alarms in its own region."
+  }
+  assert {
+    condition     = length(module.alarm_channel) == 2 && length(aws_sns_topic_subscription.critical) == length(local.alarm_regions) * length(local.receivers.critical)
+    error_message = "Alarms on common parts go to e-mail, Telegram and the on-call service."
+  }
+  assert {
+    condition     = alltrue([for template in values(aws_ecr_repository_creation_template.this) : template.lifecycle_policy == local.image_cleanup])
+    error_message = "Copies of images need the same cleaning as the originals."
+  }
+}
