@@ -51,7 +51,7 @@ def describe(subject, message, level):
     else:
         # Free text can name a person after the colon.
         alarm["title"] = str(body).split(":")[0]
-    alarm["title"] = " ".join(alarm["title"].split())[:200]
+    alarm["title"] = " ".join(alarm["title"].split())[:500]
     return alarm
 
 
@@ -101,11 +101,11 @@ def send(url, body):
 
 
 def handler(event, _context):
-    label = os.environ["LABEL"]
+    labels = json.loads(os.environ["LABELS"])
     levels = json.loads(os.environ["LEVELS"])
     for record in event["Records"]:
         sns = record["Sns"]
-        level = levels[sns["TopicArn"]]
+        label, level = labels[sns["TopicArn"]], levels[sns["TopicArn"]]
         alarm = describe(sns.get("Subject"), sns["Message"], level)
         channel = os.environ["CHANNEL"]
         if channel == "on-call" and not alarm["critical"]:

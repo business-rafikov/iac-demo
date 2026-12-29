@@ -15,8 +15,8 @@ variable "label" {
   type        = string
 }
 variable "topics" {
-  description = "Alarm topics to forward."
-  type        = map(object({ arn = string, region = string, level = string }))
+  description = "Alarm topics to forward. A topic with a label of its own uses it instead of var.label."
+  type        = map(object({ arn = string, region = string, level = string, label = optional(string) }))
 }
 variable "chat_id" {
   description = "Telegram group. Not used by on-call."

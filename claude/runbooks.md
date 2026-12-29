@@ -134,6 +134,16 @@ For every critical alarm: say in the team channel that you are working on it; lo
 2. Nobody can connect: is the certificate of the endpoint valid, did the metadata in `config/vpn-login/` change, does the login work in the AWS portal?
 3. The VPN stays down during an incident: use `break-glass`.
 
+## Drift
+
+*The nightly comparison found differences between AWS and the code, or could not compare them.*
+
+1. Open the run from the e-mail, then the red job. The step *Compare* lists each difference: `~` changed, `-` exists only in AWS, `+` only in the code.
+2. Was a commit not applied yet, or do services in development and testing rest at the weekend? Then nothing is wrong.
+3. Who changed it? Search for the resource in CloudTrail. **Nobody of the team: treat it as an attack,** see [Emergency access](#emergency-access).
+4. Is the change right? Bring it into the code. Is it wrong? **Plan**, read it, **Apply**: this restores the state of the code.
+5. The comparison itself failed: read the last step in the log. Often a new account or stack in `DRIFT_TARGETS` was not applied yet.
+
 ## Emergency access
 
 Only if dashboards and logs are not enough.

@@ -69,6 +69,7 @@ Records go to the logging service, which writes them to the table `logs.events` 
 | Backup | A failure, or no backup within a day |
 | Access | Any emergency access; every login with `break-glass` (security alarm, also to the on-call service); many refused VPN logins |
 | Attacks | Findings of GuardDuty and Security Hub |
+| Code and AWS | The nightly comparison finds differences or fails (warning): [ci-cd.md](ci-cd.md#nightly-comparison-drift) |
 | Telemetry | No metrics at all (production) |
 
 Every alarm names its section in [runbooks.md](runbooks.md). The limits are starting values; adjust them after the first weeks, otherwise alarms are ignored.
@@ -85,6 +86,7 @@ Every alarm e-mail begins with its environment in the **sender name**:
 | `SHARED critical alarm` | Act now: common entry, names or customer directory, all locations are affected |
 | `DEVELOPMENT critical alarm`, `TESTING critical alarm` | On-call people may ignore it; the team looks at it on the next working day |
 | `<ACCOUNT> cost alarm` | Finance and operations |
+| `ALL ACCOUNTS drift alarm` | The team looks at it on the next working day; the text names the environments |
 | `ALL ACCOUNTS security alarm` | **Never ignore,** also when it concerns development: an attacker may start there |
 
 - **Mail filter for on-call people:** move messages whose sender name begins with `DEVELOPMENT` or `TESTING` into a folder without notification. The sender address is the same for all environments, so filter by name and not by address.
@@ -99,6 +101,7 @@ Every alarm e-mail begins with its environment in the **sender name**:
 | Critical, production and common parts (`SHARED`) | Yes | Group for production | **Yes: calls until somebody answers** |
 | Critical, development and testing | Yes | Group for the others | No |
 | Warning, business | Yes | Yes, without sound | No |
+| Nightly comparison, all accounts | Yes | Group for production, without sound | No |
 | Security | Yes | Group for production | Only findings of critical severity, from all accounts |
 | Costs and quotas | Yes | No | No |
 
@@ -106,7 +109,7 @@ Every alarm e-mail begins with its environment in the **sender name**:
 - **Telegram** is quick to read, but nobody notices when a message is not read. It never replaces the on-call service.
 - **The on-call service** is PagerDuty. It notifies by app, call and SMS, repeats, and goes on to the next person without an answer. When an alarm ends, its incident is closed by itself, except security findings and direct access, which a person closes.
 - **SMS is not sent from AWS.** AWS supports it, but the United Arab Emirates, India and the Philippines require a registered sender, and new accounts may spend only $1 a month until AWS raises the limit. The on-call service sends SMS itself; [its list of countries](https://support.pagerduty.com/main/docs/supported-countries) shows where this is reliable. The app should be the first way and a call the second.
-- **The end of an alarm** is reported too, by e-mail and Telegram. Costs, quotas, security findings and direct access have no end message.
+- **The end of an alarm** is reported too, by e-mail and Telegram. Costs, quotas, security findings, direct access and the nightly comparison have no end message.
 - **Switching a channel off:** `telegram = null` or `on_call = null` in `config/contacts.tfvars`, then **Apply** of the stacks `cell`, `shared` and `security`.
 
 **What leaves AWS:** environment, level, name of the alarm, link to the runbook, and for security findings title and account number. Names of persons and the full text stay in the e-mail.

@@ -105,6 +105,10 @@ run "alarms_of_common_parts" {
     error_message = "Alarms on common parts go to e-mail, Telegram and the on-call service."
   }
   assert {
+    condition     = aws_sns_topic.drift.name == "${var.common.project}-${var.account}-drift" && toset(keys(aws_sns_topic_subscription.drift)) == toset(local.receivers.warning)
+    error_message = "The role in stacks/account sends the alarm of the nightly comparison to this name, and operations receive it."
+  }
+  assert {
     condition     = alltrue([for template in values(aws_ecr_repository_creation_template.this) : template.lifecycle_policy == local.image_cleanup])
     error_message = "Copies of images need the same cleaning as the originals."
   }

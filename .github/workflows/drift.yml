@@ -39,5 +39,49 @@ jobs:
           aws-region: ${{ steps.settings.outputs.region }}
           allowed-account-ids: ${{ steps.settings.outputs.account_id }}
       - run: scripts/tf.sh "$ACCOUNT" "$STACK" init
-      # Code 2 means differences: the run fails and the log lists them.
-      - run: scripts/tf.sh "$ACCOUNT" "$STACK" plan -lock=false -detailed-exitcode
+      # Code 2 means differences; the log of this step lists them.
+      - name: Compare
+        id: compare
+        run: |
+          code=0
+          scripts/tf.sh "$ACCOUNT" "$STACK" plan -lock=false -detailed-exitcode || code=$?
+          [[ "$code" == 0 || "$code" == 2 ]] || exit "$code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Differences between code and AWS
+        if: steps.compare.outputs.code == '2'
+        run: |
+          echo "::error::AWS differs from the code. The step Compare lists the differences: claude/runbooks.md, section Drift"
+          exit 1
+  # One message for all targets. A comparison that failed is reported too, otherwise its
+  # silence would look like "no differences". Not after somebody has stopped the run.
+  report:
+    name: Send the alarm
+    needs: drift
+    if: ${{ !cancelled() && (needs.drift.result == 'failure' || needs.drift.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      actions: read # which comparisons failed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: settings
+        run: scripts/ci-settings.sh shared report >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ steps.settings.outputs.role }}
+          aws-region: ${{ steps.settings.outputs.region }}
+          allowed-account-ids: ${{ steps.settings.outputs.account_id }}
+      - name: Send the alarm to e-mail and Telegram
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TOPIC: arn:aws:sns:${{ steps.settings.outputs.region }}:${{ steps.settings.outputs.account_id }}:${{ steps.settings.outputs.project }}-shared-drift
+        run: |
+          set -o pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" |
+            python3 scripts/drift_report.py "$RUN" | tee "$RUNNER_TEMP/alarm.txt"
+          aws sns publish --topic-arn "$TOPIC" --subject "ALL ACCOUNTS warning: nightly comparison" --message "file://$RUNNER_TEMP/alarm.txt"

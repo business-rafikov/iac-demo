@@ -27,6 +27,14 @@ run "account" {
     error_message = "Only the account with the images has the role for releases."
   }
   assert {
+    condition     = length(aws_iam_role_policy.report) == (var.account == "shared" ? 1 : 0)
+    error_message = "Only the account shared has the role for the alarm of the nightly comparison."
+  }
+  assert {
+    condition     = toset(flatten([for statement in data.aws_iam_policy_document.report.statement : statement.actions])) == toset(["sns:Publish", "kms:Decrypt", "kms:GenerateDataKey"])
+    error_message = "The role for the alarm of the nightly comparison may only send this alarm."
+  }
+  assert {
     condition     = length(aws_budgets_budget_action.stop) == (var.environment == "production" ? 0 : length(aws_budgets_budget_action.stop))
     error_message = "Production is never stopped automatically."
   }

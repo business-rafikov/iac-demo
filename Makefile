@@ -26,6 +26,7 @@ static: ## Format, rules, security, scripts, workflows, references in documents
 	scripts/test_generated_code.sh
 	python3 scripts/test_alarm_channel.py
 	python3 scripts/test_release.py
+	python3 scripts/test_drift_report.py
 	python3 scripts/test_locations.py
 	python3 scripts/test_chaos.py
 	actionlint

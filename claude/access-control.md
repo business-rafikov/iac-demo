@@ -88,6 +88,7 @@ Developers and operations do **not** read customer data in production by default
 | `plan` | Plan, Drift on `main` | Reads the configuration, not customer data or secret values. One exception: the password of Valkey, which Terraform needs for each plan. It is useless outside the private network |
 | `apply` | Apply, in the GitHub environment of the account | Changes the infrastructure |
 | `task` | Migrate, in the same environment | Starts the prepared migration tasks |
+| `report`, only in `shared` | Drift on `main` | Sends the alarm of the nightly comparison, nothing else |
 | `release`, only in `shared` | Release on `main` | Sees whether an image exists and what its scan found |
 
 **Release** may also commit to `main` in this repository. It writes only the file with versions; the commit alone changes nothing in AWS.

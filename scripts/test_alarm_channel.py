@@ -11,9 +11,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "modules
 import forward  # noqa: E402
 
 os.environ.update(
-    LABEL="PRODUCTION-EU", CHAT_ID="-1", SECRET_ID="s", REPOSITORY_URL="https://github.com/o/r",
+    CHAT_ID="-1", SECRET_ID="s", REPOSITORY_URL="https://github.com/o/r",
     SERVICE_URL="https://events.example.com/v2/enqueue",
-    LEVELS=json.dumps({"c": "critical", "w": "warning", "s": "security"}))
+    LEVELS=json.dumps({"c": "critical", "w": "warning", "s": "security"}),
+    LABELS=json.dumps({"c": "PRODUCTION-EU", "w": "ALL ACCOUNTS", "s": "PRODUCTION-EU"}))
 forward.read_secret = lambda: "TOP-SECRET"
 real_send = forward.send
 sent = []
@@ -39,6 +40,7 @@ chat = run("telegram", "c", metric)
 assert "PRODUCTION-EU critical\necom-eu-api-5xx" in chat["text"] and not chat["disable_notification"]
 assert "RESOLVED" in run("telegram", "c", metric | {"NewStateValue": "OK"})["text"]
 assert run("telegram", "w", metric)["disable_notification"]
+assert "ALL ACCOUNTS warning\n" in run("telegram", "w", metric)["text"]
 
 first = run("on-call", "c", "text claude/runbooks.md#scheduler", "PRODUCTION-EU critical firing: SchedulerSilent crm")
 last = run("on-call", "c", "text", "PRODUCTION-EU critical resolved: SchedulerSilent crm")

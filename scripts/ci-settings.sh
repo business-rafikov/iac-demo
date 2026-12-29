@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Values for GitHub Actions: scripts/ci-settings.sh <account> plan|apply|task|release
+# Values for GitHub Actions: scripts/ci-settings.sh <account> plan|apply|task|release|report
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 account="${1:?account is missing}"

@@ -70,7 +70,7 @@ resource "aws_lambda_function" "this" {
   environment {
     variables = {
       CHANNEL        = var.channel
-      LABEL          = var.label
+      LABELS         = jsonencode({ for topic in var.topics : topic.arn => coalesce(topic.label, var.label) })
       LEVELS         = jsonencode({ for topic in var.topics : topic.arn => topic.level })
       SECRET_ID      = aws_secretsmanager_secret.this.arn
       CHAT_ID        = var.chat_id

@@ -92,10 +92,14 @@ module "alarm_channel" {
   source   = "../../modules/alarm-channel"
   for_each = local.channels
 
-  name                = local.prefix
-  channel             = each.key
-  label               = upper(var.account)
-  topics              = { for region, topic in aws_sns_topic.critical : region => { arn = topic.arn, region = region, level = "critical" } }
+  name    = local.prefix
+  channel = each.key
+  label   = upper(var.account)
+  topics = merge(
+    { for region, topic in aws_sns_topic.critical : region => { arn = topic.arn, region = region, level = "critical", label = null } },
+    # Differences between AWS and the code wake nobody.
+    { for name in ["drift"] : name => { arn = aws_sns_topic.drift.arn, region = var.region, level = "warning", label = "ALL ACCOUNTS" } if each.key == "telegram" },
+  )
   chat_id             = try(var.contacts.telegram.chats.production, "")
   service_url         = try(var.contacts.on_call.url, "")
   repository_url      = "https://github.com/${var.common.github.owner}/${var.common.github.repository}"

@@ -41,6 +41,7 @@ locals {
     task  = { subject = "${local.github_subject}:environment:${var.account}", workflows = ["migrate.yml"] }
     }, var.account == "shared" ? {
     release = { subject = "${local.github_subject}:ref:refs/heads/main", workflows = ["release.yml"] }
+    report  = { subject = "${local.github_subject}:ref:refs/heads/main", workflows = ["drift.yml"] }
   } : {})
 }
 
@@ -226,6 +227,30 @@ resource "aws_iam_role_policy" "release" {
   name   = "images"
   role   = aws_iam_role.pipeline["release"].id
   policy = data.aws_iam_policy_document.release.json
+}
+
+# Nightly comparison: send one alarm (stacks/shared/drift.tf), nothing else.
+data "aws_iam_policy_document" "report" {
+  statement {
+    actions   = ["sns:Publish"]
+    resources = ["arn:aws:sns:${var.region}:${local.account_id}:${local.prefix}-drift"]
+  }
+  statement {
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
+    resources = ["arn:aws:kms:${var.region}:${local.account_id}:key/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["sns.${var.region}.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "report" {
+  count  = contains(keys(local.pipeline_roles), "report") ? 1 : 0
+  name   = "alarm"
+  role   = aws_iam_role.pipeline["report"].id
+  policy = data.aws_iam_policy_document.report.json
 }
 
 # --- Safe defaults in every used region --------------------------------------

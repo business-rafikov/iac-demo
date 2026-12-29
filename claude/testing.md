@@ -65,7 +65,7 @@ If a new resource fails with a message such as *invalid ARN*, add an example of 
 python3 scripts/test_chaos.py
 ```
 
-`scripts/test_alarm_channel.py` and `scripts/test_release.py` work in the same way. The principle: all calls of AWS go through one function, and the test replaces this function.
+`scripts/test_alarm_channel.py`, `scripts/test_drift_report.py` and `scripts/test_release.py` work in the same way. The principle: all calls of AWS go through one function, and the test replaces this function.
 
 - In `chaos/` it is `run_aws` in `core.py`. The test puts the class `Cloud` in its place. It keeps an environment in memory: services, databases, network, alarms.
 - Each method is the answer to one command: `ecs__stop_task` answers `aws ecs stop-task`. It changes the memory as AWS would, for example a new container after 45 seconds.
