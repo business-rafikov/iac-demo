@@ -238,6 +238,31 @@ Released versions are here and not in a common file, because a version goes thro
 
 `scripts/tf.sh` gives each stack only the files it needs. Secrets never belong here; they are in Secrets Manager.
 
+### Identical files
+
+Terraform treats every stack and module as a program of its own and reads only the files in its folder. A few files therefore exist several times. They contain declarations and versions, never values: values are entered once in `config/`.
+
+| File | Copies | Why | When you change it |
+|---|---|---|---|
+| `stacks/*/common.tf` | All 8 stacks | Declares the settings that every stack receives from `config/` | Change all copies. `scripts/check_common.py` fails if one differs |
+| `stacks/*/tests/mocks/aws.tfmock.hcl` | All 8 stacks | Simulated answers of AWS for the tests | The same, with the same check |
+| `stacks/*/versions.tf` | 6 stacks; `cell` and `grafana` differ | Versions of Terraform and the AWS provider, login to the account | Keep the versions the same everywhere; `cell` and `grafana` have additional providers. No check |
+| `stacks/*/.terraform.lock.hcl` | The same 6 stacks | Exact versions and checksums of the providers | Never by hand: Terraform writes it |
+| `modules/*/versions.tf` | 11 modules; `cache`, `clickhouse` and `mariadb` share a second form | Smallest versions with which the module works; the second form adds the provider for random passwords | Only if a module needs a newer version |
+| `stacks/{backup,log-archive,security}/tests/*.tftest.hcl` | 3 stacks | Simplest test: the plan can be calculated | Each may get tests of its own |
+
+`config/environments/<account>/releases.tfvars.json` is the same everywhere only until the first release. These files are meant to differ: a version reaches development first and production last.
+
+To change a file of the first two rows, edit the copy in `stacks/cell` and copy it to the others:
+
+```bash
+for stack in stacks/*/; do
+  [ "$stack" = stacks/cell/ ] && continue
+  cp stacks/cell/common.tf "$stack"
+  cp stacks/cell/tests/mocks/aws.tfmock.hcl "${stack}tests/mocks/"
+done
+```
+
 ### Changing an AI model
 
 1. Enter the new name under `only` for one environment, for example `only = { development = { a = "<name of the model>" } }`. The other environments keep the old model.
